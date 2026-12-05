@@ -1,0 +1,1819 @@
+/* ==========================================================================
+   Vriddhi Financial-Statement Reports Standardisation (financial-statement.css)
+   Applies a unified, institutional financial-statement design across ALL reports:
+   - Goal Planner Reports (Annual Portfolio Projection, Monthly Projection,
+     ROI Summary, Interest Income, Entry Register, Value on Date, Holding Popup)
+   - Retirement Planner Reports (Year-by-Year Plan, Summary & Milestones, Compare)
+   - Policies Reports (Schedule, Premiums, Payouts, Summary)
+   - Stress Test Reports (Scenarios Table, 70-Year Calculation Engine)
+
+   Cascade & Non-Regression Guarantees:
+   - Loaded immediately after design-system.css and BEFORE report-maximize.css,
+     so 1-page fit-all-columns Maximize & PDF print layout stays 100% sovereign.
+   - Default table surface/header/border rules are guarded with
+     :not([data-utcol="custom"]) so Settings -> Appearance -> Table Colour
+     (appearance-pro.css) stays 100% sovereign.
+   - Honors all 6 Enterprise Themes, Light/Dark mode, Accent Colour, Density,
+     Text Size, Corner Shape, Table Header, Striped Rows, Row/Column Lines.
+   - Zero changes to report navigation, calculations, filters, sorting, or exports.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. STANDARDIZED REPORT HEADERS (Page-level & Statement-level)
+   -------------------------------------------------------------------------- */
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .rph {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px 20px;
+  flex-wrap: wrap;
+  background: var(--ds-surface) !important;
+  border: 1px solid var(--ds-border) !important;
+  border-radius: var(--ds-r-card) !important;
+  box-shadow: var(--ds-sh-card) !important;
+  padding: 16px 20px !important;
+  margin: 0 0 14px !important;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .rph h1 {
+  font-size: 21px !important;
+  font-weight: 750 !important;
+  letter-spacing: -0.025em !important;
+  line-height: 1.2 !important;
+  margin: 0 !important;
+  color: var(--tx) !important;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .rph .rpf {
+  color: var(--mu) !important;
+  font-size: 13px !important;
+  line-height: 1.45;
+  margin: 4px 0 0 !important;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .rph .rpr {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Institutional As-Of Date Stamp (replaces bulky pill capsule) */
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .rpd {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px !important;
+  border: 1px solid var(--ds-border) !important;
+  border-radius: var(--ds-r-ctl) !important;
+  background: var(--ds-surface-2) !important;
+  color: var(--tx) !important;
+  font-size: 12.5px !important;
+  font-weight: 650 !important;
+  font-variant-numeric: tabular-nums !important;
+  white-space: nowrap;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .rpd svg {
+  color: var(--ds-accent) !important;
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
+/* Statement Section Header Bar (Goal Planner cards, RP Year-by-Year, Policies, Stress Test, Holding Popup) */
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(
+  .rph2,
+  #vp-pg .vp-card .vp-h,
+  .st-root .st-scen-head
+) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  padding: 0 0 12px !important;
+  margin: 0 0 14px !important;
+  border-bottom: 1px solid var(--ds-border) !important;
+  background: transparent !important;
+  border-top: 0 !important;
+  border-left: 0 !important;
+  border-right: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .rph2[data-rpx] {
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(
+  .rph2 h2,
+  #vp-pg .vp-card .vp-h h2,
+  .st-root .st-scen-head h2,
+  .hyd .hyh h2
+) {
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.018em !important;
+  line-height: 1.25 !important;
+  color: var(--tx) !important;
+  margin: 0 !important;
+  border-left: 0 !important;
+  padding-left: 0 !important;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .st-root .st-scen-sub,
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .hz-hint {
+  color: var(--mu) !important;
+  font-size: 12.5px !important;
+  line-height: 1.45;
+  margin: -6px 0 12px !important;
+}
+
+/* Holding Report Dialog Statement Header */
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .hyd .hyh {
+  padding: 16px 20px 14px !important;
+  border-bottom: 1px solid var(--ds-border) !important;
+  background: var(--ds-surface) !important;
+  align-items: center;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .hyd .hyc {
+  font-size: 12.5px !important;
+  color: var(--mu) !important;
+  margin-top: 3px;
+}
+
+/* Info Tooltip Button (.rpi) */
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .rpi {
+  width: 20px;
+  height: 20px;
+  border-color: var(--ds-border-strong) !important;
+  background: var(--ds-surface-2) !important;
+  color: var(--mu) !important;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .rpi:hover {
+  border-color: var(--ds-accent) !important;
+  color: var(--ds-accent) !important;
+  background: var(--ds-accent-soft) !important;
+}
+
+/* Standardized Report View Segmented Controls */
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(
+  .rph .seg,
+  .vr-aph .vr-seg,
+  .st-root .st-seg,
+  .hyd .hyv
+) {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px !important;
+  background: var(--ds-surface-3) !important;
+  border: 1px solid var(--ds-border) !important;
+  border-radius: var(--ds-r-box) !important;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(
+  .rph .seg,
+  .vr-aph .vr-seg,
+  .st-root .st-seg,
+  .hyd .hyv
+) button {
+  min-height: 31px !important;
+  padding: 4px 13px !important;
+  border-radius: calc(var(--ds-r-ctl) - 1px) !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: var(--mu) !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  white-space: nowrap;
+  box-shadow: none !important;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(
+  .rph .seg,
+  .vr-aph .vr-seg,
+  .st-root .st-seg,
+  .hyd .hyv
+) button:hover {
+  color: var(--tx) !important;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(
+  .rph .seg,
+  .vr-aph .vr-seg,
+  .st-root .st-seg,
+  .hyd .hyv
+) button:is([aria-pressed="true"], [aria-selected="true"], .on) {
+  background: var(--ds-surface) !important;
+  color: var(--ds-accent) !important;
+  border-color: var(--ds-border) !important;
+  box-shadow: var(--ds-sh-xs) !important;
+  font-weight: 700 !important;
+}
+
+/* --------------------------------------------------------------------------
+   2. STANDARDIZED REPORT SUMMARY STRIPS & STATEMENT KPI CARDS
+   -------------------------------------------------------------------------- */
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .rpk {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin: 0 0 14px !important;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .rpk-c {
+  padding: 15px 18px !important;
+  background: var(--ds-surface) !important;
+  border: 1px solid var(--ds-border) !important;
+  border-radius: var(--ds-r-card) !important;
+  box-shadow: var(--ds-sh-card) !important;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .rpk-l {
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.055em !important;
+  text-transform: uppercase;
+  color: var(--mu) !important;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .rpk-v {
+  font-size: 24px !important;
+  font-weight: 750 !important;
+  letter-spacing: -0.025em !important;
+  line-height: 1.18 !important;
+  margin: 7px 0 5px !important;
+  color: var(--tx) !important;
+  font-variant-numeric: tabular-nums lining-nums !important;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .rpk-s {
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  color: var(--ds-accent) !important;
+}
+
+/* Compact Inline Statement Summary Strips (.rsum, .vr-aph .vr-sum, .vod-summary) */
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .rsum {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+  gap: 10px;
+  margin: 0 0 14px !important;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .rsum > div {
+  padding: 10px 14px !important;
+  border: 1px solid var(--ds-border) !important;
+  border-radius: var(--ds-r-box) !important;
+  background: var(--ds-surface-2) !important;
+  box-shadow: none !important;
+  gap: 3px;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .rsum .mu {
+  font-size: 11px !important;
+  font-weight: 650 !important;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--mu) !important;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .rsum b {
+  font-size: 16.5px !important;
+  font-weight: 750 !important;
+  letter-spacing: -0.015em;
+  color: var(--tx) !important;
+  font-variant-numeric: tabular-nums lining-nums !important;
+}
+
+/* Annual Portfolio Projection Summary & Control Strip (.vr-aph) */
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body #m .vr-aph {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin: 0 0 12px !important;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body #m .vr-aph .vr-sum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 10px 14px !important;
+  margin: 0 0 10px !important;
+  border: 1px solid var(--ds-border) !important;
+  border-radius: var(--ds-r-box) !important;
+  background: var(--ds-surface-2) !important;
+  font-size: 12.5px !important;
+  color: var(--mu) !important;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body #m .vr-aph .vr-sum b {
+  font-size: 14.5px !important;
+  font-weight: 750 !important;
+  color: var(--tx) !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+/* --------------------------------------------------------------------------
+   3. STANDARDIZED REPORT FILTERS & CONTROL RIBBONS
+   -------------------------------------------------------------------------- */
+/* Holding / Category Report Selector Panel (.rsel) */
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .rsel {
+  background: var(--ds-surface) !important;
+  border: 1px solid var(--ds-border) !important;
+  border-radius: var(--ds-r-card) !important;
+  box-shadow: var(--ds-sh-xs) !important;
+  padding: 14px 18px !important;
+  margin: 0 0 14px !important;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .rsel .rsh {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding-bottom: 10px;
+  margin-bottom: 10px !important;
+  border-bottom: 1px solid var(--ds-border-subtle);
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .rsel .rpft {
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.01em;
+  color: var(--tx) !important;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .rsel .rsa {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px !important;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .rsel .rsa button {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: var(--ds-accent) !important;
+  font-size: 12.5px !important;
+  font-weight: 650 !important;
+  padding: 2px 4px !important;
+  min-height: 0 !important;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .rsel .rsa button:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* Crisp Non-Pill Filter Toggle Chips (.rsel .lgb) */
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .rsel .lg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px !important;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .rsel .lgb {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px !important;
+  padding: 4px 10px !important;
+  border-radius: var(--ds-r-ctl) !important;
+  border: 1px solid var(--ds-border) !important;
+  background: var(--ds-surface-2) !important;
+  color: var(--mu) !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .rsel .lgb:hover {
+  border-color: var(--ds-border-strong) !important;
+  color: var(--tx) !important;
+  background: var(--ds-surface) !important;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .rsel .lgb .mu {
+  padding: 1px 6px !important;
+  border-radius: var(--ds-r-sm) !important;
+  font-size: 11px !important;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  background: var(--ds-surface-3) !important;
+  color: var(--mu) !important;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .rsel .lgb[aria-pressed="true"] {
+  background: var(--ds-accent-soft) !important;
+  border-color: var(--ds-accent-border) !important;
+  color: var(--ds-accent) !important;
+  font-weight: 650 !important;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .rsel .lgb[aria-pressed="true"] .mu {
+  background: var(--ds-accent-mid) !important;
+  color: var(--ds-accent) !important;
+}
+
+/* Unified Multi-Select Filter Row (.msds, .hz-fr, .st-root .msds) */
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(.msds, .hz-fr, .st-root .msds) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 12px !important;
+  margin: 0 0 12px !important;
+  padding: 10px 12px;
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-r-box);
+  background: var(--ds-surface-2);
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(.msd-t, .st-root .msd-t, .vod-select-label) {
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.05em !important;
+  text-transform: uppercase;
+  color: var(--mu) !important;
+  margin-bottom: 4px;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(
+  .msd-b,
+  .st-root .msd-b,
+  .hz-fr select.hz-ph,
+  .vod-date
+) {
+  min-height: 36px !important;
+  height: 36px;
+  padding: 0 12px !important;
+  border-radius: var(--ds-r-ctl) !important;
+  border: 1px solid var(--ds-border) !important;
+  background: var(--ds-surface) !important;
+  color: var(--tx) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  box-shadow: var(--ds-sh-xs) !important;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(
+  .msd-b,
+  .st-root .msd-b,
+  .vod-date
+):hover {
+  border-color: var(--ds-border-strong) !important;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(
+  .msd-b[aria-expanded="true"],
+  .st-root .msd-b[aria-expanded="true"]
+) {
+  border-color: var(--ds-accent) !important;
+  box-shadow: 0 0 0 3px var(--ds-ring) !important;
+}
+
+/* Filter Dropdown Popover Actions (non-pill, clean enterprise buttons) */
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(.msd-a, .st-root .msd-a) {
+  padding: 2px 2px 8px;
+  border-bottom: 1px solid var(--ds-border-subtle);
+  margin-bottom: 6px;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(.msd-a button, .st-root .msd-a button) {
+  min-height: 28px !important;
+  padding: 3px 10px !important;
+  border-radius: var(--ds-r-sm) !important;
+  border: 1px solid var(--ds-border) !important;
+  background: var(--ds-surface-2) !important;
+  color: var(--tx) !important;
+  font-size: 11.5px !important;
+  font-weight: 650 !important;
+  box-shadow: none !important;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(.msd-a button, .st-root .msd-a button):hover {
+  border-color: var(--ds-accent-border) !important;
+  background: var(--ds-accent-soft) !important;
+  color: var(--ds-accent) !important;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(.msd-i, .st-root .msd-i) {
+  border-radius: var(--ds-r-sm) !important;
+  padding: 7px 8px !important;
+  font-size: 13px;
+}
+
+/* Search / Sort / Toolbar Row (.tb inside report cards, .hz-tb, .st-tb-bar, .vod-toolbar, .vod-tools) */
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(
+  .card .tb,
+  .fh-page .hz-tb,
+  .st-root .st-tb-bar,
+  .vod-toolbar,
+  .vod-tools,
+  #m .vr-aph .vr-ctl
+) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px !important;
+  margin: 0 0 12px !important;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .vod-toolbar {
+  padding: 10px 12px !important;
+  border: 1px solid var(--ds-border) !important;
+  border-radius: var(--ds-r-box) !important;
+  background: var(--ds-surface-2) !important;
+  box-shadow: none !important;
+  align-items: flex-end;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(
+  .card .tb,
+  .fh-page .hz-tb,
+  .st-root .st-tb-bar,
+  .vod-toolbar,
+  .vod-tools
+) :is(input[type="search"], input[type="text"], select) {
+  min-height: 36px !important;
+  height: 36px;
+  font-size: 13px !important;
+  border-radius: var(--ds-r-ctl) !important;
+}
+
+/* Active Column Indicators (.rcs-chip) */
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .rcs-chip {
+  border: 1px solid var(--ds-border) !important;
+  border-radius: var(--ds-r-sm) !important;
+  padding: 2px 8px !important;
+  font-size: 11.5px !important;
+  font-weight: 600;
+  background: var(--ds-surface-2) !important;
+  color: var(--mu) !important;
+}
+
+/* Monthly Portfolio Projection & Year-by-Year Plan: Single-Line Consolidated Control Bar */
+html body #m .mp-card,
+html body #m .hz-report-card {
+  overflow: visible;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body #m #vp-pg .card.mp-card.vp-card {
+  background: var(--ds-surface, var(--card));
+  border: 1px solid var(--ds-border, var(--bd));
+  border-radius: var(--ds-r-card, 14px);
+  box-shadow: var(--ds-sh-card);
+  overflow: visible;
+}
+
+html body #m .mp-card .mp-ctrl-bar,
+html body #m .hz-report-card .hz-ctrl-bar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--ds-border, var(--bd));
+  border-radius: var(--ds-r-box, 10px);
+  background: var(--ds-surface-2, color-mix(in srgb, var(--tx) 3%, var(--card)));
+  overflow: visible;
+}
+
+html body #m .mp-card .mp-ctrl-bar .msds,
+html body #m .mp-card .mp-ctrl-bar .tb,
+html body #m .hz-report-card .hz-ctrl-bar .msds,
+html body #m .hz-report-card .hz-ctrl-bar .tb {
+  display: contents !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+html body #m .mp-card .mp-ctrl-bar .msd,
+html body #m .hz-report-card .hz-ctrl-bar .msd {
+  min-width: 0;
+  max-width: none !important;
+  gap: 0 !important;
+}
+
+html body #m .mp-card .mp-ctrl-bar .msds .msd-t,
+html body #m .hz-report-card .hz-ctrl-bar .msds .msd-t {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+html body #m .mp-card .mp-ctrl-bar #rq,
+html body #m .mp-card.vr-entpg .ent-ctrl-bar #entq,
+html body #m .mp-card.vod-page .vod-ctrl-bar #vod-q,
+html body #m .mp-card.vp-card .vp-ctrl-bar #vp-rq,
+html body #m .mp-card .st-ctrl-bar :is(#st-rq, #st-eng-q),
+html body #m .hz-report-card .hz-ctrl-bar #hzq {
+  order: 1;
+  flex: 1.45 1 180px;
+  min-width: 130px;
+  width: auto !important;
+  max-width: none !important;
+}
+
+html body #m .mp-card .mp-ctrl-bar .msd[data-msd="cls"],
+html body #m .mp-card.vr-entpg .ent-ctrl-bar #entc,
+html body #m .mp-card .st-ctrl-bar .msd:is([data-st-msd="out"], [data-st-msd="eng-out"]),
+html body #m .hz-report-card .hz-ctrl-bar .msd[data-hzmsd="phase"] {
+  order: 2;
+  flex: 0.95 1 132px;
+  min-width: 112px;
+}
+
+html body #m .mp-card .mp-ctrl-bar .msd[data-msd="hold"],
+html body #m .mp-card.vr-entpg .ent-ctrl-bar #entr,
+html body #m .mp-card .st-ctrl-bar .msd:is([data-st-msd="scen"], [data-st-msd="eng-scen"]),
+html body #m .hz-report-card .hz-ctrl-bar .msd[data-hzcols] {
+  order: 3;
+  flex: 1.05 1 136px;
+  min-width: 118px;
+}
+
+html body #m .mp-card .mp-ctrl-bar .msd[data-msd="cols"],
+html body #m .mp-card .st-ctrl-bar .msd:is([data-st-msd="cols"], [data-st-msd="eng-cols"]) {
+  order: 4;
+  flex: 1 1 136px;
+  min-width: 118px;
+}
+
+html body #m .mp-card.vr-savpg .mp-ctrl-bar .msd[data-msd="cols"] {
+  display: none !important;
+}
+
+html body #m .mp-card .mp-ctrl-bar #rsf,
+html body #m .mp-card.vr-entpg .ent-ctrl-bar #ents,
+html body #m .mp-card.vod-page .vod-ctrl-bar #vod-s,
+html body #m .mp-card.vp-card .vp-ctrl-bar #vp-sort,
+html body #m .mp-card .st-ctrl-bar :is(#st-rsf, #st-eng-rsf),
+html body #m .hz-report-card .hz-ctrl-bar #hzs {
+  order: 5;
+  flex: 0.85 1 122px;
+  min-width: 105px;
+  max-width: 185px !important;
+  width: auto !important;
+}
+
+html body #m .mp-card.vp-card .vp-ctrl-bar #vp-rf {
+  order: 2;
+  flex: 0.9 1 150px;
+  min-width: 120px;
+  max-width: 210px !important;
+  width: auto !important;
+}
+
+html body #m .mp-card.vp-card .vp-ctrl-bar select#vp-rf[hidden] {
+  display: none !important;
+}
+
+html body #m .mp-card .mp-ctrl-bar #fzs,
+html body #m .hz-report-card .hz-ctrl-bar #fzs {
+  order: 6;
+  flex: 0.85 1 122px;
+  min-width: 108px;
+  max-width: 165px !important;
+  width: auto !important;
+  display: block !important;
+}
+
+html body #m .mp-card .mp-ctrl-bar button#rsd,
+html body #m .mp-card.vr-entpg .ent-ctrl-bar button#entd,
+html body #m .mp-card.vod-page .vod-ctrl-bar button#vod-d,
+html body #m .mp-card.vp-card .vp-ctrl-bar button#vp-dir,
+html body #m .mp-card .st-ctrl-bar :is(button#st-rsd, button#st-eng-rsd),
+html body #m .hz-report-card .hz-ctrl-bar button#hzd {
+  order: 7;
+  flex: 0 0 36px !important;
+  width: 36px !important;
+  min-width: 36px !important;
+  max-width: 36px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--ds-r-ctl, 8px) !important;
+  border: 1px solid var(--ds-border, var(--bd)) !important;
+  background: var(--ds-surface, var(--card)) !important;
+  color: var(--tx) !important;
+  box-shadow: var(--ds-sh-xs, none) !important;
+  line-height: 1 !important;
+}
+
+html body #m .mp-card .mp-ctrl-bar button#rsd:hover:not(:disabled),
+html body #m .mp-card.vr-entpg .ent-ctrl-bar button#entd:hover:not(:disabled),
+html body #m .mp-card.vod-page .vod-ctrl-bar button#vod-d:hover:not(:disabled),
+html body #m .mp-card.vp-card .vp-ctrl-bar button#vp-dir:hover:not(:disabled),
+html body #m .mp-card .st-ctrl-bar :is(button#st-rsd, button#st-eng-rsd):hover:not(:disabled),
+html body #m .hz-report-card .hz-ctrl-bar button#hzd:hover:not(:disabled) {
+  border-color: var(--ds-border-strong, var(--ac)) !important;
+  background: var(--ds-surface-2, var(--hv)) !important;
+}
+
+html body #m .mp-card .mp-ctrl-bar :is(input#rq, select#rsf, select#fzs),
+html body #m .mp-card.vr-entpg .ent-ctrl-bar :is(input#entq, select#entc, select#entr, select#ents),
+html body #m .mp-card.vod-page .vod-ctrl-bar :is(input#vod-q, select#vod-s),
+html body #m .mp-card.vp-card .vp-ctrl-bar :is(input#vp-rq, select#vp-rf, select#vp-sort),
+html body #m .mp-card .st-ctrl-bar :is(input#st-rq, input#st-eng-q, select#st-rsf, select#st-eng-rsf),
+html body #m .hz-report-card .hz-ctrl-bar :is(input#hzq, select#hzp, select#hzs, select#fzs) {
+  height: 36px !important;
+  min-height: 36px !important;
+  margin: 0 !important;
+  box-sizing: border-box;
+  padding: 0 11px;
+  border-radius: var(--ds-r-ctl, 8px) !important;
+  border: 1px solid var(--ds-border, var(--bd)) !important;
+  background: var(--ds-surface, var(--card)) !important;
+  color: var(--tx) !important;
+  font-size: 13px !important;
+  box-shadow: var(--ds-sh-xs, none) !important;
+}
+
+html body #m .mp-card .mp-ctrl-bar :is(select#rsf, select#fzs),
+html body #m .mp-card.vr-entpg .ent-ctrl-bar :is(select#entc, select#entr, select#ents),
+html body #m .mp-card.vod-page .vod-ctrl-bar select#vod-s,
+html body #m .mp-card.vp-card .vp-ctrl-bar :is(select#vp-rf, select#vp-sort),
+html body #m .mp-card .st-ctrl-bar :is(select#st-rsf, select#st-eng-rsf),
+html body #m .hz-report-card .hz-ctrl-bar :is(select#hzp, select#hzs, select#fzs) {
+  font-weight: 600 !important;
+  text-overflow: ellipsis;
+}
+
+html body #m .mp-card .mp-ctrl-bar :is(input#rq, select#rsf, select#fzs):hover,
+html body #m .mp-card.vr-entpg .ent-ctrl-bar :is(input#entq, select#entc, select#entr, select#ents):hover,
+html body #m .mp-card.vod-page .vod-ctrl-bar :is(input#vod-q, select#vod-s):hover,
+html body #m .mp-card.vp-card .vp-ctrl-bar :is(input#vp-rq, select#vp-rf, select#vp-sort):hover,
+html body #m .mp-card .st-ctrl-bar :is(input#st-rq, input#st-eng-q, select#st-rsf, select#st-eng-rsf):hover,
+html body #m .hz-report-card .hz-ctrl-bar :is(input#hzq, select#hzp, select#hzs, select#fzs):hover {
+  border-color: var(--ds-border-strong, var(--ac)) !important;
+}
+
+html body #m .mp-card .mp-ctrl-bar :is(input#rq, select#rsf, select#fzs):focus,
+html body #m .mp-card.vr-entpg .ent-ctrl-bar :is(input#entq, select#entc, select#entr, select#ents):focus,
+html body #m .mp-card.vod-page .vod-ctrl-bar :is(input#vod-q, select#vod-s):focus,
+html body #m .mp-card.vp-card .vp-ctrl-bar :is(input#vp-rq, select#vp-rf, select#vp-sort):focus,
+html body #m .mp-card .st-ctrl-bar :is(input#st-rq, input#st-eng-q, select#st-rsf, select#st-eng-rsf):focus,
+html body #m .hz-report-card .hz-ctrl-bar :is(input#hzq, select#hzp, select#hzs, select#fzs):focus {
+  border-color: var(--ds-accent, var(--ac)) !important;
+  box-shadow: 0 0 0 3px var(--ds-ring, color-mix(in srgb, var(--ac) 22%, transparent)) !important;
+}
+
+html body #m .mp-card .mp-ctrl-bar .msd-b,
+html body #m .hz-report-card .hz-ctrl-bar .msd-b {
+  width: 100%;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 11px !important;
+  gap: 6px !important;
+  border-radius: var(--ds-r-ctl, 8px) !important;
+  border: 1px solid var(--ds-border, var(--bd)) !important;
+  background: var(--ds-surface, var(--card)) !important;
+  color: var(--tx) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  box-shadow: var(--ds-sh-xs, none) !important;
+}
+
+html body #m .mp-card .mp-ctrl-bar .msd-b:hover,
+html body #m .hz-report-card .hz-ctrl-bar .msd-b:hover {
+  border-color: var(--ds-border-strong, var(--ac)) !important;
+}
+
+html body #m .mp-card .mp-ctrl-bar .msd-b[aria-expanded="true"],
+html body #m .hz-report-card .hz-ctrl-bar .msd-b[aria-expanded="true"] {
+  border-color: var(--ds-accent, var(--ac)) !important;
+  box-shadow: 0 0 0 3px var(--ds-ring, color-mix(in srgb, var(--ac) 22%, transparent)) !important;
+}
+
+html body #m .mp-card .mp-ctrl-bar .msd-b svg,
+html body #m .hz-report-card .hz-ctrl-bar .msd-b svg {
+  width: 15px;
+  height: 15px;
+}
+
+html body #m .mp-card .mp-ctrl-bar .msd-p,
+html body #m .hz-report-card .hz-ctrl-bar .msd-p {
+  z-index: 40;
+}
+
+html body #m .mp-card .mp-ctrl-bar .msd[data-msd="cols"] .msd-p,
+html body #m .mp-card .st-ctrl-bar .msd:is([data-st-msd="cols"], [data-st-msd="eng-cols"]) .msd-p,
+html body #m .hz-report-card .hz-ctrl-bar .msd[data-hzcols] .msd-p {
+  left: auto;
+  right: 0;
+}
+
+html body #m .st-root :is(.st-scen-card, .st-eng-card).st-max .st-ctrl-bar {
+  margin-bottom: 8px;
+  padding: 8px 10px;
+}
+
+/* --------------------------------------------------------------------------
+   4. INSTITUTIONAL FINANCIAL-STATEMENT TABLES (All Reports)
+      Explicitly yields to [data-utcol="custom"] & report-maximize.css
+   -------------------------------------------------------------------------- */
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(
+  #rr.mw,
+  .vr-entpg .mw,
+  .hz-wrap,
+  .vp-tw,
+  .st-root .st-wrap,
+  .vod-mw,
+  .hyd .hy-sc,
+  .sx-tw
+) {
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-r-box) !important;
+  background: var(--ds-surface);
+  scrollbar-width: thin;
+}
+
+/* Value on Date: Tokenized Date Picker & Calendar Popover Sovereignty */
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .vod-page .vod-date {
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 11px !important;
+  border-radius: var(--ds-r-ctl) !important;
+  border: 1px solid var(--ds-border) !important;
+  background: var(--ds-surface) !important;
+  color: var(--tx) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  box-shadow: var(--ds-sh-xs) !important;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .vod-page .vod-date:hover {
+  border-color: var(--ds-border-strong) !important;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .vod-page .vod-date:focus-visible,
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .vod-page .vod-date[aria-expanded="true"] {
+  border-color: var(--ds-accent) !important;
+  box-shadow: 0 0 0 3px var(--ds-ring) !important;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .vod-page .vod-popover {
+  background: var(--ds-surface) !important;
+  border: 1px solid var(--ds-border) !important;
+  border-radius: var(--ds-r-card) !important;
+  box-shadow: var(--ds-sh-pop, var(--ds-sh-card)) !important;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .vod-page .vod-day.is-selected {
+  background: var(--ds-accent) !important;
+  color: var(--ds-accent-on) !important;
+  border-color: var(--ds-accent) !important;
+}
+
+/* Institutional Column Header Alignment & Subtitles */
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(
+  table.rt, table.rs, table.hz-t, table.vp-t, table.st-t,
+  table.ent-t, table.vod-table, table.sx-t, table.gpp-cmp-table
+) thead th {
+  vertical-align: bottom;
+  line-height: 1.25;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(
+  table.rt, table.rs, table.hz-t, table.vp-t, table.st-t,
+  table.ent-t, table.vod-table, table.sx-t
+) thead th .rt-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  opacity: 0.8;
+}
+
+/* Unified Left Alignment Across All Report Tables (All Skins/Themes · Desktop & Mobile) */
+html:not(#vrx):not(#vry) body :is(
+  table.rt,
+  table.rs,
+  table.hz-t,
+  table.vp-t,
+  table.st-t,
+  table.ent-t,
+  table.vod-table,
+  table.sx-t,
+  table.hw-t,
+  table.fh-tbl,
+  .fh-tblw table,
+  table.gpp-table,
+  table.gpp-cmp-table,
+  table.vr-sn-t,
+  table.vw-tb,
+  dialog.hyd table
+) :is(th, td):not(.st-empty) {
+  text-align: left !important;
+}
+
+html:not(#vrx):not(#vry) body :is(
+  table.rt,
+  table.rs,
+  table.hz-t,
+  table.vp-t,
+  table.st-t,
+  table.ent-t,
+  table.vod-table,
+  table.sx-t,
+  table.hw-t,
+  table.fh-tbl,
+  .fh-tblw table,
+  table.gpp-table,
+  table.gpp-cmp-table,
+  table.vr-sn-t,
+  table.vw-tb,
+  dialog.hyd table
+) :is(th button, .st-thw, .st-sv) {
+  justify-content: flex-start !important;
+  text-align: left !important;
+}
+
+/* Keep report & dialog table header sort buttons visually inline (never boxed like dialog controls) */
+html:not(#vrx):not(#vry) body :is(
+  table.rt,
+  table.rs,
+  table.hz-t,
+  table.vp-t,
+  table.st-t,
+  table.ent-t,
+  table.vod-table,
+  table.sx-t,
+  table.hw-t,
+  table.fh-tbl,
+  .fh-tblw table,
+  table.gpp-table,
+  table.gpp-cmp-table,
+  table.vr-sn-t,
+  table.vw-tb,
+  dialog.hyd table,
+  dialog table
+) :is(thead th, tbody > tr:first-child > th:not([scope="row"])) button {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  min-height: 0 !important;
+  height: auto !important;
+  border-radius: 0 !important;
+}
+
+html:not(#vrx):not(#vry) body table.hz-t td > .rtg {
+  margin-left: 0 !important;
+  margin-right: auto !important;
+}
+
+/* Clean Sticky Column Right-Edge Separator Shadow (Normal scrollable view) */
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body[data-fz="2"] :is(#rr, .hz-wrap) table.rt :is(th, td):nth-child(2),
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body[data-fz="3"] :is(#rr, .hz-wrap) table.rt :is(th, td):nth-child(3),
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .st-root .st-ts.has-sno :is(th, td):nth-child(2),
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .st-root .st-te.has-age :is(th, td):nth-child(2) {
+  border-right: 1px solid var(--ds-border-strong);
+  box-shadow: 4px 0 8px -5px rgba(15, 23, 42, .12);
+}
+
+/* Accounting Double-Rule Total & Grand Total Rows (Signature Financial-Statement Treatment) */
+html:not([data-utcol="custom"])[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(
+  table.rt, table.rs, table.hz-t, table.vp-t, table.st-t,
+  table.ent-t, table.vod-table, table.sx-t
+) :is(tr.t, tr.itot, tr.vr-tot, tr.hz-tot, tfoot tr) > :is(td, th) {
+  background-color: var(--ds-tbl-tot-bg) !important;
+  color: var(--tx) !important;
+  font-weight: 700 !important;
+  border-top: 1.5px solid var(--ds-border-strong) !important;
+  border-bottom: 3px double var(--ds-border-strong) !important;
+}
+
+/* Preserve bold typography on totals even when custom Table Colour is active */
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(
+  table.rt, table.rs, table.hz-t, table.vp-t, table.st-t,
+  table.ent-t, table.vod-table, table.sx-t
+) :is(tr.t, tr.itot, tr.vr-tot, tr.hz-tot, tfoot tr) > :is(td, th) {
+  font-weight: 700 !important;
+}
+
+/* Selected / Base-Case / Retirement Highlight Rows */
+html:not([data-utcol="custom"])[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(
+  table.rt, table.hz-t, table.vp-t
+) tbody tr:is(.sel, .agsel) > td {
+  background-color: var(--ds-accent-soft) !important;
+  font-weight: 600;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(
+  table.rt, table.hz-t, table.vp-t
+) tbody tr:is(.sel, .agsel) > td:first-child {
+  box-shadow: inset 3px 0 0 var(--ds-accent);
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body #vpr .vp-tw:has(> table.vp-t) {
+  cursor: grab;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body #vpr .vp-tw.drag:has(> table.vp-t) {
+  cursor: grabbing;
+}
+
+html:not([data-utcol="custom"])[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body table.vp-t tbody tr[data-r]:not(.sel):not(.vr-tot):not(.t):hover > td {
+  background-color: var(--ds-surface-2) !important;
+}
+
+/* Refined Column-Group Accent Bars (Annual Portfolio Projection) */
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body #rr table.rt[data-aph] th.vr-g-y {
+  border-top: 2.5px solid var(--mu) !important;
+}
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body #rr table.rt[data-aph] th.vr-g-h {
+  border-top: 2.5px solid var(--ds-accent) !important;
+}
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body #rr table.rt[data-aph] th.vr-g-i {
+  border-top: 2.5px solid var(--ds-ok) !important;
+}
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body #rr table.rt[data-aph] th.vr-g-b {
+  border-top: 2.5px solid var(--ds-warn) !important;
+}
+html:not([data-utcol="custom"])[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body #rr table.rt[data-aph] .vr-gs,
+html:not([data-utcol="custom"])[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .st-root .st-t :is(th, td).st-sep {
+  border-left: 1.5px solid var(--ds-border-strong) !important;
+}
+
+/* Restrained Inline Accounting Tags (Today, Retired, Stress Outcome, Policy Status) */
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body #rr table.rt[data-aph] .vr-tdy {
+  border-radius: var(--ds-r-sm) !important;
+  padding: 1px 6px !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.02em;
+  background: var(--ds-surface-2) !important;
+  border-color: var(--ds-border-strong) !important;
+  color: var(--mu) !important;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(.st-root .st-ch, #vpr .vp-chip) {
+  border-radius: var(--ds-r-sm) !important;
+  padding: 2px 7px !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.015em;
+}
+
+/* Semantic Positive / Negative Financial Figures (Light & Dark Contrast Safe) */
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(
+  table.hz-t, .hz-card
+) :is(.hz-income, .dz-o) {
+  color: var(--ds-ok) !important;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(
+  table.hz-t, .hz-card, table.st-t, .st-mcard
+) :is(.hz-expense, .dz-b, .neg) {
+  color: var(--ds-err) !important;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(
+  table.hz-t, .hz-card
+) .dz-w {
+  color: var(--ds-warn) !important;
+}
+
+/* --------------------------------------------------------------------------
+   5. STANDARDIZED EXPORT & VIEW ACTION CONTROLS (All Reports)
+   -------------------------------------------------------------------------- */
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(
+  .rph2[data-rpx] > button,
+  #vp-pg .vp-h[data-rpx] button,
+  .st-root .st-scen-actions button,
+  .hyd .hyh button,
+  .fh-hact button.vr-ib,
+  button.vr-ib,
+  button#csv,
+  button#hzcsv,
+  button#savcsv,
+  button#entcsv,
+  button#rp-max,
+  button#rp-pdf,
+  button#hy-max,
+  button#hy-pdf,
+  button#fh-max,
+  button#fh-pdf,
+  button.st-max-btn,
+  button.st-pdf-btn,
+  button.st-wreset-btn
+) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px !important;
+  height: 34px !important;
+  padding: 0 12px !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  border-radius: var(--ds-r-ctl) !important;
+  border: 1px solid var(--ds-border) !important;
+  background: var(--ds-surface) !important;
+  color: var(--tx) !important;
+  box-shadow: var(--ds-sh-xs) !important;
+  cursor: pointer;
+}
+
+/* Consistent square icon-only buttons across ALL reports & dialogs (Copy as CSV, Export to PDF, Maximize/Restore, Close) */
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(
+  button.vr-ib,
+  button.vr-ib-csv,
+  button.vr-ib-pdf,
+  button.vr-ib-max,
+  button.vr-ib-close,
+  button.vr-ib-restore,
+  button#csv,
+  button#hzcsv,
+  button#savcsv,
+  button#entcsv,
+  button#rp-max,
+  button#hy-max,
+  button#fh-max,
+  button.st-max-btn,
+  button#rp-pdf,
+  button#hy-pdf,
+  button#fh-pdf,
+  button.rp-pdf,
+  button.hy-pdf,
+  button.fh-pdf,
+  button.st-pdf-btn,
+  button[data-hyx],
+  button#fh-hx,
+  #vp-pg .vp-h[data-rpx] button.vr-ib,
+  .st-root .st-scen-actions button.st-csv-btn,
+  .st-root .st-scen-actions button.st-pdf-btn,
+  .st-root .st-scen-actions button.st-max-btn,
+  .hyd .hyh button.hy-pdf,
+  .hyd .hyh button#hy-max,
+  .hyd .hyh button[data-hyx],
+  .fh-hact button.fh-pdf,
+  .fh-hact button#fh-max,
+  .fh-hact button#fh-hx
+) {
+  width: 34px !important;
+  min-width: 34px !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  flex: none !important;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(
+  button.vr-ib,
+  button.vr-ib-csv,
+  button.vr-ib-pdf,
+  button.vr-ib-max,
+  button.vr-ib-close,
+  button.vr-ib-restore,
+  button#csv,
+  button#hzcsv,
+  button#savcsv,
+  button#entcsv,
+  button#rp-max,
+  button#hy-max,
+  button#fh-max,
+  button.st-max-btn,
+  button.rp-pdf,
+  button.hy-pdf,
+  button.fh-pdf,
+  button.st-pdf-btn,
+  button[data-hyx],
+  button#fh-hx
+)::before {
+  content: none !important;
+  display: none !important;
+  margin: 0 !important;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(
+  button.vr-ib,
+  button.vr-ib-csv,
+  button.vr-ib-pdf,
+  button.vr-ib-max,
+  button.vr-ib-close,
+  button.vr-ib-restore,
+  button#rp-max,
+  button#hy-max,
+  button#fh-max,
+  button.st-max-btn,
+  button.rp-pdf,
+  button.hy-pdf,
+  button.fh-pdf,
+  button.st-pdf-btn,
+  button[data-hyx],
+  button#fh-hx
+) svg {
+  width: 16px !important;
+  height: 16px !important;
+  display: block;
+  flex: none;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(
+  .rph2[data-rpx] > button,
+  #vp-pg .vp-h[data-rpx] button,
+  .st-root .st-scen-actions button,
+  .hyd .hyh button,
+  button.vr-ib-csv,
+  button#csv,
+  button#hzcsv,
+  button#savcsv,
+  button#entcsv,
+  button#rp-max,
+  button#hy-max,
+  button#fh-max,
+  button.st-max-btn,
+  button.st-wreset-btn
+):hover:not(:disabled) {
+  border-color: var(--ds-accent-border) !important;
+  background: var(--ds-accent-soft) !important;
+  color: var(--ds-accent) !important;
+}
+
+/* Standardized Export to PDF Icon Emphasis (consistent across all reports & popups) */
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(
+  button.vr-ib-pdf,
+  button.rp-pdf,
+  button.hy-pdf,
+  button.fh-pdf,
+  button.st-pdf-btn
+) {
+  border-color: var(--ds-accent-border) !important;
+  background: var(--ds-accent-soft) !important;
+  color: var(--ds-accent) !important;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(
+  button.vr-ib-pdf,
+  button.rp-pdf,
+  button.hy-pdf,
+  button.fh-pdf,
+  button.st-pdf-btn
+):hover:not(:disabled) {
+  background: var(--ds-accent) !important;
+  border-color: var(--ds-accent) !important;
+  color: var(--ds-accent-on) !important;
+}
+
+/* Active Maximized Toggle State */
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(
+  button#rp-max,
+  button#hy-max,
+  button#fh-max,
+  button.st-max-btn
+)[aria-pressed="true"] {
+  background: var(--ds-surface-3) !important;
+  border-color: var(--ds-border-strong) !important;
+  color: var(--tx) !important;
+}
+
+/* --------------------------------------------------------------------------
+   6. MOBILE STATEMENT CARDS & RESPONSIVE REFINEMENTS
+   -------------------------------------------------------------------------- */
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(
+  .hz-card,
+  .st-mcard,
+  .ent-cards .vr-scd:not(.sel),
+  .vod-cards .vr-scd:not(.sel):not(.vod-total),
+  .vp-cards .vr-scd:not(.sel):not(.vp-total),
+  #rr .rc details.yc:not(.a):not(.sel),
+  #rr .vr-sc .vr-scd:not(.vr-ret):not(.sel)
+) {
+  background: var(--ds-surface) !important;
+  border: 1px solid var(--ds-border) !important;
+  border-radius: var(--ds-r-box) !important;
+  box-shadow: var(--ds-sh-xs) !important;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(
+  .vod-cards .vr-scd.vod-total,
+  .vp-cards .vr-scd.vp-total
+) {
+  background: var(--ds-surface-2) !important;
+  border: 1px solid var(--ds-border-strong) !important;
+  border-radius: var(--ds-r-box) !important;
+  box-shadow: var(--ds-sh-xs) !important;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(
+  #rr .rc details.yc.sel,
+  #rr .vr-sc details.vr-scd.sel,
+  .ent-cards details.vr-scd.sel,
+  .vod-cards details.vr-scd.sel,
+  .vp-cards details.vr-scd.sel,
+  .st-mcards details.st-mcard.st-sel
+) {
+  background: var(--ds-accent-soft) !important;
+  border: 1px solid var(--ds-accent) !important;
+  border-radius: var(--ds-r-box) !important;
+  box-shadow: 0 0 0 2px var(--ds-ring) !important;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(
+  .hz-cr span:last-child,
+  .st-mkv b,
+  .ent-cards .vr-scd dd,
+  .ent-cards .vr-scd summary > em,
+  .vod-cards .vr-scd dd,
+  .vod-cards .vr-scd summary > em,
+  .vp-cards .vr-scd dd,
+  .vp-cards .vr-scd summary > em,
+  #rr .rc details.yc summary,
+  #rr .rc details.yc .kv b,
+  #rr .vr-sc .vr-scd summary > em,
+  #rr .vr-sc .vr-scd dd,
+  table.rt.rs td,
+  table.ent-t td,
+  table.vod-table td,
+  table.vp-t td
+) {
+  font-variant-numeric: tabular-nums lining-nums !important;
+}
+
+/* Annual Savings, Entry Register, Value on Date, & Policy Reports: align card breakpoint with Monthly Projection (<= 1040px) */
+@media (max-width: 1040px) {
+  html body main#m:not(.vr-rmax) .vr-savpg #rr.mw:has(.vr-sc),
+  html body main#m:not(.vr-rmax) .vr-entpg .mw:has(.ent-cards),
+  html body main#m:not(.vr-rmax) .vod-page .vod-mw:has(.vod-cards) {
+    max-height: none !important;
+    overflow: visible !important;
+    border: 0 !important;
+    background: transparent !important;
+  }
+
+  html body main#m:not(.vr-rmax) #vpr .vp-tw:has(.vp-cards) {
+    border: 0 !important;
+    background: transparent !important;
+    border-radius: 0 !important;
+  }
+
+  html body main#m:not(.vr-rmax) .vr-entpg .ent-t,
+  html body main#m:not(.vr-rmax) .vod-page .vod-table,
+  html body main#m:not(.vr-rmax) #vpr table.vp-t {
+    display: none !important;
+  }
+
+  html body main#m.vr-rmax #vpr .vp-cards {
+    display: none !important;
+  }
+
+  html body main#m:not(.vr-rmax) .vr-savpg .vr-sc,
+  html body main#m:not(.vr-rmax) .vr-entpg .ent-cards,
+  html body main#m:not(.vr-rmax) .vod-page .vod-cards,
+  html body main#m:not(.vr-rmax) #vpr .vp-cards {
+    display: flex !important;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+  }
+
+  html body main#m:not(.vr-rmax) .vr-savpg .vr-scd,
+  html body main#m:not(.vr-rmax) .vr-entpg .ent-cards .vr-scd,
+  html body main#m:not(.vr-rmax) .vod-page .vod-cards .vr-scd,
+  html body main#m:not(.vr-rmax) #vpr .vp-cards .vr-scd {
+    padding: 0 12px;
+  }
+
+  html body main#m:not(.vr-rmax) .vr-savpg .vr-scd.vr-tc {
+    padding: 12px;
+  }
+
+  html body main#m:not(.vr-rmax) .vr-savpg .vr-scd summary,
+  html body main#m:not(.vr-rmax) .vr-entpg .ent-cards .vr-scd summary,
+  html body main#m:not(.vr-rmax) .vod-page .vod-cards .vr-scd summary,
+  html body main#m:not(.vr-rmax) #vpr .vp-cards .vr-scd summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 10px;
+    padding: 12px 0;
+    cursor: pointer;
+    list-style: none;
+    min-height: 44px;
+  }
+
+  html body main#m:not(.vr-rmax) .vr-savpg .vr-scd summary b,
+  html body main#m:not(.vr-rmax) .vr-entpg .ent-cards .vr-scd summary b,
+  html body main#m:not(.vr-rmax) .vod-page .vod-cards .vr-scd summary b,
+  html body main#m:not(.vr-rmax) #vpr .vp-cards .vr-scd summary b {
+    font-size: 14.5px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  html body main#m:not(.vr-rmax) .vr-savpg .vr-scd summary span,
+  html body main#m:not(.vr-rmax) .vr-entpg .ent-cards .vr-scd summary span,
+  html body main#m:not(.vr-rmax) .vod-page .vod-cards .vr-scd summary span,
+  html body main#m:not(.vr-rmax) #vpr .vp-cards .vr-scd summary span {
+    grid-column: 1;
+    font-size: 12px;
+    color: var(--mu);
+  }
+
+  html body main#m:not(.vr-rmax) .vr-savpg .vr-scd summary em,
+  html body main#m:not(.vr-rmax) .vr-entpg .ent-cards .vr-scd summary em,
+  html body main#m:not(.vr-rmax) .vod-page .vod-cards .vr-scd summary em,
+  html body main#m:not(.vr-rmax) #vpr .vp-cards .vr-scd summary em {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    align-self: center;
+    font-style: normal;
+    font-weight: 700;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  html body main#m:not(.vr-rmax) .vr-savpg .vr-scd dl,
+  html body main#m:not(.vr-rmax) .vr-entpg .ent-cards .vr-scd dl,
+  html body main#m:not(.vr-rmax) .vod-page .vod-cards .vr-scd dl,
+  html body main#m:not(.vr-rmax) #vpr .vp-cards .vr-scd dl {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 12px;
+    margin: 0 0 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--ds-border, var(--bd));
+    font-size: 13.5px;
+  }
+
+  html body main#m:not(.vr-rmax) .vr-savpg .vr-scd.vr-tc dl {
+    border-top: 0;
+    margin: 8px 0 0;
+    padding-top: 0;
+  }
+
+  html body main#m:not(.vr-rmax) .vr-savpg .vr-scd dt,
+  html body main#m:not(.vr-rmax) .vr-entpg .ent-cards .vr-scd dt,
+  html body main#m:not(.vr-rmax) .vod-page .vod-cards .vr-scd dt,
+  html body main#m:not(.vr-rmax) #vpr .vp-cards .vr-scd dt {
+    color: var(--mu);
+  }
+
+  html body main#m:not(.vr-rmax) .vr-savpg .vr-scd dd,
+  html body main#m:not(.vr-rmax) .vr-entpg .ent-cards .vr-scd dd,
+  html body main#m:not(.vr-rmax) .vod-page .vod-cards .vr-scd dd,
+  html body main#m:not(.vr-rmax) #vpr .vp-cards .vr-scd dd {
+    margin: 0;
+    text-align: right;
+    font-weight: 600;
+  }
+
+  html body main#m:not(.vr-rmax) .vr-savpg .vr-scd p.rtg {
+    display: inline-block;
+    margin: 0 0 12px;
+  }
+}
+
+@media (max-width: 720px) {
+  html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .rph {
+    padding: 13px 14px !important;
+  }
+
+  html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .rph h1 {
+    font-size: 18px !important;
+  }
+
+  html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(.msds, .hz-fr, .st-root .msds) {
+    padding: 10px;
+  }
+
+  html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(
+    .msd-b,
+    .st-root .msd-b,
+    .hz-fr select.hz-ph,
+    .vod-date,
+    .card .tb :is(input[type="search"], input[type="text"], select),
+    .st-root .st-tb-bar :is(input[type="search"], select)
+  ) {
+    min-height: 42px !important;
+    height: auto;
+  }
+
+  html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(
+    .rph2[data-rpx] > button,
+    #vp-pg .vp-h[data-rpx] button,
+    .st-root .st-scen-actions button,
+    .hyd .hyh button
+  ) {
+    min-height: 36px !important;
+    height: 36px !important;
+  }
+
+  html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(
+    button.vr-ib,
+    button.vr-ib-csv,
+    button.vr-ib-pdf,
+    button.vr-ib-max,
+    button.vr-ib-close,
+    button.vr-ib-restore,
+    button#rp-max,
+    button#hy-max,
+    button#fh-max,
+    button.st-max-btn,
+    button.rp-pdf,
+    button.hy-pdf,
+    button.fh-pdf,
+    button.st-pdf-btn,
+    button[data-hyx],
+    button#fh-hx
+  ) {
+    width: 36px !important;
+    min-width: 36px !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0 !important;
+  }
+}
+
+@media (max-width: 1080px) {
+  html body #m .mp-card .mp-ctrl-bar,
+  html body #m .hz-report-card .hz-ctrl-bar {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  html body #m .mp-card .mp-ctrl-bar #rq,
+  html body #m .mp-card.vr-entpg .ent-ctrl-bar #entq,
+  html body #m .mp-card.vod-page .vod-ctrl-bar #vod-q,
+  html body #m .mp-card.vp-card .vp-ctrl-bar #vp-rq,
+  html body #m .mp-card .st-ctrl-bar :is(#st-rq, #st-eng-q),
+  html body #m .hz-report-card .hz-ctrl-bar #hzq {
+    flex: 1 1 240px;
+    min-width: 190px;
+  }
+
+  html body #m .mp-card .mp-ctrl-bar .msd,
+  html body #m .mp-card.vr-entpg .ent-ctrl-bar :is(select#entc, select#entr),
+  html body #m .hz-report-card .hz-ctrl-bar .msd {
+    flex: 1 1 150px;
+    min-width: 135px;
+  }
+
+  html body #m .mp-card .mp-ctrl-bar :is(select#rsf, select#fzs),
+  html body #m .mp-card.vr-entpg .ent-ctrl-bar select#ents,
+  html body #m .mp-card.vod-page .vod-ctrl-bar select#vod-s,
+  html body #m .mp-card.vp-card .vp-ctrl-bar :is(select#vp-rf, select#vp-sort),
+  html body #m .mp-card .st-ctrl-bar :is(select#st-rsf, select#st-eng-rsf),
+  html body #m .hz-report-card .hz-ctrl-bar :is(select#hzs, select#fzs) {
+    flex: 1 1 135px;
+    max-width: none !important;
+  }
+}
+
+@media (max-width: 640px) {
+  html body #m .mp-card .mp-ctrl-bar,
+  html body #m .hz-report-card .hz-ctrl-bar {
+    padding: 10px;
+    gap: 8px;
+  }
+
+  html body #m .mp-card .mp-ctrl-bar #rq,
+  html body #m .mp-card.vr-entpg .ent-ctrl-bar #entq,
+  html body #m .mp-card.vod-page .vod-ctrl-bar #vod-q,
+  html body #m .mp-card.vp-card .vp-ctrl-bar #vp-rq,
+  html body #m .mp-card .st-ctrl-bar :is(#st-rq, #st-eng-q),
+  html body #m .hz-report-card .hz-ctrl-bar #hzq {
+    flex: 1 1 100%;
+    min-width: 0;
+    min-height: 40px !important;
+    height: 40px !important;
+  }
+
+  html body #m .mp-card .mp-ctrl-bar .msd,
+  html body #m .mp-card.vr-entpg .ent-ctrl-bar :is(select#entc, select#entr),
+  html body #m .hz-report-card .hz-ctrl-bar .msd {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  html body #m .mp-card .mp-ctrl-bar .msd-b,
+  html body #m .mp-card.vr-entpg .ent-ctrl-bar :is(select#entc, select#entr),
+  html body #m .hz-report-card .hz-ctrl-bar .msd-b,
+  html body #m .hz-report-card .hz-ctrl-bar select#hzp {
+    min-height: 40px !important;
+    height: 40px !important;
+  }
+
+  html body #m .mp-card .mp-ctrl-bar .msd[data-msd="cols"] .msd-p,
+  html body #m .mp-card .st-ctrl-bar .msd:is([data-st-msd="cols"], [data-st-msd="eng-cols"]) .msd-p,
+  html body #m .hz-report-card .hz-ctrl-bar .msd[data-hzcols] .msd-p {
+    left: 0;
+    right: auto;
+  }
+
+  html body #m .mp-card .mp-ctrl-bar :is(select#rsf, select#fzs),
+  html body #m .mp-card.vr-entpg .ent-ctrl-bar select#ents,
+  html body #m .mp-card.vod-page .vod-ctrl-bar select#vod-s,
+  html body #m .mp-card.vp-card .vp-ctrl-bar :is(select#vp-rf, select#vp-sort),
+  html body #m .mp-card .st-ctrl-bar :is(select#st-rsf, select#st-eng-rsf),
+  html body #m .hz-report-card .hz-ctrl-bar :is(select#hzs, select#fzs) {
+    flex: 1 1 calc(50% - 28px);
+    min-width: 0;
+    min-height: 40px !important;
+    height: 40px !important;
+  }
+
+  html body #m .mp-card .mp-ctrl-bar button#rsd,
+  html body #m .mp-card.vr-entpg .ent-ctrl-bar button#entd,
+  html body #m .mp-card.vod-page .vod-ctrl-bar button#vod-d,
+  html body #m .mp-card.vp-card .vp-ctrl-bar button#vp-dir,
+  html body #m .mp-card .st-ctrl-bar :is(button#st-rsd, button#st-eng-rsd),
+  html body #m .hz-report-card .hz-ctrl-bar button#hzd {
+    flex: 0 0 40px !important;
+    width: 40px !important;
+    min-width: 40px !important;
+    max-width: 40px !important;
+    height: 40px !important;
+    min-height: 40px !important;
+  }
+}
+
+/* Inline Header Client Selector (Reports, Dashboard, Holdings, Family Info) */
+html body #m .vr-rpt-client {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+html body #m .rph2[data-rpx] .vr-rpt-client {
+  margin-right: 4px;
+}
+
+html body #m .vr-rpt-client-l {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mu);
+  white-space: nowrap;
+  margin: 0;
+  flex: none;
+}
+
+html body #m select.vr-rpt-client-sel {
+  height: 34px !important;
+  min-height: 34px !important;
+  min-width: 136px;
+  max-width: 210px;
+  width: auto !important;
+  padding: 0 28px 0 10px !important;
+  border: 1px solid var(--ds-border-strong, var(--bd)) !important;
+  border-radius: var(--ds-r-ctl, 8px) !important;
+  background-color: var(--ds-surface, var(--card)) !important;
+  color: var(--tx) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+html body #m select.vr-rpt-client-sel:hover {
+  border-color: var(--ds-accent-border, var(--ac)) !important;
+}
+
+html body #m select.vr-rpt-client-sel:focus-visible {
+  outline: 2px solid var(--ds-accent, var(--ac)) !important;
+  outline-offset: 2px !important;
+}
+
+/* Goal Planner & Retirement Planner page-header containers hosting .vr-rpt-client */
+html body #m .hp-head-right select.vr-rpt-client-sel,
+html body #m #dsh .dz-hero .dz-hr select.vr-rpt-client-sel,
+html body #m .gp-family-head select.vr-rpt-client-sel,
+html body #m .rp-ban .rp-ban-client select.vr-rpt-client-sel {
+  height: 36px !important;
+  min-height: 36px !important;
+}
+
+html body #m .gp-family-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+html body #m .hd-top-right {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (max-width: 720px) {
+  html body #m #dsh .dz-hero .dz-hr .vr-rpt-client,
+  html body #m .gp-profile-banner .gp-pb-acts .vr-rpt-client,
+  html body #m .gp-family-head .vr-rpt-client,
+  html body #m .rp-ban .rp-ban-client .vr-rpt-client {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  html body #m #dsh .dz-hero .dz-hr select.vr-rpt-client-sel,
+  html body #m .gp-profile-banner .gp-pb-acts select.vr-rpt-client-sel,
+  html body #m .gp-family-head select.vr-rpt-client-sel,
+  html body #m .rp-ban .rp-ban-client select.vr-rpt-client-sel {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: none;
+    width: 100% !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    font-size: 14px !important;
+  }
+}
+
+@media (max-width: 640px) {
+  html body #m .rph2[data-rpx] {
+    flex-wrap: wrap;
+  }
+
+  html body #m .rph2[data-rpx] .vr-rpt-client,
+  html body #m .hp-head-right .vr-rpt-client,
+  html body #m .hd-top-right {
+    width: 100%;
+    flex: 1 1 100%;
+  }
+
+  html body #m .rph2[data-rpx] .vr-rpt-client {
+    order: 3;
+    margin-right: 0;
+    margin-top: 6px;
+    gap: 8px;
+  }
+
+  html body #m .hd-top-right {
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  html body #m .hd-top-right .vr-rpt-client {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  html body #m select.vr-rpt-client-sel {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: none;
+    width: 100% !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    font-size: 14px !important;
+  }
+}
+
+@media print {
+  html body #m .mp-card .mp-ctrl-bar,
+  html body #m .mp-card .vp-ctrl-bar,
+  html body #m .mp-card .vod-toolbar,
+  html body #m .hz-report-card .hz-ctrl-bar,
+  html body #m .st-root .st-bar,
+  html body #m .st-root .st-bnav,
+  html body #m .vr-rpt-client {
+    display: none !important;
+  }
+}

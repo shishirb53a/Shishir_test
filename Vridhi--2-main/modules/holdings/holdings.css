@@ -1,0 +1,1511 @@
+/* Holdings page redesign */
+.hp-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px 20px;flex-wrap:wrap;margin:6px 0 20px}
+.hp-ttl h1{margin:0;font-size:var(--fs-h1,28px);font-weight:800;letter-spacing:-.02em;line-height:1.15}
+.hp-ttl p{margin:6px 0 0;color:var(--mu);font-size:14px}
+html body button.hp-add{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 22px;border-radius:99px;font-size:16px;font-weight:700;letter-spacing:.01em;box-shadow:0 8px 18px -10px color-mix(in srgb,var(--ac) 80%,transparent),0 1px 2px #0f172a26;transition:transform .12s,box-shadow .15s,filter .15s}
+html body button.hp-add:hover{transform:translateY(-1px);filter:brightness(1.06)}
+html body button.hp-add:active{transform:none}
+.hp-kpi{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;background:var(--card);border:1px solid var(--bd);border-left:4px solid var(--ac);border-radius:var(--r-box,14px);padding:16px 22px;margin:0 0 18px;box-shadow:var(--sh)}
+.hp-kv{font-size:28px;font-weight:800;line-height:1.15;margin-top:6px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.hp-ks{font-size:14px;font-weight:600;color:var(--rpt,var(--ac));background:color-mix(in srgb,var(--ac) 10%,transparent);padding:7px 14px;border-radius:99px}
+html body .hp-card{padding:0;overflow:hidden}
+.hp-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:16px 20px;border-bottom:1px solid var(--bd)}
+.hp-search{position:relative;flex:1 1 260px;min-width:200px;margin:0}
+.hp-search svg{position:absolute;left:12px;top:50%;width:16px;height:16px;transform:translateY(-50%);color:var(--mu);pointer-events:none}
+html body .hp-search input{box-sizing:border-box;width:100%;min-width:0;padding:10px 14px 10px 42px !important;text-indent:0;min-height:44px;border-radius:99px;-webkit-appearance:none;appearance:none}
+.hp-sort{display:flex;gap:8px;align-items:center}
+html body .hp-sort button{min-width:44px;min-height:44px;padding:0;border-radius:12px}
+.hp-portfolio-actions{display:flex;align-items:center;gap:8px;margin-left:auto}
+html body button.hp-cat{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;font-weight:600}
+.hp-sort .hp-grp.hp-grp-icon,.hp-tools .hp-cat.hp-cat-icon{display:inline-grid;place-items:center;flex:0 0 44px;width:44px;height:44px;padding:0}
+.hp-grp-icon svg,.hp-cat-icon svg{width:18px;height:18px}
+#hr{padding:4px 20px 8px}
+html body .hp-card .ht table{border-collapse:separate;border-spacing:0}
+html body .hp-card .ht table th{padding:12px 10px;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--mu);background:transparent;border-bottom:1px solid var(--bd)}
+html body .hp-card .ht table td{padding:16px 10px;border-bottom:1px solid color-mix(in srgb,var(--bd) 70%,transparent)}
+html body .hp-card .ht table tr:last-child td{border-bottom:0}
+html body .hp-card .ht table tr:not(.t):hover td{background:color-mix(in srgb,var(--ac) 5%,transparent)}
+html body .hp-card .ht table tr.t td{background:color-mix(in srgb,var(--ac) 7%,transparent);font-weight:800;padding:14px 10px;border-top:2px solid var(--bd);border-bottom:0}
+html body .hp-card .ht table tr.t td:first-child{border-radius:0 0 0 12px}
+html body .hp-card .ht table tr.t td:last-child{border-radius:0 0 12px 0}
+html body .hp-card .tbs{min-width:0;padding:0;border-radius:8px;font-size:12px;font-weight:600;background:transparent}
+html body .hp-card .tbs.d{color:var(--er);border-color:color-mix(in srgb,var(--er) 35%,var(--bd))}
+html body .hp-card .tbs:hover{background:color-mix(in srgb,var(--ac) 10%,transparent);border-color:var(--ac)}
+html body .hp-card .tbs.d:hover{background:color-mix(in srgb,var(--er) 10%,transparent);border-color:var(--er)}
+html body .hp-card .hp-actions{display:flex;flex-direction:row;align-items:center;justify-content:flex-end;gap:8px;white-space:nowrap}
+html body .hp-card .hp-actions button{display:inline-flex;flex:0 0 36px;align-items:center;justify-content:center;width:36px;height:36px;min-width:36px!important;min-height:36px;padding:0;border:1px solid var(--bd);border-radius:8px}
+html body .hp-card .hp-card-actions .hp-actions{display:grid;grid-template-columns:repeat(3,minmax(44px,1fr));gap:8px}
+html body .hp-card .hp-card-actions .hp-actions button{width:100%;height:44px;min-width:44px!important;min-height:44px}
+html body .hp-card .hp-act-icon svg{display:block;width:18px;height:18px;flex:none}
+html body .hp-card .hp-contrib{display:flex;flex-direction:column;align-items:flex-start;gap:3px;line-height:1.35;white-space:normal}
+html body .hp-card .hp-recurring{color:var(--mu);font-size:12px}
+html body .hp-card .hp-recurring small{display:block;margin-top:1px;color:var(--mu);font-size:11px}
+html body .hp-card .nm b{font-size:16px}
+html body .hp-card .pill{margin-top:5px}
+html body .hp-card .sbar{height:6px;margin:8px 0 4px}
+html body .hp-card .hcard{border-radius:12px;padding:16px;margin:12px 0;background:var(--card);box-shadow:0 1px 2px #0f172a0d;border-left:4px solid var(--c,var(--bd))}
+html body .hp-card .hcard .kv{margin-top:12px}
+@media (max-width:900px){
+ .hp-head{align-items:stretch}.hp-head button.hp-add{width:100%}
+ .hp-kv{font-size:28px}
+ .hp-tools{padding:14px;gap:10px}.hp-search{flex:1 1 100%;min-width:0}.hp-sort{flex:1 1 0;min-width:0}.hp-portfolio-actions{margin-left:auto}
+ html body button.hp-cat{flex:0 0 auto}
+ #hr{padding:2px 14px 8px}
+}
+
+/* Holding detail page */
+.hd-page{max-width:1040px;margin:0 auto 28px}
+.hd-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 0 14px}
+html body .hd-back{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 10px 0 0;border:0;background:transparent;color:var(--ac);font-weight:700}
+.hd-back span{font-size:20px;line-height:1}
+.hd-kicker{color:var(--mu);font-size:10px;font-weight:750;letter-spacing:.11em}
+.hd-kicker span{padding:0 5px;color:var(--bd)}
+.hd-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:20px;padding:2px 0 18px;border-bottom:1px solid var(--bd)}
+.hd-title{min-width:0}
+.hd-title .pill{margin:0}
+.hd-head h1{font-size:clamp(26px,4vw,36px);font-weight:800;letter-spacing:-.035em;line-height:1.15;margin:9px 0 5px;overflow-wrap:anywhere}
+.hd-head p{margin:0;font-size:13px}
+.hd-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;flex:none}
+.hd-actions button,.hd-actions .hd-report{min-height:44px}
+.hd-actions .hd-report{display:inline-flex;align-items:center;justify-content:center;padding:0 14px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);font-weight:650;text-decoration:none}
+.hd-actions .hd-report:hover{border-color:var(--ac);color:var(--ac);background:color-mix(in srgb,var(--ac) 5%,var(--card))}
+.hd-actions button.d{border-color:color-mix(in srgb,var(--er) 35%,var(--bd));border-radius:10px}
+.hd-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 22px}
+.hd-metrics article{position:relative;display:grid;align-content:start;gap:6px;min-width:0;padding:17px 18px;border:1px solid var(--bd);border-radius:14px;background:var(--card);box-shadow:var(--sh)}
+.hd-metrics article:first-child{border-top:3px solid var(--ac);padding-top:15px}
+.hd-metrics article>span{font-size:12px;color:var(--mu);font-weight:650}
+.hd-metrics article b{font-size:clamp(18px,2.4vw,24px);line-height:1.2;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.hd-metrics article small{font-size:11px;line-height:1.4;color:var(--mu)}
+.hd-tabs{display:flex;gap:4px;margin:0 0 14px;border-bottom:1px solid var(--bd);overflow-x:auto;scrollbar-width:thin;overscroll-behavior-x:contain}
+.hd-tabs button{flex:none;min-height:46px;border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;color:var(--mu);font-weight:650;padding:10px 14px;white-space:nowrap}
+.hd-tabs button:hover{color:var(--tx);background:color-mix(in srgb,var(--ac) 5%,transparent)}
+.hd-tabs button[aria-selected=true]{border-bottom-color:var(--ac);color:var(--ac)}
+.hd-tabs button span{display:inline-grid;place-items:center;min-width:20px;height:20px;margin-left:4px;padding:0 5px;border-radius:99px;background:color-mix(in srgb,var(--ac) 13%,var(--card));font-size:11px}
+.hd-panel{padding:20px;border:1px solid var(--bd);border-radius:14px;background:var(--card);box-shadow:var(--sh)}
+.hd-panel h2{margin:0;font-size:18px;letter-spacing:-.015em}
+.hd-section{padding:18px;border:1px solid var(--bd);border-radius:12px;background:color-mix(in srgb,var(--bg) 28%,var(--card))}
+.hd-section-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+.hd-section-head p{margin:4px 0 0;line-height:1.5}
+.hd-tag{flex:none;padding:5px 10px;border:1px solid color-mix(in srgb,var(--ac) 18%,var(--bd));border-radius:99px;background:color-mix(in srgb,var(--ac) 9%,var(--card));color:var(--ac);font-size:11px;font-weight:750}
+.hd-chart{margin-top:10px}
+.hd-chart svg{display:block;width:100%;height:auto;overflow:visible}
+.hd-chart svg line{stroke:var(--bd);stroke-dasharray:3 5}
+.hd-chart .hd-axis-label{fill:var(--mu);font:10px var(--ff);font-variant-numeric:tabular-nums}
+.hd-area{fill:color-mix(in srgb,var(--ac) 12%,transparent)}
+.hd-line{fill:none;stroke:var(--ac);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.hd-point{fill:var(--card);stroke:var(--ac);stroke-width:3}
+.hd-point-end{fill:var(--ac)}
+.hd-chart-labels{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--mu);font-size:11px}
+.hd-chart .mu{margin:10px 0 0;line-height:1.5}
+.hd-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 22px;margin-top:14px}
+.hd-facts>div{display:grid;gap:4px;padding:13px 0;border-bottom:1px solid var(--bd);min-width:0}
+.hd-facts>div:last-child,.hd-facts>div:nth-last-child(2):nth-child(odd){border-bottom:0}
+.hd-facts span{font-size:12px;color:var(--mu)}
+.hd-facts b{overflow-wrap:anywhere}
+.hd-facts small{color:var(--mu);font-size:12px;line-height:1.5}
+.hd-caveat{margin:16px 0 0;padding:12px 14px;border-radius:10px;background:color-mix(in srgb,var(--ac) 7%,var(--card));line-height:1.55}
+.hd-empty{margin:12px 0 0;padding:16px;border:1px dashed var(--bd);border-radius:10px;color:var(--mu);line-height:1.5}
+.hd-record{display:grid;gap:8px;margin:16px 0;padding:15px;border:1px solid var(--bd);border-radius:10px;background:color-mix(in srgb,var(--bg) 28%,var(--card));font-size:13px}
+.hd-record span{color:var(--mu)}
+.hd-notes{display:grid;gap:10px;margin-top:14px}
+.hd-notes article{padding:14px 15px;border:1px solid var(--bd);border-radius:10px;background:var(--card)}
+.hd-notes time{color:var(--ac);font-size:12px;font-weight:700}
+.hd-notes p{margin:7px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}
+@media(min-width:761px){
+ .hd-page{margin-bottom:0}
+ .hd-top{margin:0 0 6px}
+ .hd-head{align-items:center;margin-bottom:12px;padding:0 0 12px}
+ .hd-head h1{margin:5px 0 3px;font-size:30px}
+ .hd-actions .hd-delete{margin-left:8px}
+ .hd-metrics{gap:10px;margin-bottom:12px}
+ .hd-metrics article{gap:4px;padding:12px 15px}
+ .hd-metrics article:first-child{padding-top:10px}
+ .hd-tabs{margin-bottom:8px}
+ .hd-tabs button{min-height:40px;padding:8px 12px}
+ .hd-panel{padding:14px}
+ .hd-section{padding:12px}
+ .hd-section-head{margin-bottom:6px}
+ .hd-section-head p{margin-top:2px;line-height:1.35}
+ .hd-chart{margin-top:4px}
+ .hd-chart .mu{margin-top:5px}
+ .hd-facts{margin-top:6px}
+ .hd-facts>div{padding:8px 0}
+ .hd-record{gap:5px;margin:10px 0;padding:10px}
+ .hd-notes{gap:6px;margin-top:8px}
+ .hd-notes article{padding:9px 12px}
+ .hd-notes p{margin-top:4px;line-height:1.4}
+}
+@media(max-width:760px){
+ .hd-head{align-items:flex-start;flex-direction:column;gap:14px}
+ .hd-actions{justify-content:flex-start;width:100%}
+ .hd-actions .hd-report{flex:1 1 auto}
+ .hd-panel{padding:15px}
+ .hd-section{padding:14px}
+}
+@media(max-width:560px){
+ .hd-page{margin-bottom:20px}
+ .hd-top{align-items:flex-start}
+ .hd-kicker{padding-top:12px;font-size:9px}
+ .hd-head{margin-bottom:14px;padding-bottom:15px}
+ .hd-head h1{font-size:27px}
+ .hd-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ .hd-actions button,.hd-actions .hd-report{width:100%;min-width:0;padding-left:8px;padding-right:8px;font-size:13px}
+ .hd-actions .hd-report{grid-column:1/-1;grid-row:2}
+ .hd-metrics{grid-template-columns:1fr;gap:8px;margin-bottom:18px}
+ .hd-metrics article{grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:4px 12px;padding:12px 14px}
+ .hd-metrics article:first-child{padding-top:10px}
+ .hd-metrics article>span,.hd-metrics article small{grid-column:1}
+ .hd-metrics article b{grid-column:2;grid-row:1/3;text-align:right;font-size:17px}
+ .hd-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;margin:0 0 12px;border:1px solid var(--bd);border-radius:12px;background:color-mix(in srgb,var(--bg) 45%,var(--card));overflow:visible}
+ .hd-tabs button{display:flex;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:44px;padding:8px 6px;border:1px solid transparent;border-radius:9px;white-space:normal;text-align:center;font-size:13px;line-height:1.2}
+ .hd-tabs button[aria-selected=true]{border-color:color-mix(in srgb,var(--ac) 25%,var(--bd));background:var(--card);box-shadow:0 1px 3px #00000012}
+ .hd-panel{padding:12px;border-radius:12px}
+ .hd-section{padding:12px}
+ .hd-section-head{gap:8px}
+ .hd-section-head p{font-size:12px}
+ .hd-tag{padding:4px 8px}
+ .hd-facts{grid-template-columns:1fr}
+ .hd-facts>div:nth-last-child(2):nth-child(odd){border-bottom:1px solid var(--bd)}
+ .hd-facts>div:last-child{border-bottom:0}
+ .hd-chart-labels{font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){.hd-tabs button{scroll-behavior:auto}}
+
+/* Option A: sticky-friendly mobile toolbar, Sort control, Tools menu, compact cards, sticky Total */
+.hp-more{display:contents}
+.hp-mob{display:none}
+.hp-lbl{display:none}
+@media (max-width:900px){
+ html body .hp-card .hp-tools{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;position:sticky;top:0;z-index:4;background:var(--card);padding:8px 10px}
+ html body .hp-card .hp-tools .hp-search{width:100%;min-width:0}
+ html body .hp-card .hp-mob{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px;flex:none;gap:6px;align-items:center;width:100%;min-width:0}
+ html body .hp-card .hp-mob select{width:100%;min-width:0;min-height:44px;height:44px;padding:0 9px;border-radius:10px;font-size:14px}
+ html body .hp-card .hp-mob button{display:grid;place-items:center;flex:none;width:44px;min-width:44px;max-width:44px;min-height:44px;height:44px;border-radius:10px;padding:0;font-weight:600}
+ html body .hp-card .hp-more{display:none;grid-template-columns:repeat(auto-fit,44px);justify-content:start;gap:6px;flex:1 1 100%;padding:8px;border:1px solid var(--bd);border-radius:12px}
+ html body .hp-card .hp-more.open{display:grid}
+ html body .hp-card .hp-more .hp-sort,html body .hp-card .hp-more .hp-portfolio-actions{display:contents}
+ html body .hp-card .hp-more button{display:grid;place-items:center;flex:none;width:44px;min-width:44px;max-width:44px;height:44px;min-height:44px;padding:0;white-space:nowrap}
+ html body .hp-card .hp-more button span.hp-lbl,html body .hp-card .hp-more button.hp-cat span{display:none!important}
+ html body .hp-card .hcard .hp-kvd>summary{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;min-height:44px;align-items:center;cursor:pointer;list-style:none;margin-top:8px;font-size:13px}
+ html body .hp-card .hcard .hp-kvd>summary::-webkit-details-marker{display:none}
+ html body .hp-card .hcard .hp-kvd .hp-kvmore{color:var(--ac);font-weight:700}
+ html body .hp-card .hcard .hp-kvd[open] .hp-kvmore::after{content:" ▴"}
+ html body .hp-card .hcard .hp-kvd:not([open]) .hp-kvmore::after{content:" ▾"}
+ html body .hp-card .hcard.hp-total{position:sticky;bottom:calc(60px + env(safe-area-inset-bottom,0px));z-index:3;border:1px solid var(--bd);border-left:4px solid var(--ac);box-shadow:0 -2px 10px #0f172a1f}
+}
+@media (max-width:900px){
+ html[data-skin=enterprise][lang][data-font]:not(.x):not(.x):not(.x) body .hp-card{overflow:clip}
+}
+
+/* Inline holding row actions: keep edit/delete beside the holding name, not in a separate table column. */
+html body .hp-card .hp-inline-actions{display:flex;justify-content:flex-start;align-items:center;gap:5px;margin-top:7px}
+html body .hp-card .hp-inline-actions button{width:30px;height:30px;min-width:30px!important;min-height:30px;padding:0;border-radius:7px}
+
+/* Place View, Edit and Delete controls immediately before each holding name. */
+html body .hp-card .hp-holding-title{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
+html body .hp-card .hp-inline-actions{display:inline-flex;align-items:center;gap:3px;margin:0;flex:0 0 auto}
+html body .hp-card .hp-inline-actions button{width:27px;height:27px;min-width:27px!important;min-height:27px;padding:0;border-radius:6px}
+
+
+/* Compact, unboxed holding actions aligned to the right of the holding name. */
+html body .hp-card .hp-holding-title{display:flex;align-items:center;gap:5px;min-width:0;flex-wrap:wrap}
+html body .hp-card .hp-inline-actions{display:inline-flex;align-items:center;justify-content:flex-start;gap:0;margin:0;flex:0 0 auto}
+html body .hp-card .hp-inline-actions button,
+html body .hp-card .hp-inline-actions button:hover,
+html body .hp-card .hp-inline-actions button:active{width:23px;height:23px;min-width:23px!important;min-height:23px;padding:0;margin:0;border:0!important;border-radius:0;background:transparent!important;box-shadow:none!important;color:var(--tx)!important}
+html body .hp-card .hp-inline-actions button svg{width:15px;height:15px}
+html body .hp-card .hp-inline-actions button:focus{outline:none;box-shadow:none!important}
+html body .hp-card .hp-category-label{display:inline;background:none!important;border:0!important;border-radius:0!important;padding:0!important;color:var(--mu,var(--tx))!important;font-weight:400!important;box-shadow:none!important}
+
+/* Dedicated Action column for holding row controls. */
+html body .hp-card .hp-action-heading{text-align:center;white-space:nowrap}
+html body .hp-card .hp-action-cell{white-space:nowrap;text-align:center;vertical-align:middle}
+html body .hp-card .hp-action-cell .hp-actions{display:inline-flex;align-items:center;justify-content:center;gap:1px;margin:0}
+html body .hp-card .hp-action-cell .hp-act-icon,
+html body .hp-card .hp-action-cell .hp-act-icon:hover,
+html body .hp-card .hp-action-cell .hp-act-icon:active{width:25px;height:25px;min-width:25px!important;min-height:25px;padding:0;margin:0;border:0!important;border-radius:0;background:transparent!important;box-shadow:none!important;color:var(--tx)!important}
+html body .hp-card .hp-action-cell .hp-act-icon svg{width:16px;height:16px}
+
+/* View Holdings: keep all six columns readable without hiding content.
+   Narrow screens can scroll the table horizontally; mobile cards remain available below. */
+html body .hp-card .ht.tw{
+  display:block;
+  width:100%;
+  max-width:100%;
+  overflow-x:auto!important;
+  overflow-y:hidden;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-x:contain;
+  scrollbar-width:thin;
+  scrollbar-color:var(--mu) transparent;
+  border-bottom:1px solid color-mix(in srgb,var(--bd) 65%,transparent);
+}
+html body .hp-card .ht.tw:focus-visible{outline:2px solid var(--ac);outline-offset:2px;border-radius:8px}
+html body .hp-card .ht table{width:100%;min-width:960px;table-layout:fixed}
+html body .hp-card .ht table th:nth-child(1),html body .hp-card .ht table td:nth-child(1){width:27%;min-width:230px}
+html body .hp-card .ht table th:nth-child(2),html body .hp-card .ht table td:nth-child(2){width:15%;min-width:135px}
+html body .hp-card .ht table th:nth-child(3),html body .hp-card .ht table td:nth-child(3){width:19%;min-width:165px}
+html body .hp-card .ht table th:nth-child(4),html body .hp-card .ht table td:nth-child(4){width:16%;min-width:145px}
+html body .hp-card .ht table th:nth-child(5),html body .hp-card .ht table td:nth-child(5){width:11%;min-width:105px}
+html body .hp-card .ht table th:nth-child(6),html body .hp-card .ht table td:nth-child(6){width:12%;min-width:110px}
+html body .hp-card .ht table td:first-child{overflow-wrap:anywhere}
+html body .hp-card .ht table td:nth-child(2),html body .hp-card .ht table td:nth-child(5){font-variant-numeric:tabular-nums;white-space:nowrap}
+html body .hp-card .ht table td:nth-child(3){white-space:normal}
+html body .hp-card .ht table td:nth-child(4){white-space:normal;overflow-wrap:anywhere}
+html body .hp-card .ht .hp-action-cell{padding-left:6px;padding-right:6px}
+@media(max-width:640px){
+  html body .hp-card .ht.tw{margin-right:-2px}
+  html body .hp-card .ht table{min-width:960px}
+  html body .hp-card .ht table th{white-space:normal;line-height:1.25}
+}
+
+
+/* View Holdings — refined table rhythm, hierarchy and responsive alignment. */
+html body .hp-card .ht.tw{
+  margin:0;
+  border:1px solid var(--bd);
+  border-radius:12px;
+  background:var(--card);
+  scrollbar-gutter:stable;
+}
+html body .hp-card .ht table{
+  min-width:1040px;
+  border-collapse:separate;
+  border-spacing:0;
+  table-layout:fixed;
+}
+html body .hp-card .ht table th{
+  height:48px;
+  padding:12px 16px;
+  background:color-mix(in srgb,var(--bg) 58%,var(--card));
+  color:var(--mu);
+  font-size:11px;
+  font-weight:750;
+  letter-spacing:.055em;
+  line-height:1.3;
+  vertical-align:middle;
+  border-bottom:1px solid var(--bd);
+}
+html body .hp-card .ht table th button{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  min-height:30px;
+  padding:0;
+  color:inherit;
+  font:inherit;
+  letter-spacing:inherit;
+  text-transform:inherit;
+  white-space:normal;
+  text-align:inherit;
+}
+html body .hp-card .ht table td{
+  min-height:62px;
+  padding:14px 16px;
+  color:var(--tx);
+  font-size:13px;
+  line-height:1.45;
+  vertical-align:middle;
+  border-bottom:1px solid color-mix(in srgb,var(--bd) 78%,transparent);
+}
+html body .hp-card .ht table tbody tr:last-child td{border-bottom:0}
+html body .hp-card .ht table th:nth-child(1),
+html body .hp-card .ht table td:nth-child(1){width:28%;min-width:250px;text-align:left}
+html body .hp-card .ht table th:nth-child(2),
+html body .hp-card .ht table td:nth-child(2){width:15%;min-width:145px;text-align:right}
+html body .hp-card .ht table th:nth-child(3),
+html body .hp-card .ht table td:nth-child(3){width:19%;min-width:180px;text-align:right}
+html body .hp-card .ht table th:nth-child(4),
+html body .hp-card .ht table td:nth-child(4){width:16%;min-width:155px;text-align:left}
+html body .hp-card .ht table th:nth-child(5),
+html body .hp-card .ht table td:nth-child(5){width:10%;min-width:110px;text-align:right}
+html body .hp-card .ht table th:nth-child(6),
+html body .hp-card .ht table td:nth-child(6){width:12%;min-width:120px;text-align:center}
+html body .hp-card .ht table td:nth-child(2),
+html body .hp-card .ht table td:nth-child(3),
+html body .hp-card .ht table td:nth-child(5){font-variant-numeric:tabular-nums;font-feature-settings:"tnum";white-space:nowrap}
+html body .hp-card .ht table td:nth-child(1) .nm{min-width:0}
+html body .hp-card .ht table td:nth-child(1) .hp-holding-title{gap:7px}
+html body .hp-card .ht table td:nth-child(1) .hp-holding-title>b{min-width:0;overflow-wrap:anywhere}
+html body .hp-card .ht table td:nth-child(1) .hyl{color:var(--tx);font-weight:700;text-decoration:none}
+html body .hp-card .ht table td:nth-child(1) .hyl:hover{color:var(--ac);text-decoration:underline;text-underline-offset:3px}
+html body .hp-card .ht table td:nth-child(1) .hp-category-label{display:inline-block;margin-top:4px;font-size:11px;line-height:1.35;color:var(--mu)!important}
+html body .hp-card .ht table td:nth-child(3) .hp-contrib{align-items:flex-end;text-align:right}
+html body .hp-card .ht table td:nth-child(3) .hp-recurring{font-size:11px}
+html body .hp-card .ht table td:nth-child(4){font-size:12px;color:var(--mu)}
+html body .hp-card .ht table tr:not(.t):not(.gh):hover td{
+  background:color-mix(in srgb,var(--ac) 4%,var(--card));
+}
+html body .hp-card .ht table tr.gh td{
+  padding:10px 16px;
+  background:color-mix(in srgb,var(--bg) 48%,var(--card));
+  border-bottom:1px solid var(--bd);
+  font-size:12px;
+  font-weight:700;
+}
+html body .hp-card .ht table tr.gh td:first-child{border-left:3px solid var(--c,var(--ac))}
+html body .hp-card .ht table tr.gh .gtg{display:inline-flex;align-items:center;gap:9px;min-height:34px;padding:2px 0;border:0;background:transparent;color:var(--tx);font-weight:700}
+html body .hp-card .ht table tr.gh .gtg .pill{margin:0;padding:4px 9px;border-radius:7px;font-size:11px;font-weight:700}
+html body .hp-card .ht table tr.gh .gtg small{color:var(--mu);font-size:11px;font-weight:500}
+html body .hp-card .ht table tr.t td{
+  min-height:54px;
+  padding:14px 16px;
+  background:color-mix(in srgb,var(--ac) 7%,var(--card));
+  border-top:1px solid color-mix(in srgb,var(--ac) 25%,var(--bd));
+  font-size:13px;
+  font-weight:750;
+}
+html body .hp-card .ht table tr.t td:first-child{text-align:left}
+html body .hp-card .ht table tr.t td:nth-child(2),
+html body .hp-card .ht table tr.t td:nth-child(3){text-align:right}
+html body .hp-card .ht table tr.t td:last-child{text-align:center}
+html body .hp-card .ht .hp-action-cell .hp-actions{gap:4px}
+html body .hp-card .ht .hp-action-cell .hp-act-icon{width:32px;height:32px;min-width:32px!important;min-height:32px}
+html body .hp-card .ht .hp-action-cell .hp-act-icon[data-x]{color:var(--er)!important}
+html body .hp-card .ht .hp-action-cell .hp-act-icon:focus-visible{outline-offset:1px}
+@media(max-width:900px){
+  html body .hp-card .ht.tw{border-radius:10px}
+  html body .hp-card .ht table{min-width:1040px}
+  html body .hp-card .ht table th{height:46px;padding:10px 13px}
+  html body .hp-card .ht table td{padding:12px 13px}
+}
+@media(prefers-reduced-motion:no-preference){
+  html body .hp-card .ht table tr:not(.t):not(.gh) td{transition:background-color .12s ease}
+}
+
+
+/* Fix: View Holdings must fit its available width without a horizontal scrollbar. */
+html body .hp-card .ht.tw{
+  width:100%;
+  max-width:100%;
+  overflow-x:hidden!important;
+  overflow-y:visible;
+  scrollbar-gutter:auto;
+}
+html body .hp-card .ht table{
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%;
+  table-layout:fixed;
+}
+html body .hp-card .ht table th,
+html body .hp-card .ht table td{
+  min-width:0!important;
+  overflow-wrap:anywhere;
+}
+html body .hp-card .ht table th:nth-child(1),
+html body .hp-card .ht table td:nth-child(1){width:25%;min-width:0!important}
+html body .hp-card .ht table th:nth-child(2),
+html body .hp-card .ht table td:nth-child(2){width:15%;min-width:0!important}
+html body .hp-card .ht table th:nth-child(3),
+html body .hp-card .ht table td:nth-child(3){width:19%;min-width:0!important}
+html body .hp-card .ht table th:nth-child(4),
+html body .hp-card .ht table td:nth-child(4){width:16%;min-width:0!important}
+html body .hp-card .ht table th:nth-child(5),
+html body .hp-card .ht table td:nth-child(5){width:10%;min-width:0!important}
+html body .hp-card .ht table th:nth-child(6),
+html body .hp-card .ht table td:nth-child(6){width:15%;min-width:0!important}
+html body .hp-card .ht table td:nth-child(2),
+html body .hp-card .ht table td:nth-child(3),
+html body .hp-card .ht table td:nth-child(5){
+  white-space:normal!important;
+  overflow-wrap:anywhere;
+}
+html body .hp-card .ht .hp-action-cell .hp-actions{gap:0;justify-content:center}
+html body .hp-card .ht .hp-action-cell .hp-act-icon{
+  flex:0 1 30px;
+  width:30px;
+  min-width:0!important;
+}
+@media(max-width:900px){
+  html body .hp-card .ht table th,
+  html body .hp-card .ht table td{padding:9px 7px;font-size:11px}
+  html body .hp-card .ht table th{font-size:10px;letter-spacing:.02em}
+  html body .hp-card .ht table th:nth-child(1),
+  html body .hp-card .ht table td:nth-child(1){width:24%}
+  html body .hp-card .ht table th:nth-child(2),
+  html body .hp-card .ht table td:nth-child(2){width:15%}
+  html body .hp-card .ht table th:nth-child(3),
+  html body .hp-card .ht table td:nth-child(3){width:18%}
+  html body .hp-card .ht table th:nth-child(4),
+  html body .hp-card .ht table td:nth-child(4){width:16%}
+  html body .hp-card .ht table th:nth-child(5),
+  html body .hp-card .ht table td:nth-child(5){width:10%}
+  html body .hp-card .ht table th:nth-child(6),
+  html body .hp-card .ht table td:nth-child(6){width:17%}
+  html body .hp-card .ht .hp-action-cell .hp-act-icon{width:25px;height:28px;min-height:28px}
+}
+
+
+/* View Holdings — holding hierarchy, compact financial rows and clearer toolbar. */
+html body .hp-card .ht table th{
+  font-size:12px;
+  font-weight:700;
+  letter-spacing:0;
+  line-height:1.35;
+  text-transform:none;
+  color:var(--tx);
+}
+html body .hp-card .ht table th button{
+  font-size:inherit;
+  font-weight:inherit;
+  letter-spacing:inherit;
+  text-transform:none;
+}
+html body .hp-card .ht table td:first-child .nm{
+  display:block;
+  min-width:0;
+}
+html body .hp-card .ht table td:first-child .hp-holding-title{
+  display:block;
+  min-width:0;
+}
+html body .hp-card .ht table td:first-child .hp-holding-title>b{
+  display:block;
+  min-width:0;
+  max-width:100%;
+  font-size:13px;
+  font-weight:700;
+  line-height:1.4;
+  overflow-wrap:anywhere;
+  word-break:normal;
+}
+html body .hp-card .ht table td:first-child .hyl{
+  display:inline;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+html body .hp-card .ht table td:first-child .hp-category-label{
+  display:block;
+  width:fit-content;
+  max-width:100%;
+  margin-top:4px;
+  font-size:11px;
+  font-weight:500;
+  line-height:1.3;
+  color:var(--mu)!important;
+}
+html body .hp-card .ht table td:nth-child(2),
+html body .hp-card .ht table td:nth-child(3),
+html body .hp-card .ht table td:nth-child(5),
+html body .hp-card .ht table tr.gh td:nth-child(2),
+html body .hp-card .ht table tr.gh td:nth-child(3),
+html body .hp-card .ht table tr.t td:nth-child(2),
+html body .hp-card .ht table tr.t td:nth-child(3){
+  text-align:right!important;
+  font-variant-numeric:tabular-nums;
+}
+html body .hp-card .ht table td:nth-child(4){text-align:left}
+html body .hp-card .ht table td:nth-child(3) .hp-contrib{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-end;
+  gap:2px;
+  line-height:1.35;
+}
+html body .hp-card .ht table td:nth-child(3) .hp-recurring{
+  display:block;
+  max-width:100%;
+  font-size:11px;
+  line-height:1.3;
+  color:var(--mu);
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+html body .hp-card .ht table td:nth-child(3) .hp-recurring small{
+  display:block;
+  margin-top:1px;
+  font-size:10px;
+  line-height:1.25;
+}
+html body .hp-card .ht table tr.t td{
+  background:color-mix(in srgb,var(--ac) 5%,var(--card));
+  border-top:1px solid var(--bd);
+  font-weight:700;
+}
+html body .hp-card .ht table tr.t td:first-child{font-weight:750}
+html body .hp-card .hp-tools{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:10px;
+  padding:12px 14px;
+}
+html body .hp-card .hp-tools .hp-search{
+  flex:1 1 240px;
+  min-width:190px;
+}
+html body .hp-card .hp-more{
+  display:flex;
+  flex:1 1 100%;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px 14px;
+  padding:0;
+  border:0;
+}
+html body .hp-card .hp-more .hp-sort,
+html body .hp-card .hp-more .hp-portfolio-actions{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:7px;
+}
+html body .hp-card .hp-more button{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  min-height:36px;
+  width:auto;
+  max-width:none;
+  padding:7px 10px;
+  white-space:normal;
+  font-size:12px;
+}
+html body .hp-card .hp-more button span.hp-lbl,
+html body .hp-card .hp-more button.hp-cat span{
+  display:inline!important;
+}
+html body .hp-card .hp-mob{display:none}
+@media(max-width:900px){
+  html body .hp-card .hp-tools{
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    gap:8px;
+    padding:10px;
+  }
+  html body .hp-card .hp-tools .hp-search{width:100%;min-width:0}
+  html body .hp-card .hp-mob{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) 44px 44px;
+    width:100%;
+    gap:6px;
+  }
+  html body .hp-card .hp-more{
+    display:none;
+    grid-template-columns:repeat(auto-fit,minmax(132px,1fr));
+    gap:7px;
+    padding:9px;
+    border:1px solid var(--bd);
+    border-radius:10px;
+    background:color-mix(in srgb,var(--bg) 35%,var(--card));
+  }
+  html body .hp-card .hp-more.open{display:grid}
+  html body .hp-card .hp-more .hp-sort,
+  html body .hp-card .hp-more .hp-portfolio-actions{display:contents}
+  html body .hp-card .hp-more button{
+    display:flex;
+    width:100%;
+    max-width:none;
+    min-width:0;
+    min-height:42px;
+    height:auto;
+    justify-content:flex-start;
+    padding:8px 10px;
+    white-space:normal;
+    text-align:left;
+    font-size:12px;
+  }
+  html body .hp-card .hp-more button span.hp-lbl,
+  html body .hp-card .hp-more button.hp-cat span{display:inline!important}
+  html body .hp-card .ht table th,
+  html body .hp-card .ht table td{font-size:11px;padding:9px 7px}
+  html body .hp-card .ht table th{font-size:11px}
+  html body .hp-card .ht table td:first-child .hp-holding-title>b{font-size:12px}
+}
+@media(max-width:520px){
+  html body .hp-card .hp-more{grid-template-columns:1fr 1fr}
+  html body .hp-card .hp-more button{justify-content:flex-start}
+  html body .hp-card .ht table td:nth-child(3) .hp-recurring{font-size:10px}
+}
+
+
+/* Mobile hardening: preserve usable controls, scrollable holdings data and detail layouts. */
+@media(max-width:900px){
+  html body .hp-card{overflow:hidden}
+  html body .hp-card .hp-tools{
+    position:relative;
+    top:auto;
+    z-index:auto;
+    grid-template-columns:minmax(0,1fr);
+    padding:10px;
+    gap:8px;
+  }
+  html body .hp-card .hp-more{
+    display:none;
+    grid-template-columns:none;
+    align-items:center;
+    justify-content:flex-start;
+    gap:8px;
+    padding:9px;
+    overflow:visible;
+  }
+  html body .hp-card .hp-more.open{display:flex}
+  html body .hp-card .hp-more .hp-sort,
+  html body .hp-card .hp-more .hp-portfolio-actions{display:contents}
+  html body .hp-card .hp-more button{
+    flex:0 0 44px;
+    width:44px;
+    min-width:44px;
+    max-width:44px;
+    height:44px;
+    min-height:44px;
+    padding:0;
+    display:inline-grid;
+    place-items:center;
+    justify-content:center;
+  }
+  html body .hp-card .hp-more button.hp-tgl,
+  html body .hp-card .hp-more button.hp-grp,
+  html body .hp-card .hp-more button.hp-csv{font-size:0}
+  html body .hp-card .hp-more button.hp-cat:not(.hp-csv){
+    flex:0 0 auto;
+    width:auto;
+    min-width:44px;
+    max-width:none;
+    padding:0 12px;
+    display:inline-flex;
+    gap:7px;
+    font-size:12px;
+  }
+  html body .hp-card .hp-more button.hp-cat:not(.hp-csv) span{display:inline!important}
+  html body .hp-card .hp-more button.hp-tgl svg,
+  html body .hp-card .hp-more button.hp-grp svg,
+  html body .hp-card .hp-more button.hp-csv svg{width:19px;height:19px}
+  html body .hp-card .ht.tw{
+    display:block;
+    width:100%;
+    max-width:100%;
+    overflow-x:auto!important;
+    overflow-y:hidden!important;
+    -webkit-overflow-scrolling:touch;
+    overscroll-behavior-x:contain;
+    touch-action:pan-x pan-y;
+    scrollbar-width:thin;
+  }
+  html body .hp-card .ht table{
+    width:1080px!important;
+    min-width:1080px!important;
+    max-width:none!important;
+    table-layout:fixed;
+  }
+  html body .hp-card .ht table th,
+  html body .hp-card .ht table td{
+    min-width:0!important;
+    overflow-wrap:normal;
+  }
+  html body .hp-card .ht table th:nth-child(1),
+  html body .hp-card .ht table td:nth-child(1){width:250px;min-width:250px!important}
+  html body .hp-card .ht table th:nth-child(2),
+  html body .hp-card .ht table td:nth-child(2){width:145px;min-width:145px!important}
+  html body .hp-card .ht table th:nth-child(3),
+  html body .hp-card .ht table td:nth-child(3){width:180px;min-width:180px!important}
+  html body .hp-card .ht table th:nth-child(4),
+  html body .hp-card .ht table td:nth-child(4){width:155px;min-width:155px!important}
+  html body .hp-card .ht table th:nth-child(5),
+  html body .hp-card .ht table td:nth-child(5){width:110px;min-width:110px!important}
+  html body .hp-card .ht table th:nth-child(6),
+  html body .hp-card .ht table td:nth-child(6){width:140px;min-width:140px!important}
+  html body .hp-card .ht table td:nth-child(2),
+  html body .hp-card .ht table td:nth-child(3),
+  html body .hp-card .ht table td:nth-child(5){white-space:nowrap!important}
+  html body .hp-card .ht .hp-action-cell{padding-left:5px;padding-right:5px}
+  html body .hp-card .ht .hp-action-cell .hp-actions{display:flex;gap:0;justify-content:center}
+  html body .hp-card .ht .hp-action-cell .hp-act-icon{
+    flex:0 0 36px;
+    width:36px;
+    min-width:36px!important;
+    height:40px;
+    min-height:40px;
+    padding:0;
+  }
+  html body .hp-card .ht .hp-action-cell .hp-act-icon svg{width:17px;height:17px}
+  html body .hp-card .hp-tools button:focus-visible,
+  html body .hp-card .ht .hp-act-icon:focus-visible,
+  html body .hp-card .hp-more button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+  html body .hd-page{width:100%;max-width:100%;min-width:0}
+  html body .hd-head,
+  html body .hd-title,
+  html body .hd-panel,
+  html body .hd-section{min-width:0;max-width:100%}
+  html body .hd-metrics article b{min-width:0;overflow-wrap:anywhere}
+  html body .hd-section-head{flex-wrap:wrap}
+  html body .hd-tag{white-space:normal}
+}
+@media(max-width:560px){
+  html body #hr{padding-left:10px;padding-right:10px}
+  html body .hp-head{gap:10px;margin-bottom:12px}
+  html body .hp-ttl h1{font-size:25px}
+  html body .hp-ttl p{font-size:12px;line-height:1.45}
+  html body .hp-card .hp-search input{font-size:16px}
+  html body .hp-card .hp-mob{grid-template-columns:minmax(0,1fr) 44px 44px}
+  html body .hp-card .hp-more{gap:7px;padding:8px}
+  html body .hd-top{flex-wrap:wrap}
+  html body .hd-kicker{margin-left:auto}
+  html body .hd-actions{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  html body .hd-actions button,
+  html body .hd-actions .hd-report{min-height:44px}
+  html body .hd-metrics article{grid-template-columns:minmax(0,1fr) minmax(0,auto)}
+  html body .hd-metrics article b{max-width:46vw;font-size:16px}
+  html body .hd-chart-labels{align-items:flex-start}
+  html body .hd-chart-labels span{max-width:48%;overflow-wrap:anywhere}
+  html body .hd-panel,
+  html body .hd-section{padding:10px}
+}
+@media(max-width:360px){
+  html body .hd-head h1{font-size:24px}
+  html body .hd-kicker{font-size:8px;letter-spacing:.07em}
+  html body .hd-actions{grid-template-columns:minmax(0,1fr)}
+  html body .hd-actions .hd-report{grid-column:auto;grid-row:auto}
+  html body .hd-metrics article{grid-template-columns:minmax(0,1fr)}
+  html body .hd-metrics article b{grid-column:1;grid-row:auto;max-width:100%;text-align:left}
+  html body .hd-metrics article>span,
+  html body .hd-metrics article small{grid-column:1}
+}
+
+/* Mobile/tablet: View Holding shows the card list (one card per holding) at <= 768px (md breakpoint),
+   and the clean six-column data table at >= 769px. */
+@media(max-width:768px){
+  html body .hp-card .ht,
+  html body .hp-card .ht.tw{display:none!important}
+  html body .hp-card .hc{display:block!important;padding:0 10px 10px}
+  html body .hp-card .hc .hgh{margin:12px 0 0}
+  html body .hp-card .hc .hcard{margin:10px 0}
+}
+@media(min-width:769px){
+  html body .hp-card .hc{display:none!important}
+}
+@media(max-width:768px){
+  /* category header on the card list: arrow + pill + "n holdings · x%" on the left, value on the right */
+  html body .hp-card .hc .hgh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px}
+  html body .hp-card .hc .hgh .gtg{display:flex!important;flex:1 1 auto;flex-wrap:wrap;align-items:center;justify-content:flex-start!important;gap:4px 8px;min-width:0;min-height:44px!important;width:auto;padding:0!important;margin:0;border:0!important;background:transparent!important;box-shadow:none!important;text-align:left;font-size:13px}
+  html body .hp-card .hc .hgh .gtg .gar{flex:none}
+  html body .hp-card .hc .hgh .gtg .pill{flex:none;margin:0}
+  html body .hp-card .hc .hgh .gtg small{flex:1 1 100%;margin:0;font-size:12px;line-height:1.3;white-space:normal}
+  html body .hp-card .hc .hgh>b{flex:none;font-size:15px;white-space:nowrap}
+  html[data-vt="Holdings"] body .hp-head button.hp-add span{display:inline!important}
+}
+
+/* Group header rows: a quiet neutral top rule. The category colour stays on the left edge and the pill only,
+   so a red or blue category no longer draws a bold line across the whole table. */
+html body .hp-card .ht table tr.gh td {
+  border-top: 1px solid var(--bd);
+}
+html body .hp-card .ht table tr.gh td:first-child {
+  border-left: 4px solid var(--c, var(--ac));
+}
+
+/* Responsive Wealth Management Portfolio Holdings View (Separated 3-Part Layout, Overview Card, Holdings Table Card, md=768px Breakpoint) */
+html body #m .hp-head{
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  gap:12px 18px;
+  flex-wrap:wrap;
+  margin:0 0 16px;
+  padding:14px 20px;
+  border:1px solid var(--bd);
+  border-radius:14px;
+  background:var(--card);
+  box-shadow:0 1px 2px rgba(15,23,42,.03);
+}
+html body #m .hp-head-left{
+  order:1;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  min-width:0;
+}
+html body #m .hp-head-badge{
+  display:inline-grid;
+  place-items:center;
+  width:38px;
+  height:38px;
+  border-radius:10px;
+  background:var(--ac);
+  color:var(--ac2,#fff);
+  flex:none;
+  box-shadow:0 2px 8px -3px color-mix(in srgb,var(--ac) 60%,transparent);
+}
+html body #m .hp-head-badge svg{
+  display:block;
+  width:20px;
+  height:20px;
+}
+html body #m .hp-head .hp-ttl{
+  order:0;
+  min-width:0;
+}
+html body #m .hp-head .hp-ttl h1{
+  margin:0;
+  font-size:19px;
+  font-weight:800;
+  letter-spacing:-0.02em;
+  line-height:1.2;
+  color:var(--tx);
+}
+html body #m .hp-head .hp-ttl p{
+  margin:2px 0 0;
+  font-size:12px;
+  font-weight:500;
+  line-height:1.25;
+  color:var(--mu);
+}
+html body #m .hp-head button.hp-add,
+html body #m .hp-head button.hp-add span{
+  display:inline-flex!important;
+  align-items:center;
+  justify-content:center;
+}
+html body #m .hp-head button.hp-add{
+  order:2;
+  flex:0 0 auto;
+  width:auto;
+  min-height:36px;
+  height:36px;
+  padding:0 16px;
+  border-radius:8px!important;
+  font-size:13px;
+  font-weight:700;
+  line-height:1;
+  box-shadow:0 4px 12px -6px color-mix(in srgb,var(--ac) 75%,transparent),0 1px 2px rgba(15,23,42,.12);
+}
+html body #m .hp-head-right{
+  order:3;
+  margin-left:auto;
+  flex:none;
+  max-width:100%;
+}
+html body #m .hp-head-right .dz-client{
+  position:relative;
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  height:36px;
+  padding:0 14px;
+  border-radius:999px;
+  border:1px solid var(--bd);
+  background:color-mix(in srgb,var(--bg) 55%,var(--card));
+  box-shadow:0 1px 2px rgba(15,23,42,.04);
+  transition:border-color .15s ease,background-color .15s ease;
+}
+html body #m .hp-head-right .dz-client:hover,
+html body #m .hp-head-right .dz-client:focus-within{
+  border-color:var(--ac);
+  background:var(--card);
+}
+html body #m .hp-head-right .dz-client-l{
+  font-size:11px;
+  font-weight:700;
+  letter-spacing:.06em;
+  text-transform:uppercase;
+  color:var(--mu);
+  white-space:nowrap;
+}
+html body #m .hp-head-right .gpp-client-trigger{
+  position:static;
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  width:auto!important;
+  min-width:0!important;
+  max-width:220px;
+  height:34px!important;
+  min-height:34px!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  color:var(--tx)!important;
+  font-size:13px!important;
+  font-weight:700!important;
+  cursor:pointer;
+}
+html body #m .hp-head-right .gpp-client-trigger::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:999px;
+}
+html body #m .hp-head-right .gpp-client-trigger:focus-visible{
+  outline:none;
+}
+html body #m .hp-head-right .dz-client:has(.gpp-client-trigger:focus-visible){
+  outline:2px solid var(--ac);
+  outline-offset:2px;
+}
+html body #m .hp-head-right .client-trigger-value{
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+html body #m .hp-head-right .client-chevron{
+  width:14px;
+  height:14px;
+  fill:none;
+  stroke:var(--mu);
+  stroke-width:1.9;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  flex:none;
+}
+
+/* Part 2: Standalone Portfolio Overview Card */
+html body #m #hp-ov{
+  margin:0;
+}
+html body #m #hp-ov:empty{
+  display:none;
+}
+html body .hp-overview{
+  display:grid;
+  grid-template-columns:auto auto minmax(0,1fr);
+  align-items:center;
+  gap:16px 28px;
+  padding:18px 22px;
+  margin:0 0 16px;
+  border:1px solid var(--bd);
+  border-radius:14px;
+  background:var(--card);
+  box-shadow:0 1px 3px rgba(15,23,42,.04);
+}
+html body .hp-ov-kpi{
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  min-width:0;
+}
+html body .hp-ov-kpi-val{
+  padding-right:28px;
+  border-right:1px solid color-mix(in srgb,var(--bd) 85%,transparent);
+}
+html body .hp-ov-label-row{
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+}
+html body .hp-ov-label{
+  font-size:11px;
+  font-weight:650;
+  letter-spacing:.05em;
+  text-transform:uppercase;
+  line-height:1.3;
+  color:var(--mu);
+  max-width:118px;
+}
+html body .hp-ov-kpi-add .rpi{
+  width:17px;
+  height:17px;
+  font-size:10px;
+  border-color:color-mix(in srgb,var(--mu) 40%,var(--bd));
+}
+html body .hp-ov-kpi-add .rpi-i{
+  font-size:10px;
+}
+html body .hp-ov-num{
+  font-size:21px;
+  font-weight:800;
+  line-height:1.15;
+  letter-spacing:-0.02em;
+  color:var(--tx);
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+html body .hp-ov-kpi-add .hp-ov-num{
+  font-size:19px;
+}
+html body .hp-ov-alloc{
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  min-width:0;
+}
+html body .hp-ov-alloc-hd{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  line-height:1.25;
+}
+html body .hp-ov-alloc-ttl{
+  font-size:12.5px;
+  font-weight:650;
+  color:var(--tx);
+}
+html body .hp-ov-alloc-meta{
+  font-size:12px;
+  font-weight:500;
+  color:var(--mu);
+  white-space:nowrap;
+}
+html body .hp-ov-bar{
+  display:flex;
+  align-items:stretch;
+  gap:0;
+  width:100%;
+  height:9px;
+  border-radius:999px;
+  overflow:hidden;
+  background:color-mix(in srgb,var(--bd) 55%,transparent);
+}
+html body .hp-ov-seg{
+  display:block;
+  height:100%;
+  min-width:3px;
+  transition:width .25s ease;
+}
+html body .hp-ov-seg.is-empty{
+  background:var(--bd);
+}
+html body .hp-ov-leg{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px 14px;
+  align-items:center;
+}
+html body .hp-ov-item{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  font-size:12px;
+  line-height:1.3;
+  font-variant-numeric:tabular-nums;
+}
+html body .hp-ov-dot{
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  flex:none;
+}
+html body .hp-ov-cat{
+  font-weight:500;
+  color:var(--tx);
+}
+html body .hp-ov-pct{
+  font-weight:500;
+  color:var(--mu);
+}
+
+/* Part 3: Standalone Holdings Table Card */
+html body #m .hp-card{
+  display:block;
+  padding:0;
+  margin:0;
+  border:1px solid var(--bd);
+  border-radius:14px;
+  background:var(--card);
+  box-shadow:0 1px 3px rgba(15,23,42,.04);
+  overflow:hidden;
+}
+html body #m .hp-card > #hr{
+  display:block;
+  padding:0;
+  margin:0;
+}
+html body #m .hp-card > #hr > .em{
+  padding:28px 20px;
+}
+html body #m .hp-card .hp-tools{
+  padding:14px 18px;
+  border-bottom:1px solid var(--bd);
+  background:var(--card);
+}
+html body #m .hp-card .hp-search input{
+  min-height:36px!important;
+  height:36px!important;
+  padding:6px 12px 6px 36px!important;
+  border-radius:8px!important;
+  border:1px solid var(--bd);
+  font-size:13px;
+  background:var(--card);
+}
+html body #m .hp-card .hp-search svg{
+  left:11px;
+  width:15px;
+  height:15px;
+}
+html body #m .hp-card .ht.tw{
+  margin:0!important;
+  width:100%!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent;
+}
+html body #m .hp-card .ht table thead th{
+  height:42px;
+  padding:10px 16px;
+  background:color-mix(in srgb,var(--bg) 55%,var(--card))!important;
+  color:color-mix(in srgb,var(--tx) 76%,var(--mu))!important;
+  border-bottom:1px solid var(--bd)!important;
+  font-size:12px;
+  font-weight:600;
+  letter-spacing:0;
+  text-transform:none;
+}
+html body #m .hp-card .ht table thead th button{
+  display:inline-flex;
+  align-items:center;
+  justify-content:flex-start;
+  gap:4px;
+  min-height:24px;
+  color:inherit!important;
+  font-size:12px;
+  font-weight:600;
+  text-transform:none;
+}
+html body #m .hp-card .ht table thead th.hp-action-heading{
+  text-align:center!important;
+}
+html body #m .hp-card .ht table th .hp-sort-arr{
+  display:inline-flex;
+  align-items:center;
+  margin-left:2px;
+  opacity:.85;
+}
+html body #m .hp-card .ht table td{
+  min-height:54px;
+  padding:14px 16px;
+  font-size:13px;
+  line-height:1.4;
+  border-bottom:1px solid color-mix(in srgb,var(--bd) 80%,transparent);
+}
+html body #m .hp-card .ht table tr.gh td{
+  padding:12px 16px;
+  background:var(--card);
+  border-top:0;
+  border-bottom:1px solid color-mix(in srgb,var(--bd) 80%,transparent);
+  font-size:13px;
+  font-weight:700;
+}
+html body #m .hp-card .ht table tr.gh td:first-child{
+  border-left:3px solid var(--c,var(--ac))!important;
+  padding-left:13px;
+}
+html body #m .hp-card .ht table tr.gh .gtg{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  min-height:26px;
+  padding:0;
+  border:0;
+  background:transparent;
+  color:var(--tx);
+  font-weight:600;
+  cursor:pointer;
+}
+html body #m .hp-card .ht table tr.gh .gtg .gar{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  color:var(--mu);
+  flex:none;
+}
+html body #m .hp-card .ht table tr.gh .gtg[aria-expanded="true"] .gar,
+html body #m .hp-card .ht table tr.gh .gtg[aria-expanded="true"] .hp-gh-name{
+  color:var(--c,var(--ac));
+}
+html body #m .hp-card .ht table tr.gh .gtg .hp-gh-name{
+  font-size:13.5px;
+  font-weight:600;
+  color:var(--tx);
+}
+html body #m .hp-card .ht table tr.gh .gtg small{
+  font-size:12px;
+  font-weight:400;
+  color:var(--mu);
+  margin-left:2px;
+}
+html body #m .hp-card .ht table tr.gh td.hp-dash{
+  color:var(--mu);
+  font-weight:400;
+}
+html body #m .hp-card .ht table tr.gh td.hp-dash:last-child{
+  text-align:center!important;
+}
+html body #m .hp-card .ht table tr.hp-child-row td{
+  background:color-mix(in srgb,var(--bg) 35%,var(--card));
+}
+html body #m .hp-card .ht table tr.hp-child-row td:first-child{
+  padding-left:38px!important;
+}
+html body #m .hp-card .ht table tr.hp-child-row:hover td{
+  background:color-mix(in srgb,var(--ac) 4%,var(--bg) 35%,var(--card));
+}
+html body #m .hp-card .ht table td:first-child .hp-holding-title > b,
+html body #m .hp-card .ht table td:first-child .hyl{
+  font-size:13.5px;
+  font-weight:600;
+  color:var(--tx);
+}
+html body #m .hp-card .ht table td:first-child .hp-category-label{
+  margin-top:2px;
+  font-size:12px;
+  font-weight:400;
+  color:var(--mu)!important;
+}
+html body #m .hp-card .ht table td:nth-child(4){
+  font-size:13px;
+  color:var(--tx);
+}
+html body #m .hp-card .ht table td:nth-child(5){
+  font-size:13px;
+  color:var(--tx);
+}
+html body #m .hp-card .ht table tr.t td{
+  padding:16px;
+  background:var(--card)!important;
+  border-top:1px solid var(--bd)!important;
+  border-bottom:0;
+  font-size:13.5px;
+  font-weight:700;
+  color:var(--tx);
+}
+html body #m .hp-card .ht table tr.t td:first-child{
+  border-radius:0;
+}
+html body #m .hp-card .ht table tr.t td:last-child{
+  border-radius:0;
+}
+html body #m .hp-card .ht .hp-total-contribution{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+}
+html body #m .hp-card .ht .hp-action-cell .hp-actions{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+}
+html body #m .hp-card .ht .hp-action-cell .hp-act-icon,
+html body #m .hp-card .ht .hp-action-cell .hp-act-icon:hover,
+html body #m .hp-card .ht .hp-action-cell .hp-act-icon:active{
+  width:28px;
+  height:28px;
+  min-width:28px!important;
+  min-height:28px;
+  border:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  color:var(--mu)!important;
+}
+html body #m .hp-card .ht .hp-action-cell .hp-act-icon:hover{
+  color:var(--tx)!important;
+}
+html body #m .hp-card .ht .hp-action-cell .hp-act-icon[data-x],
+html body #m .hp-card .ht .hp-action-cell .hp-act-icon[data-x]:hover{
+  color:var(--er,#dc2626)!important;
+}
+html body .hp-subline{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  flex-wrap:wrap;
+  margin-top:2px;
+}
+
+/* Desktop & Tablet (> 768px): 6-column table with left-aligned cols 1-5 and centered Action col */
+@media(min-width:769px){
+  html body #m .hp-card .hp-tools{
+    display:flex!important;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:10px;
+    padding:14px 18px;
+  }
+  html body #m .hp-card .hp-tools .hp-search{
+    flex:0 1 300px;
+    min-width:200px;
+    max-width:310px;
+  }
+  html body #m .hp-card .hp-mob{display:none!important}
+  html body #m .hp-card .hp-more{
+    display:flex!important;
+    flex:0 1 auto;
+    margin-left:auto;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:flex-end;
+    gap:8px;
+    padding:0;
+    border:0;
+    background:transparent;
+  }
+  html body #m .hp-card .hp-more .hp-sort,
+  html body #m .hp-card .hp-more .hp-portfolio-actions{
+    display:flex!important;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:8px;
+    margin-left:0;
+  }
+  html body #m .hp-card .hp-more button{
+    display:inline-flex!important;
+    align-items:center;
+    justify-content:center;
+    gap:7px;
+    min-height:36px;
+    height:36px;
+    width:auto!important;
+    max-width:none!important;
+    padding:0 12px!important;
+    border:1px solid var(--bd)!important;
+    border-radius:8px!important;
+    background:var(--card)!important;
+    color:var(--tx)!important;
+    font-size:12.5px!important;
+    font-weight:500!important;
+  }
+  html body #m .hp-card .hp-more button:hover{
+    border-color:color-mix(in srgb,var(--tx) 28%,var(--bd))!important;
+    background:color-mix(in srgb,var(--bg) 55%,var(--card))!important;
+  }
+  html body #m .hp-card .hp-more button.hp-grp-icon,
+  html body #m .hp-card .hp-more button.hp-cat-icon{
+    width:36px!important;
+    min-width:36px!important;
+    padding:0!important;
+  }
+  html body #m .hp-card .ht.tw{overflow-x:auto!important}
+  html body #m .hp-card .ht table{width:100%!important;min-width:0!important;max-width:100%;table-layout:fixed}
+  html body #m .hp-card .ht table :is(th,td):nth-child(1){width:28%!important;min-width:0!important;text-align:left!important}
+  html body #m .hp-card .ht table :is(th,td):nth-child(2){width:17%!important;min-width:0!important;text-align:left!important}
+  html body #m .hp-card .ht table :is(th,td):nth-child(3){width:19%!important;min-width:0!important;text-align:left!important}
+  html body #m .hp-card .ht table :is(th,td):nth-child(4){width:15%!important;min-width:0!important;text-align:left!important}
+  html body #m .hp-card .ht table :is(th,td):nth-child(5){width:9%!important;min-width:0!important;text-align:left!important}
+  html body #m .hp-card .ht table :is(th,td):nth-child(6){width:12%!important;min-width:0!important;text-align:center!important}
+  html body #m .hp-card .ht table td:nth-child(3) .hp-contrib{
+    align-items:flex-start!important;
+    text-align:left!important;
+  }
+}
+
+@media(max-width:960px){
+  html body .hp-overview{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:14px 16px;
+    padding:14px 16px;
+  }
+  html body .hp-ov-alloc{
+    grid-column:1 / -1;
+    padding-top:12px;
+    border-top:1px solid var(--bd);
+  }
+}
+
+/* Mobile (<= 768px): Stacked tactile cards with high-contrast numerical metrics, nested child details & anchored total */
+@media(max-width:768px){
+  html body #m .hp-head{align-items:center;gap:10px 12px;margin-bottom:14px;padding:12px 14px}
+  html body #m .hp-head-left{flex:1 1 100%}
+  html body #m .hp-head button.hp-add{flex:1 1 auto;width:auto;min-height:42px;height:42px;justify-content:center}
+  html body #m .hp-head-right{flex:0 1 auto;margin-left:auto}
+  html body #m .hp-head-right .dz-client{height:42px}
+  html body .hp-overview{padding:14px;margin-bottom:14px}
+  html body #m .hp-card .hp-tools{
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    gap:8px;
+    padding:10px 12px;
+  }
+  html body #m .hp-card .hp-mob{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) 44px 44px;
+    gap:6px;
+    width:100%;
+  }
+  html body .hp-card .hp-more{
+    display:none;
+    grid-template-columns:repeat(auto-fit,44px);
+    gap:8px;
+    padding:8px;
+    border:1px solid var(--bd);
+    border-radius:10px;
+  }
+  html body .hp-card .hp-more.open{display:flex;flex-wrap:wrap}
+  html body .hp-card .hc{padding:2px 12px 12px}
+  html body .hp-card .hc .hcard{
+    border:1px solid var(--bd);
+    border-left:4px solid var(--c,var(--ac));
+    border-radius:12px;
+    padding:14px;
+    margin:10px 0;
+    background:var(--card);
+    box-shadow:0 1px 3px rgba(15,23,42,.06);
+  }
+  html body .hp-card .hc .hcard .hh{
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:12px;
+  }
+  html body .hp-card .hc .hcard .vv{
+    text-align:right;
+    flex:none;
+    font-variant-numeric:tabular-nums;
+  }
+  html body .hp-card .hc .hcard .vv b{
+    font-size:17px;
+    font-weight:800;
+    color:var(--tx);
+  }
+  html body .hp-card .hc .hcard .vv .mu{font-size:11px}
+  html body .hp-card .hc .hp-card-kpis{
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:8px;
+    margin:10px 0 8px;
+    padding:9px 10px;
+    border-radius:9px;
+    background:color-mix(in srgb,var(--bg) 55%,var(--card));
+    border:1px solid color-mix(in srgb,var(--bd) 70%,transparent);
+    font-variant-numeric:tabular-nums;
+  }
+  html body .hp-card .hc .hp-card-kpis>div{min-width:0}
+  html body .hp-card .hc .hp-card-kpis span{
+    display:block;
+    font-size:10.5px;
+    font-weight:600;
+    color:var(--mu);
+    line-height:1.25;
+  }
+  html body .hp-card .hc .hp-card-kpis b{
+    display:block;
+    margin-top:2px;
+    font-size:13px;
+    font-weight:750;
+    color:var(--tx);
+    overflow-wrap:anywhere;
+  }
+  html body .hp-card .hc .hcard .hp-kvd-child{
+    margin:6px 0 10px;
+    padding:10px 12px;
+    border-radius:10px;
+    border:1px solid var(--bd);
+    background:color-mix(in srgb,var(--bg) 42%,var(--card));
+  }
+  html body .hp-card .hc .hcard .hp-kvd-child .kv{margin-top:0}
+  html body .hp-card .hc .hcard.hp-total{
+    position:sticky;
+    bottom:calc(62px + env(safe-area-inset-bottom,0px));
+    z-index:3;
+    border:1px solid color-mix(in srgb,var(--ac) 35%,var(--bd));
+    border-left:4px solid var(--ac);
+    background:color-mix(in srgb,var(--ac) 6%,var(--card));
+    box-shadow:0 -4px 14px rgba(15,23,42,.12);
+  }
+}
+@media(max-width:560px){
+  html body .hp-overview{grid-template-columns:1fr;gap:12px;padding:14px}
+  html body .hp-ov-kpi-val{padding-right:0;padding-bottom:10px;border-right:0;border-bottom:1px solid var(--bd)}
+  html body .hp-ov-label{max-width:none}
+  html body .hp-card .hc .hp-card-kpis{grid-template-columns:1fr 1fr}
+  html body .hp-card .hc .hp-card-kpis>div:last-child{grid-column:1/-1}
+}
+html body #m #hp-ov,html body .hp-overview{display:none!important}

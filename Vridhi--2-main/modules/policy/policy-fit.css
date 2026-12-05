@@ -1,0 +1,138 @@
+/* Policies page: fits one screen (laptop and phone). Only the policy list may scroll inside its own box. */
+html:has(#vp-pg.vpf),html:has(#vp-pg.vpf) body{overflow:hidden}
+html body main#m:has(>#vp-pg.vpf){padding-bottom:0}
+html body #vp-pg.vpf{height:var(--vp-h);overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto auto auto auto minmax(0,1fr);gap:8px 12px;align-content:stretch;margin:0;padding:0}
+html body #vp-pg.vpf>*{margin:0;min-width:0}
+html body #vp-pg.vpf>.vp-top,html body #vp-pg.vpf>.rph,html body #vp-pg.vpf>.vp-stats{grid-column:1/-1}
+html body #vp-pg.vpf>.vp-tools{grid-column:1;grid-row:4}
+html body #vp-pg.vpf>#vp-list,html body #vp-pg.vpf>.vp-empty{grid-column:1;grid-row:5;min-height:0;overflow:auto}
+html body #vp-pg.vpf>.vp-empty{grid-row:4/6;align-self:start;padding:18px}
+html body #vp-pg.vpf>#vp-share{grid-column:2;grid-row:4/6;overflow:auto;min-height:0;padding:10px 12px}
+/* compact header strip */
+html body #vp-pg.vpf .vp-top{padding:6px 12px;gap:10px;min-height:0}
+html body #vp-pg.vpf .vp-av{width:32px;height:32px;font-size:12px}
+html body #vp-pg.vpf .vp-eb{display:none}
+html body #vp-pg.vpf .vp-top select{min-height:32px;height:32px;padding-top:0;padding-bottom:0}
+html body #vp-pg.vpf .vp-top button{min-height:32px;height:32px}
+html body #vp-pg.vpf .rph{margin:0;gap:8px;align-items:center;flex-wrap:nowrap}
+html body #vp-pg.vpf .rph h1{font-size:20px;line-height:1.2}
+html body #vp-pg.vpf .vp-sub{margin:0;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body #vp-pg.vpf .rph button{min-height:34px;height:34px;padding:0 14px}
+/* compact KPI strip */
+html body #vp-pg.vpf .vp-stats{gap:8px}
+html body #vp-pg.vpf .vp-st3{padding:8px 12px;gap:10px;min-height:0}
+html body #vp-pg.vpf .vp-si{width:30px;height:30px;flex:none}
+html body #vp-pg.vpf .vp-st3 b{font-size:17px;line-height:1.2}
+html body #vp-pg.vpf .vp-st3 small{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body #vp-pg.vpf .vp-st3>div{min-width:0}
+html body #vp-pg.vpf .vp-tools{gap:8px;flex-wrap:nowrap;align-items:center}
+html body #vp-pg.vpf .vp-tools input{min-height:34px;height:34px}
+html body #vp-pg.vpf .vp-chips{display:flex;gap:6px;overflow-x:auto;flex:none;max-width:100%}
+html body #vp-pg.vpf .vp-chipb{min-height:32px;height:32px;padding:0 12px;white-space:nowrap}
+/* each policy becomes one compact row */
+html body #vp-pg.vpf .vp-cards{display:grid;grid-template-columns:1fr;gap:6px}
+html body #vp-pg.vpf .vp-pc{display:grid;grid-template-columns:minmax(150px,1fr) minmax(0,3.6fr) auto auto;gap:6px 14px;align-items:center;padding:6px 12px;margin:0}
+html body #vp-pg.vpf .vp-pc-h,html body #vp-pg.vpf .vp-foot{display:contents}
+html body #vp-pg.vpf .vp-pn{order:1;min-width:0}
+html body #vp-pg.vpf .vp-fields{order:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;border:0;margin:0;padding:0}
+html body #vp-pg.vpf .vp-pc .vv{order:3;text-align:right}
+html body #vp-pg.vpf .vp-fa{order:4;display:flex;align-items:center;gap:6px}
+html body #vp-pg.vpf .vp-pc h3{font-size:14px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body #vp-pg.vpf .vp-tl,html body #vp-pg.vpf .vp-tll,html body #vp-pg.vpf .vp-foot>.mu,html body #vp-pg.vpf .vp-fl small{display:none}
+html body #vp-pg.vpf .vp-fl{padding:0;border:0;min-width:0}
+html body #vp-pg.vpf .vp-fl b{font-size:12px;line-height:1.25;display:block;overflow-wrap:anywhere}
+html body #vp-pg.vpf .vp-fl span{font-size:10px}
+html body #vp-pg.vpf .vp-pc .vv b{font-size:15px}
+html body #vp-pg.vpf .vp-pc>div:not(.vp-pc-h):not(.vp-fields):not(.vp-foot){display:none}
+html body #vp-pg.vpf .vp-sub2{display:flex;gap:6px;flex-wrap:nowrap;white-space:nowrap;overflow:hidden}
+html body #vp-pg.vpf .vp-sub2 .mu{display:none}
+html body #vp-pg.vpf .vp-sttx{white-space:nowrap}
+/* data-sharing panel */
+html body #vp-pg.vpf .vp-shh p{display:none}
+html body #vp-pg.vpf .vp-shh h2{font-size:14px;margin:0 0 8px}
+html body #vp-pg.vpf .vp-shg{display:grid;grid-template-columns:1fr;gap:8px}
+html body #vp-pg.vpf .vp-pl{padding:8px 10px}
+html body #vp-pg.vpf .vp-tx small{display:none}
+html body #vp-pg.vpf .vp-pr{margin-top:6px;padding-top:6px}
+/* laptop with a short window */
+@media (max-height:700px) and (min-width:901px){html body #vp-pg.vpf .vp-st3 small{display:none}}
+/* tablets and phones: one column; the sharing panel becomes a compact strip under the list */
+@media (max-width:900px){
+ html body #vp-pg.vpf{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto minmax(0,1fr) auto;gap:6px}
+ html body #vp-pg.vpf>.vp-tools,html body #vp-pg.vpf>#vp-list,html body #vp-pg.vpf>.vp-empty,html body #vp-pg.vpf>#vp-share{grid-column:1}
+ html body #vp-pg.vpf>.vp-tools{grid-row:4;flex-wrap:nowrap}
+ html body #vp-pg.vpf>#vp-list,html body #vp-pg.vpf>.vp-empty{grid-row:5}
+ html body #vp-pg.vpf>#vp-share{grid-row:6;padding:6px 8px;overflow:hidden}
+ html body #vp-pg.vpf .vp-shg{grid-template-columns:1fr 1fr}
+ html body #vp-pg.vpf .vp-shh h2{font-size:12px;margin:0 0 4px}
+ html body #vp-pg.vpf .vp-stats{grid-template-columns:1fr 1fr}
+ html body #vp-pg.vpf .vp-st3{padding:6px 8px;gap:8px}
+ html body #vp-pg.vpf .vp-si,html body #vp-pg.vpf .vp-st3 small{display:none}
+ html body #vp-pg.vpf .vp-st3 b{font-size:15px}
+ html body #vp-pg.vpf .vp-sub{display:none}
+ html body #vp-pg.vpf .rph h1{font-size:17px}
+ html body #vp-pg.vpf .vp-tools input{flex:1 1 80px;min-width:70px}
+ html body #vp-pg.vpf .vp-chips{flex:0 1 auto}
+ html body #vp-pg.vpf .vp-top{padding:4px 8px}
+ html body #vp-pg.vpf .vp-av{width:28px;height:28px}
+ html body #vp-pg.vpf .vp-shg .vp-tx b{font-size:12px}
+ html body #vp-pg.vpf .vp-pr{flex-wrap:wrap;gap:4px;margin-top:4px;padding-top:4px}
+ html body #vp-pg.vpf .vp-pr .vp-cnt{display:none}
+ html body #vp-pg.vpf .vp-pr button{min-height:28px;height:28px;padding:0 8px;font-size:12px}
+ html body #vp-pg.vpf .rph button{min-height:32px;height:32px;padding:0 10px}
+ html body #vp-pg.vpf .vp-top .vp-meta{display:none}
+ html body #vp-pg.vpf .vp-pc{grid-template-columns:minmax(0,1fr) auto auto;padding:8px 10px}
+ html body #vp-pg.vpf .vp-fields{order:5;grid-column:1/-1;gap:6px}
+ html body #vp-pg.vpf .vp-pn{order:1}
+ html body #vp-pg.vpf .vp-pr .vp-cnt{font-size:11px}
+ html body #vp-pg.vpf .vp-shg .vp-pl{padding:6px 8px}
+ html body #vp-pg.vpf .vp-st3{padding:4px 8px}
+ html body #vp-pg.vpf .vp-k2{font-size:9.5px;letter-spacing:.04em}
+ html body #vp-pg.vpf .vp-st3 b{font-size:14px}
+ html body #vp-pg.vpf .vp-stats{gap:5px}
+ html body #vp-pg.vpf .vp-top{min-height:0}
+ html body #vp-pg.vpf .vp-pc .vv span{display:none}
+ html body #vp-pg.vpf .vp-fa .tbs{font-size:0;gap:0;padding:0 8px}
+ html body #vp-pg.vpf .vp-pc{gap:4px 8px}
+}
+/* ===== Policy report pages: one screen; only the table scrolls inside its own box ===== */
+html body #vp-pg.vpf.vpr{display:flex;flex-direction:column;gap:8px}
+html body #vp-pg.vpf.vpr>.vp-pills{display:none!important;flex:none;flex-wrap:nowrap;gap:6px;overflow-x:auto;margin:0;padding-bottom:2px}
+html body #vp-pg.vpf.vpr>.vp-pills button{flex:none;white-space:nowrap;min-height:34px;height:34px;padding:0 14px}
+html body #vp-pg.vpf.vpr>.vp-card{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;padding:14px 16px;overflow:visible}
+html body #vp-pg.vpf.vpr .vp-h{flex:none;margin:0 0 12px}
+html body #vp-pg.vpf.vpr .vp-h h2{font-size:16px;margin:0}
+html body #vp-pg.vpf.vpr .vp-card>.vp-tools,html body #vp-pg.vpf.vpr .vp-card>.vp-ctrl-bar{flex:none;margin:0 0 10px}
+html body #vp-pg.vpf.vpr #vpr{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+html body #vp-pg.vpf.vpr #vpr>.mu{flex:none;margin:0 0 6px!important;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body #vp-pg.vpf.vpr .vp-tw{flex:1 1 auto;min-height:0;overflow:auto;max-height:none;-webkit-overflow-scrolling:touch}
+html body #vp-pg.vpf.vpr .vp-t{font-size:12.5px;border-collapse:separate;border-spacing:0}
+html:not([data-utcol="custom"]) body #vp-pg.vpf.vpr .vp-t th{background:var(--ds-tbl-hd,var(--card))}
+html body #vp-pg.vpf.vpr .vp-t th{position:sticky;top:0;z-index:2;padding:8px 10px;font-size:11px;white-space:nowrap;box-shadow:0 1px 0 var(--ds-border,var(--bd))}
+html body #vp-pg.vpf.vpr .vp-t td{padding:7px 10px;line-height:1.35;font-variant-numeric:tabular-nums lining-nums}
+html:not([data-utcol="custom"]) body #vp-pg.vpf.vpr .vp-t tr.t td,html:not([data-utcol="custom"]) body #vp-pg.vpf.vpr .vp-t tr.vr-tot td{background:var(--ds-tbl-tot-bg,var(--card))}
+html body #vp-pg.vpf.vpr .vp-t tr.t td,html body #vp-pg.vpf.vpr .vp-t tr.vr-tot td{position:sticky;bottom:0;font-weight:700;z-index:2;box-shadow:0 -1px 0 var(--ds-border,var(--bd))}
+html body #vp-pg.vpf.vpr>.rph .vp-sub{white-space:nowrap}
+@media (max-width:900px){
+ html body #vp-pg.vpf.vpr>.vp-card{padding:10px 12px}
+ html body #vp-pg.vpf.vpr .vp-h{display:flex}
+}
+html body #vp-pg.vpf.vpr>.vp-top,html body #vp-pg.vpf.vpr>.rph{flex:none}
+/* summary report: keep a real table on desktop/maximized (no stacked cards) so it fits the screen and scrolls inside its box */
+html body #vp-pg.vpf.vpr .vp-tw.vp-fit table.vp-sumt{display:table;width:max-content;min-width:100%}
+html body #vp-pg.vpf.vpr .vp-tw.vp-fit table.vp-sumt tbody{display:table-row-group}
+html body #vp-pg.vpf.vpr .vp-tw.vp-fit table.vp-sumt tr{display:table-row;margin:0;border:0;border-radius:0;padding:0}
+html body #vp-pg.vpf.vpr .vp-tw.vp-fit table.vp-sumt tr:first-child{display:table-row}
+html body #vp-pg.vpf.vpr .vp-tw.vp-fit table.vp-sumt td{display:table-cell;text-align:left;padding:7px 10px;border-bottom:1px solid var(--ds-border,var(--bd));overflow-wrap:normal;white-space:nowrap;font-size:12.5px}
+html body #vp-pg.vpf.vpr .vp-tw.vp-fit table.vp-sumt td.vp-r{text-align:right}
+html body #vp-pg.vpf.vpr .vp-tw.vp-fit table.vp-sumt td::before{display:none}
+html body #vp-pg.vpf.vpr .vp-tw.vp-fit table.vp-sumt th{white-space:nowrap;padding:8px 10px}
+/* keep the first (and, for payouts, the Total) column visible while scrolling sideways */
+html:not([data-utcol="custom"]) body #vp-pg.vpf.vpr .vp-t tr:not(.sel):not(.t):not(.vr-tot) td:first-child{background:var(--ds-surface,var(--card))}
+html:not([data-utcol="custom"]) body #vp-pg.vpf.vpr .vp-t th:first-child{background:var(--ds-tbl-hd,var(--card))}
+html body #vp-pg.vpf.vpr .vp-t td:first-child,html body #vp-pg.vpf.vpr .vp-t th:first-child{position:sticky;left:0;z-index:1}
+html body #vp-pg.vpf.vpr .vp-t th:first-child,html body #vp-pg.vpf.vpr .vp-t tr.t td:first-child,html body #vp-pg.vpf.vpr .vp-t tr.vr-tot td:first-child{z-index:3}
+html:not([data-utcol="custom"]) body #vp-pg.vpf.vpr .vp-t[aria-label="Policy payouts by year"] tr:not(.sel):not(.t):not(.vr-tot) td:last-child{background:var(--ds-surface,var(--card))}
+html:not([data-utcol="custom"]) body #vp-pg.vpf.vpr .vp-t[aria-label="Policy payouts by year"] th:last-child{background:var(--ds-tbl-hd,var(--card))}
+html body #vp-pg.vpf.vpr .vp-t[aria-label="Policy payouts by year"] td:last-child,html body #vp-pg.vpf.vpr .vp-t[aria-label="Policy payouts by year"] th:last-child{position:sticky;right:0;z-index:1;box-shadow:-1px 0 0 var(--ds-border,var(--bd))}
+html body #vp-pg.vpf.vpr .vp-t[aria-label="Policy payouts by year"] th:last-child,html body #vp-pg.vpf.vpr .vp-t[aria-label="Policy payouts by year"] tr.t td:last-child,html body #vp-pg.vpf.vpr .vp-t[aria-label="Policy payouts by year"] tr.vr-tot td:last-child{z-index:3}
