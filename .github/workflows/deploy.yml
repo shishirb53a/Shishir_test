@@ -27,7 +27,7 @@ jobs:
       - name: Generate build version
         env:
           BUILD_RUN_NUMBER: ${{ github.run_number }}
-          BASE_BUILD: '151'
+          BASE_BUILD: '0'
         run: |
           set -eu
           site_dir=Vridhi--2-main

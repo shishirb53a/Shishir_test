@@ -8,8 +8,8 @@ const buildInfo = fs.readFileSync(path.join(root, 'modules', 'auth', 'build-info
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const workflow = fs.readFileSync(path.join(root, '..', '.github', 'workflows', 'deploy.yml'), 'utf8');
 const configScript = html.indexOf('<script src="config.js"></script>');
-const buildInfoScript = html.indexOf('<script src="modules/auth/build-info.js?v=151"></script>');
-const authScript = html.indexOf('<script id="vr-prod" src="modules/auth/auth.js?v=153"></script>');
+const buildInfoScript = html.indexOf('<script src="modules/auth/build-info.js?v=1"></script>');
+const authScript = html.indexOf('<script id="vr-prod" src="modules/auth/auth.js?v=154"></script>');
 const timeoutScript = html.indexOf('<script src="modules/auth/idle-timeout.js?v=148"></script>');
 const body = html.indexOf('<body>');
 assert.ok(configScript >= 0 && buildInfoScript > configScript && authScript > buildInfoScript &&
@@ -18,15 +18,15 @@ assert.ok(configScript >= 0 && buildInfoScript > configScript && authScript > bu
 assert.ok(!authSource.includes('automatic sign-out after five minutes'),
   'The timeout lifecycle is owned by its dedicated module');
 const buildNumber = Number((buildInfo.match(/window\.VR_BUILD_NO=(\d+)/) || [])[1]);
-assert.strictEqual(buildNumber, 151, 'Local fallback keeps the current build number');
-assert.ok(authSource.includes("window.VR_VERSION='2.8.0.'+window.VR_BUILD_NO"),
+assert.strictEqual(buildNumber, 1, 'Local fallback keeps the current build number');
+assert.ok(authSource.includes("window.VR_VERSION='10.0.0.'+window.VR_BUILD_NO"),
   'Displayed version includes the incremental build number');
 assert.ok(buildInfo.includes("window.VR_BUILD_DATE='2026-11-02'"),
   'Local fallback build date is defined alongside its build number');
 assert.ok(authScript >= 0 && html.includes('build-info.js?v=' + buildNumber),
   'Local build metadata cache key matches the fallback build number');
 assert.ok(workflow.includes('BUILD_RUN_NUMBER: ${{ github.run_number }}') &&
-  workflow.includes("BASE_BUILD: '151'") &&
+  workflow.includes("BASE_BUILD: '0'") &&
   workflow.includes('build_number=$((BASE_BUILD + BUILD_RUN_NUMBER))'),
   'Each Pages workflow run advances the suffix from the current release');
 assert.ok(workflow.includes('actions/configure-pages@v5') &&
