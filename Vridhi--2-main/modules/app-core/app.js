@@ -452,7 +452,27 @@ return [s.start,s.end,s.ret,s.retP,g.basic,g.svc,g.rem,g.cap,ms,as,pol].join('#'
 window.vrReportCalc=function(){var sig=vrStateSig(S),c=window.__vrReportCalcCache;if(c&&c.state===S&&c.sig===sig)return c.value;var value=calc(S);window.__vrReportCalcCache={state:S,sig:vrStateSig(S),value:value};return value};
 function repRows(){const mode=arguments[0];if(UI.rv==='sav')return window.repSavRows(mode);if(UI.rv==='int')return window.repIRows(mode);if(UI.rv==='month')return window.repMRows(mode);const SEL=repSel();if(SEL.none)return window.repNone();if(SEL.min){const D0=window.vrReportCalc();return window.repMin(D0.rows,{label:'As on',noun:'years',yr:true,lab:r=>'1 Apr '+r.year,hl:r=>r.a-1===D0.ri},mode)}const D=window.vrReportCalc(),A=S.assets,Ms=S.members,kids=Ms.map((m,i)=>m.role==='Child'?i:-1).filter(i=>i>=0),q=UI.rq.trim().toLowerCase(),nf=A.length===1||(UI.rcl&&UI.rcl.length===1),hideDupPF=A.length===1&&/pf\s*-?\s*post|pf\s*post\s*office/i.test(A[0].name),allIdx=A.map((x,i)=>i),N=D.rows.length,mt=D._meta,depAll=mt&&mt.N===N&&mt.len===A.length?mt.depShowAll:null;
 let rc=D._repCache;
-if(!rc){rc={cellInner:new Array(N+1),vAll:new Array(N+1),hay:new Array(N+1),hin:new Array(N+1),roiT:new Array(N+1)};Object.defineProperty(D,'_repCache',{value:rc,enumerable:false,configurable:true})}
+if(!rc){rc={cellInner:new Array(N+1),vAll:new Array(N+1),hay:new Array(N+1),hin:new Array(N+1),roiT:new Array(N+1),htmlLru:[]};Object.defineProperty(D,'_repCache',{value:rc,enumerable:false,configurable:true})}
+else if(!rc.htmlLru)rc.htmlLru=[];
+const hasPol=VRPolicy.hasPayouts('goal');
+const skipRc=!!window.__apSkipRc;
+const hasRC=typeof RCOLS!=='undefined'&&RCOLS&&typeof RCOLS.vis==='function';
+const hasOrd=hasRC&&typeof RCOLS.orderCols==='function';
+const showA=!hasRC||RCOLS.vis('year','a');
+const showAge=!hasRC||RCOLS.vis('year','age');
+const showS=kids.length>0&&(!hasRC||RCOLS.vis('year','s'));
+const showInt=!hasRC||RCOLS.vis('year','int');
+const showMi=!hasRC||RCOLS.vis('year','mi');
+const showPay=hasPol&&(!hasRC||RCOLS.vis('year','pay'));
+const showTi=hasPol&&(!hasRC||RCOLS.vis('year','ti'));
+const showRoi=!hasRC||RCOLS.vis('year','roi');
+const showAdd=!hasRC||RCOLS.vis('year','add');
+const showChg=!hasRC||RCOLS.vis('year','chg');
+const showHi=!hasRC||RCOLS.vis('year','hi');
+const colMask=(showA?1:0)|(showAge?2:0)|(showS?4:0)|(showInt?8:0)|(showMi?16:0)|(showPay?32:0)|(showTi?64:0)|(showRoi?128:0)|(showAdd?256:0)|(showChg?512:0)|(showHi?1024:0)|(hideDupPF?2048:0);
+const colSig=hasRC&&typeof RCOLS.sig==='function'?RCOLS.sig('year'):'';
+const htmlKey=[q,UI.rk,UI.rd,UI.sel,nf?1:0,hasPol?1:0,skipRc?1:0,colMask,colSig,(typeof S!=='undefined'&&S.lang)||'',mode||''].join('|');
+for(let hli=0;hli<rc.htmlLru.length;hli++){if(rc.htmlLru[hli].k===htmlKey){const hit=rc.htmlLru.splice(hli,1)[0];rc.htmlLru.push(hit);return hit.v}}
 const getDep=r=>depAll?(depAll[r.a]||0):depShow(r.a,null,N);
 const monthlyIncome=r=>r.a>1?RCOLS.annualMonthlyIncome(r.chg-r.add,r.pay,allMat(allIdx,r,false)):null;
 const key=(r,k)=>k==='a'||k[0]==='s'?r.a:k==='year'?r.year:k==='age'?r.age[0]:k==='tot'||k==='hi'?r.tot:k==='roi'?(rowRoi(r)||0):k==='chg'?r.chg:k==='add'?getDep(r):k==='pay'?r.pay:k==='ti'?polTiVal(r.a>1?r.chg-r.add:null,r.pay):k==='int'?(r.a>1?r.chg-r.add:-1e18):k==='mi'?(monthlyIncome(r)??-1e18):r.v[+k.slice(1)];
@@ -462,13 +482,27 @@ const L=q?D.rows.filter(r=>{let hay=rc.hay[r.a];if(hay===undefined){hay=[r.a,r.y
 if(UI.rk!=='a'||UI.rd<0)L.sort((x,y)=>{const a=key(x,UI.rk),b=key(y,UI.rk);return(a>b?1:a<b?-1:0)*UI.rd});
 if(!L.length)return`<div class="em">No years match your search.</div>`;
 const th=(k,t)=>`<th class="${k!=='year'&&k!=='hi'&&k[0]!=='s'?'rt-num':''}" aria-sort="${UI.rk===k?(UI.rd>0?'ascending':'descending'):'none'}"><button data-rk="${k}">${t}${UI.rk===k?(UI.rd>0?' ▲':' ▼'):''}</button></th>`;
-const hasPol=VRPolicy.hasPayouts('goal');
-const skipRc=!!window.__apSkipRc;
 const nA=A.length;
 const metaL=skipRc?null:new Array(L.length);
 const trParts=new Array(L.length);
+const assetTh=hideDupPF?'':A.map((x,i)=>th('v'+i,escn(x.name))).join('');
+const mvCols=[{g:'v',th:assetTh}];
+if(showInt)mvCols.push({g:'int',th:th('int','Yearly<br>income (₹)')});
+if(showMi)mvCols.push({g:'mi',th:th('mi','Monthly<br>income (₹)')});
+if(showPay)mvCols.push({g:'pay',th:th('pay','Policy<br>payouts (₹)')});
+if(showTi)mvCols.push({g:'ti',th:th('ti','Total<br>income (₹)')});
+mvCols.push({g:'tot',th:th('tot','Year end<br>balance (₹)')});
+if(showRoi)mvCols.push({g:'roi',th:th('roi','Blended<br>ROI')});
+if(showAdd)mvCols.push({g:'add',th:th('add','Amount<br>Deposited (₹)')});
+if(showChg)mvCols.push({g:'chg',th:th('chg','Change')});
+if(showHi)mvCols.push({g:'hi',th:th('hi','Total (हिन्दी)')});
+const mvOrd=hasOrd?RCOLS.orderCols('year',mvCols):mvCols;
+const mvKeys=mvOrd===mvCols?null:mvOrd.map(c=>c.g);
+const mvTh=mvOrd.map(c=>c.th).join('');
+const needInt=showInt||showMi||showTi||!skipRc;
+const needAm=showInt||showMi||showTi||!skipRc;
 for(let ri0=0;ri0<L.length;ri0++){
-  const r=L[ri0],yInt=r.a>1?r.chg-r.add:null,am=r.a>1&&allMat(allIdx,r,false),mi=r.a>1?RCOLS.annualMonthlyIncome(yInt,r.pay,am):null,dep=getDep(r),roiT=getRoiT(r),hinT=getHin(r);
+  const r=L[ri0],yInt=(needInt&&r.a>1)?r.chg-r.add:null,am=(needAm&&r.a>1)&&allMat(allIdx,r,false),mi=(showMi||!skipRc)&&r.a>1?RCOLS.annualMonthlyIncome(yInt,r.pay,am):null,dep=(showAdd||!skipRc)?getDep(r):0,roiT=(showRoi||!skipRc)?getRoiT(r):'',hinT=(showHi||!skipRc)?getHin(r):'';
   if(!skipRc)metaL[ri0]={r,yInt,am,mi,dep,roiT,hinT};
   let vCells='';
   if(!hideDupPF){
@@ -486,14 +520,35 @@ for(let ri0=0;ri0<L.length;ri0++){
     }
   }
   let kCells='';
-  for(let ki=0;ki<kids.length;ki++)kCells+='<td class="l">'+sh(r.st[kids[ki]])+'</td>';
-  trParts[ri0]='<tr data-r="'+r.a+'" class="'+(r.a-1===D.ri?'a':'')+(UI.sel===r.a?' sel':'')+'" tabindex="0" aria-selected="'+(UI.sel===r.a)+'"><td class="rt-num">'+r.a+'</td><td class="nw">1 Apr '+r.year+'</td><td class="nw rt-num">'+r.age.join(' / ')+'</td>'+kCells+vCells+'<td class="nw">'+(r.a>1?(am?'-':rf(yInt)):'—')+'</td><td class="nw">'+(r.a>1?(mi==null?'-':rf(mi)):'—')+'</td>'+(hasPol?'<td class="nw">'+(r.pay>0?rf(r.pay):'—')+'</td><td class="nw"><b>'+polTiTxt(yInt,am,r.pay)+'</b></td>':'')+'<td class="nw" title="'+rf(r.tot)+'"><b>'+rf(r.tot)+'</b></td><td><b>'+roiT+'</b></td><td class="nw" title="'+rf(dep)+'">'+rf(dep)+'</td><td>'+(r.a>1?lk(r.chg):'—')+'</td><td class="l">'+hinT+'</td></tr>';
+  if(showS){for(let ki=0;ki<kids.length;ki++)kCells+='<td class="l">'+sh(r.st[kids[ki]])+'</td>'}
+  const totRf=rf(r.tot),depRf=showAdd?rf(dep):'';
+  let mvRow='';
+  if(!mvKeys){
+    mvRow=vCells+(showInt?'<td class="nw">'+(r.a>1?(am?'-':rf(yInt)):'—')+'</td>':'')+(showMi?'<td class="nw">'+(r.a>1?(mi==null?'-':rf(mi)):'—')+'</td>':'')+(showPay?'<td class="nw">'+(r.pay>0?rf(r.pay):'—')+'</td>':'')+(showTi?'<td class="nw"><b>'+polTiTxt(yInt,am,r.pay)+'</b></td>':'')+'<td class="nw" title="'+totRf+'"><b>'+totRf+'</b></td>'+(showRoi?'<td><b>'+roiT+'</b></td>':'')+(showAdd?'<td class="nw" title="'+depRf+'">'+depRf+'</td>':'')+(showChg?'<td>'+(r.a>1?lk(r.chg):'—')+'</td>':'')+(showHi?'<td class="l">'+hinT+'</td>':'');
+  }else{
+    for(let mi0=0;mi0<mvKeys.length;mi0++){
+      const gk=mvKeys[mi0];
+      if(gk==='v')mvRow+=vCells;
+      else if(gk==='int')mvRow+='<td class="nw">'+(r.a>1?(am?'-':rf(yInt)):'—')+'</td>';
+      else if(gk==='mi')mvRow+='<td class="nw">'+(r.a>1?(mi==null?'-':rf(mi)):'—')+'</td>';
+      else if(gk==='pay')mvRow+='<td class="nw">'+(r.pay>0?rf(r.pay):'—')+'</td>';
+      else if(gk==='ti')mvRow+='<td class="nw"><b>'+polTiTxt(yInt,am,r.pay)+'</b></td>';
+      else if(gk==='tot')mvRow+='<td class="nw" title="'+totRf+'"><b>'+totRf+'</b></td>';
+      else if(gk==='roi')mvRow+='<td><b>'+roiT+'</b></td>';
+      else if(gk==='add')mvRow+='<td class="nw" title="'+depRf+'">'+depRf+'</td>';
+      else if(gk==='chg')mvRow+='<td>'+(r.a>1?lk(r.chg):'—')+'</td>';
+      else if(gk==='hi')mvRow+='<td class="l">'+hinT+'</td>';
+    }
+  }
+  trParts[ri0]='<tr data-r="'+r.a+'" class="'+(r.a-1===D.ri?'a':'')+(UI.sel===r.a?' sel':'')+'" tabindex="0" aria-selected="'+(UI.sel===r.a)+'">'+(showA?'<td class="rt-num">'+r.a+'</td>':'')+'<td class="nw">1 Apr '+r.year+'</td>'+(showAge?'<td class="nw rt-num">'+r.age.join(' / ')+'</td>':'')+kCells+mvRow+'</tr>';
 }
-const tbl='<table class="rt"><tr>'+th('a','S.No')+th('year','As on')+th('age','Ages<br><span class="rt-sub">'+Ms.map(m=>escn(m.name)).join(' / ')+'</span>')+kids.map(k=>th('s'+k,escn(Ms[k].name)+'<br>stage')).join('')+A.map((x,i)=>hideDupPF?'':th('v'+i,escn(x.name))).join('')+th('int','Yearly<br>income (₹)')+th('mi','Monthly<br>income (₹)')+(hasPol?th('pay','Policy<br>payouts (₹)')+th('ti','Total<br>income (₹)'):'')+th('tot','Year end<br>balance (₹)')+th('roi','Blended<br>ROI')+th('add','Amount<br>Deposited (₹)')+th('chg','Change')+th('hi','Total (हिन्दी)')+'</tr>\n'+trParts.join('')+'</table>';
-if(skipRc)return tbl;
-return tbl+'\n<div class="rc">'+metaL.map(({r,yInt,am,mi,dep,roiT,hinT})=>`<details class="yc ${r.a-1===D.ri?'a':''}${UI.sel===r.a?' sel':''}" data-r="${r.a}"><summary><b>As on 1 Apr ${r.year}</b>${nf?'':' · '+fyl(r.year)} · Age ${r.age[0]}<br><span class="mu">Year end balance</span> <b>${f(r.tot)}</b><div class="mu">${hinT}</div></summary><div class="kv">
+const tbl='<table class="rt"><tr>'+(showA?th('a','S.No'):'')+th('year','As on')+(showAge?th('age','Ages<br><span class="rt-sub">'+Ms.map(m=>escn(m.name)).join(' / ')+'</span>'):'')+(showS?kids.map(k=>th('s'+k,escn(Ms[k].name)+'<br>stage')).join(''):'')+mvTh+'</tr>\n'+trParts.join('')+'</table>';
+const outHtml=skipRc?tbl:(tbl+'\n<div class="rc">'+metaL.map(({r,yInt,am,mi,dep,roiT,hinT})=>`<details class="yc ${r.a-1===D.ri?'a':''}${UI.sel===r.a?' sel':''}" data-r="${r.a}"><summary><b>As on 1 Apr ${r.year}</b>${nf?'':' · '+fyl(r.year)} · Age ${r.age[0]}<br><span class="mu">Year end balance</span> <b>${f(r.tot)}</b><div class="mu">${hinT}</div></summary><div class="kv">
 ${Ms.map((m,k)=>`<span>${escn(m.name)}</span><b>Age ${r.age[k]}${m.role==='Child'?' · '+sh(r.st[k]):''}</b>`).join('')}
-${hideDupPF?'':A.map((x,i)=>`<span>${escn(x.name)}</span><b>${rf(r.v[i])}</b>`).join('')}<span>Blended ROI</span><b>${roiT}</b><span>Yearly income</span><b>${r.a>1?(am?'-':rf(yInt)):'—'}</b><span>Monthly income</span><b>${r.a>1?(mi==null?'-':rf(mi)):'—'}</b>${hasPol?'<span>Policy payouts</span><b>'+(r.pay>0?rf(r.pay):'—')+'</b><span>Total income</span><b>'+polTiTxt(yInt,am,r.pay)+'</b>':''}<span>Amount deposited</span><b>${rf(dep)}</b><span>Yearly change</span><b>${r.a>1?rf(r.chg):'—'}</b></div></details>`).join('')+'</div>'}
+${hideDupPF?'':A.map((x,i)=>`<span>${escn(x.name)}</span><b>${rf(r.v[i])}</b>`).join('')}<span>Blended ROI</span><b>${roiT}</b><span>Yearly income</span><b>${r.a>1?(am?'-':rf(yInt)):'—'}</b><span>Monthly income</span><b>${r.a>1?(mi==null?'-':rf(mi)):'—'}</b>${hasPol?'<span>Policy payouts</span><b>'+(r.pay>0?rf(r.pay):'—')+'</b><span>Total income</span><b>'+polTiTxt(yInt,am,r.pay)+'</b>':''}<span>Amount deposited</span><b>${rf(dep)}</b><span>Yearly change</span><b>${r.a>1?rf(r.chg):'—'}</b></div></details>`).join('')+'</div>');
+rc.htmlLru.push({k:htmlKey,v:outHtml});
+if(rc.htmlLru.length>4)rc.htmlLru.shift();
+return outHtml}
 const __vrRrDomCache=Object.create(null);
 function vrRrDomKey(rv){
  if(rv!=='month'&&rv!=='int')return '';
@@ -504,7 +559,7 @@ function vrRrDomKey(rv){
  return[rv,vrStateSig(S),rsel,rcl,UI.rq.trim().toLowerCase(),UI.rk,UI.rd,cSig,S.lang||'en',wide].join('||');
 }
 window.vrRrDomKey=vrRrDomKey;
-window.vrClearRrDomCache=function(){delete __vrRrDomCache.month;delete __vrRrDomCache.int};
+window.vrClearRrDomCache=function(){delete __vrRrDomCache.month;delete __vrRrDomCache.int;if(typeof window.vrClearFilterRrCache==='function')window.vrClearFilterRrCache()};
 function stashRrDom(){
  const cur=typeof document!=='undefined'&&document.getElementById?document.getElementById('rr'):null;
  if(!cur||!cur.dataset||!cur.dataset.vrDomRv||!cur.dataset.vrDomKey||!cur.firstChild)return;
@@ -574,8 +629,9 @@ if(!A.length)return gpEmpty();
 if(!MV&&!IV&&window.repAnnualPage)return window.repAnnualPage();
 const SEL=repSel(),so=IV?window.repISort():SEL.min?[['a','S.No'],['year',MV?'Month':'As on'],...SEL.idx.map(i=>['v'+i,A[i].name]),...(MV?[['tot','Month end balance'],['roi','Blended ROI'],['add','Amount deposited'],['int','Interest earned']]:[['age','Age'],['tot','Year end balance'],['roi','Blended ROI'],['add','Amount deposited'],['int','Yearly income'],['mi','Monthly income'],['chg','Yearly change']])]:[['a','S.No'],['year',MV?'Month':'As on'],['age','Age'],['tot',MV?'Month end balance':'Year end balance'],['roi','Blended ROI'],['add','Amount deposited'],['int',MV?'Interest earned':'Yearly income'],...(MV?[]:[['mi','Monthly income']]),...(VRPolicy.hasPayouts('goal')?[['pay',MV?'Policy payout':'Policy payouts'],['ti','Total income']]:[]),['chg',MV?'Monthly change':'Yearly change'],...A.map((x,i)=>['v'+i,x.name])];
 const domKey=(MV||IV)?vrRrDomKey(UI.rv):'';
+const fDomKey=(MV||IV)&&typeof window.vrFilterDomKey==='function'?window.vrFilterDomKey(UI.rv):'';
 const domHit=!!(domKey&&__vrRrDomCache[UI.rv]&&__vrRrDomCache[UI.rv].key===domKey&&__vrRrDomCache[UI.rv].nodes&&__vrRrDomCache[UI.rv].nodes.length);
-const rrAttrs=(MV||IV?' class="mw"':'')+(domKey?' data-vr-dom-rv="'+UI.rv+'" data-vr-dom-key="'+esc(domKey)+'"':'')+(domHit?' data-vr-dom-hit="'+UI.rv+'"':'');
+const rrAttrs=(MV||IV?' class="mw"':'')+(domKey?' data-vr-dom-rv="'+UI.rv+'" data-vr-dom-key="'+esc(domKey)+'"':'')+(fDomKey?' data-vr-fdom-key="'+esc(fDomKey)+'"':'')+(domHit?' data-vr-dom-hit="'+UI.rv+'"':'');
 return`
 
 <div class="card${MV||IV?' mp-card':''}"><div class="rph2" data-rpx><div class="rpt"><h2>${IV?'Interest &amp; Income Statement':MV?'Monthly Portfolio Projection':'Annual Portfolio Projection'}</h2>${window.rptInfo((IV?'Interest = Closing Balance − Opening Balance − Additions · Monthly Income = Interest ÷ 12 · ':'Formula: Closing Balance = (Previous Closing × (1 + Return)) + Yearly Additions · ')+(MV&&!IV?'Months run April to March. Holdings marked "Interest credited on 1 April" show deposits month by month and the interest in the March row (as on 1 April). Other holdings grow monthly. March always matches the Year-by-year report. ':'')+(IV?'Click a row to highlight it · Retired tag = year ending at your retirement age · header stays frozen while you scroll · table values in ₹ Lakh (hover for exact amount)':MV?'Click a row to highlight it · Retired tag = March (as on 1 Apr) of your retirement year · header stays frozen while you scroll · table values in ₹ Lakh (hover for exact amount)':'Click a row to highlight it · Retired tag = retirement year · table values in ₹ Lakh (hover for exact amount)'),'About this table')}</div>${window.gppClientSelectHTML?window.gppClientSelectHTML():''}${window.rptCsv?window.rptCsv('csv'):'<button type="button" id="csv" class="vr-ib vr-ib-csv" title="Copy as CSV" aria-label="Copy as CSV"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></button>'}</div>

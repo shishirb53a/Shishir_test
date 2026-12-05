@@ -89,15 +89,16 @@ function getMonthCache(md,A,Ms){
     const n=md.rows.length;
     rc={
       nA:A.length,nM:Ms.length,
+      cellInner:new Array(n+1),
       vAll:new Array(n+1),
       meta:new Array(n+1),
       hay:new Array(n+1),
       escA:A.map(function(x){return escn(x.name)}),
       escM:Ms.map(function(m){return escn(m.name)}),
-      htmlKey:'',htmlVal:''
+      htmlKey:'',htmlVal:'',htmlLru:[]
     };
     try{Object.defineProperty(md,'_repCache',{value:rc,enumerable:false,configurable:true})}catch(e){md._repCache=rc}
-  }
+  }else if(!rc.cellInner){rc.cellInner=new Array(md.rows.length+1)}
   return rc;
 }
 function getRowMeta(rc,r,allIdx,hasPol,needHin){
@@ -152,10 +153,13 @@ const showPay=hasPol&&(!hasRC||RCOLS.vis('month','pay'));
 const showTi=hasPol&&(!hasRC||RCOLS.vis('month','ti'));
 const showChg=!hasRC||RCOLS.vis('month','chg');
 const showHi=!hasRC||RCOLS.vis('month','hi');
+const hasOrd=hasRC&&typeof RCOLS.orderCols==='function';
+const colSig=hasRC&&typeof RCOLS.sig==='function'?RCOLS.sig('month'):'';
 const colMask=(showA?1:0)|(showFy?2:0)|(showAge?4:0)|(showS?8:0)|(showRoi?16:0)|(showAdd?32:0)|(showInt?64:0)|(showPay?128:0)|(showTi?256:0)|(showChg?512:0)|(showHi?1024:0);
 const rc=getMonthCache(md,A,Ms);
-const cacheKey=[q,UI.rk,UI.rd,UI.sel,nf?'1':'0',hasPol?'1':'0',skipRc?'1':'0',skipTbl?'1':'0',colMask].join('|');
-if(rc.htmlKey===cacheKey&&rc.htmlVal)return rc.htmlVal;
+const cacheKey=[q,UI.rk,UI.rd,UI.sel,nf?'1':'0',hasPol?'1':'0',skipRc?'1':'0',skipTbl?'1':'0',colMask,colSig,mode||'',(typeof S!=='undefined'&&S.lang)||''].join('|');
+if(!mode&&rc.htmlKey===cacheKey&&rc.htmlVal)return rc.htmlVal;
+if(rc.htmlLru){for(let hi=0;hi<rc.htmlLru.length;hi++){if(rc.htmlLru[hi].k===cacheKey){const hit=rc.htmlLru.splice(hi,1)[0];rc.htmlLru.push(hit);return hit.v}}}
 const allIdx=new Array(nA);for(let i=0;i<nA;i++)allIdx[i]=i;
 const key=function(r,k){return k==='a'||k==='year'||k==='fy'||k[0]==='s'?r.a:k==='age'?r.age[0]:k==='tot'||k==='hi'?r.tot:k==='roi'?(rowRoi(r)||0):k==='chg'?r.chg:k==='add'?r.add:k==='pay'?r.pay:k==='ti'?polTiVal(r.chg==null?null:r.chg-r.add,r.pay):k==='int'?(r.chg==null?-1e18:r.chg-r.add):r.v[+k.slice(1)]};
 const L=q?md.rows.filter(function(r){
@@ -176,16 +180,34 @@ if(!skipTbl){
   const ageHd=showAge?rc.escM.join(' / '):'';
   let kidTh='';if(showS){for(let ki=0;ki<kids.length;ki++)kidTh+=th('s'+kids[ki],rc.escM[kids[ki]]+'<br>stage')}
   let assetTh='';for(let i=0;i<nA;i++)assetTh+=th('v'+i,rc.escA[i]);
+  const mvCols=[{g:'v',th:assetTh},{g:'tot',th:th('tot','Month end<br>balance (₹)')}];
+  if(showRoi)mvCols.push({g:'roi',th:th('roi','Blended<br>ROI')});
+  if(showAdd)mvCols.push({g:'add',th:th('add','Amount<br>Deposited (₹)')});
+  if(showInt)mvCols.push({g:'int',th:th('int','Interest<br>Earned (₹)')});
+  if(showPay)mvCols.push({g:'pay',th:th('pay','Policy<br>payout (₹)')});
+  if(showTi)mvCols.push({g:'ti',th:th('ti','Total<br>income (₹)')});
+  if(showChg)mvCols.push({g:'chg',th:th('chg','Change')});
+  if(showHi)mvCols.push({g:'hi',th:th('hi','Total (हिन्दी)')});
+  const mvOrd=hasOrd?RCOLS.orderCols('month',mvCols):mvCols;
+  const isDefOrd=mvOrd===mvCols;
+  const mvKeys=isDefOrd?null:mvOrd.map(function(c){return c.g});
+  const mvTh=isDefOrd?(assetTh+th('tot','Month end<br>balance (₹)')+(showRoi?th('roi','Blended<br>ROI'):'')+(showAdd?th('add','Amount<br>Deposited (₹)'):'')+(showInt?th('int','Interest<br>Earned (₹)'):'')+(showPay?th('pay','Policy<br>payout (₹)'):'')+(showTi?th('ti','Total<br>income (₹)'):'')+(showChg?th('chg','Change'):'')+(showHi?th('hi','Total (हिन्दी)'):'')):mvOrd.map(function(c){return c.th}).join('');
   const trParts=new Array(nL);
   for(let li=0;li<nL;li++){
     const r=L[li],m=getRowMeta(rc,r,allIdx,hasPol,showHi);
     let vCells=rc.vAll[r.a];
     if(vCells===undefined){
+      let ciArr=rc.cellInner[r.a];
+      if(!ciArr){ciArr=new Array(nA);rc.cellInner[r.a]=ciArr}
       let vs='';
       for(let i=0;i<nA;i++){
         const v=r.v[i];
         if(A[i].cmp==='oa'&&A[i].type!=='gratuity'&&v!=null&&r.dep&&!r.dep[i])vs+='<td>-</td>';
-        else vs+='<td title="'+rf(v)+'">'+lk(v)+'</td>';
+        else{
+          let ci=ciArr[i];
+          if(ci===undefined){ci='title="'+rf(v)+'">'+lk(v)+'</td>';ciArr[i]=ci}
+          vs+='<td '+ci;
+        }
       }
       rc.vAll[r.a]=vs;
       vCells=vs;
@@ -193,37 +215,36 @@ if(!skipTbl){
     let kCells='';
     if(showS){for(let ki=0;ki<kids.length;ki++)kCells+='<td class="l">'+sh(r.st[kids[ki]])+'</td>'}
     const cls=(r.year===ry&&r.mi===11?'a':'')+(UI.sel===r.a?' sel':'');
+    let mvRow='';
+    if(isDefOrd){
+      mvRow=vCells+'<td class="nw" title="'+m.rfTot+'"><b>'+m.rfTot+'</b></td>'+(showRoi?'<td><b>'+m.roiT+'</b></td>':'')+(showAdd?'<td class="nw" title="'+m.rfAdd+'">'+m.rfAdd+'</td>':'')+(showInt?'<td class="nw">'+m.intStr+'</td>':'')+(showPay?'<td class="nw">'+(r.pay>0?rf(r.pay):'—')+'</td>':'')+(showTi?'<td class="nw"><b>'+m.tiStr+'</b></td>':'')+(showChg?'<td>'+m.lkChg+'</td>':'')+(showHi?'<td class="l">'+m.hinT+'</td>':'');
+    }else{
+      for(let mi=0;mi<mvKeys.length;mi++){
+        const gk=mvKeys[mi];
+        if(gk==='v')mvRow+=vCells;
+        else if(gk==='tot')mvRow+='<td class="nw" title="'+m.rfTot+'"><b>'+m.rfTot+'</b></td>';
+        else if(gk==='roi')mvRow+='<td><b>'+m.roiT+'</b></td>';
+        else if(gk==='add')mvRow+='<td class="nw" title="'+m.rfAdd+'">'+m.rfAdd+'</td>';
+        else if(gk==='int')mvRow+='<td class="nw">'+m.intStr+'</td>';
+        else if(gk==='pay')mvRow+='<td class="nw">'+(r.pay>0?rf(r.pay):'—')+'</td>';
+        else if(gk==='ti')mvRow+='<td class="nw"><b>'+m.tiStr+'</b></td>';
+        else if(gk==='chg')mvRow+='<td>'+m.lkChg+'</td>';
+        else if(gk==='hi')mvRow+='<td class="l">'+m.hinT+'</td>';
+      }
+    }
     trParts[li]='<tr data-r="'+r.a+'" class="'+cls+'" tabindex="0" aria-selected="'+(UI.sel===r.a)+'">'
       +(showA?'<td class="rt-num">'+r.a+'</td>':'')
       +(showFy?'<td class="nw">'+m.fyT+'</td>':'')
       +'<td class="nw">'+r.label+'</td>'
       +(showAge?'<td class="nw rt-num">'+r.age.join(' / ')+'</td>':'')
-      +kCells+vCells
-      +'<td class="nw" title="'+m.rfTot+'"><b>'+m.rfTot+'</b></td>'
-      +(showRoi?'<td><b>'+m.roiT+'</b></td>':'')
-      +(showAdd?'<td class="nw" title="'+m.rfAdd+'">'+m.rfAdd+'</td>':'')
-      +(showInt?'<td class="nw">'+m.intStr+'</td>':'')
-      +(showPay?'<td class="nw">'+(r.pay>0?rf(r.pay):'—')+'</td>':'')
-      +(showTi?'<td class="nw"><b>'+m.tiStr+'</b></td>':'')
-      +(showChg?'<td>'+m.lkChg+'</td>':'')
-      +(showHi?'<td class="l">'+m.hinT+'</td>':'')
-      +'</tr>';
+      +kCells+mvRow+'</tr>';
   }
   tbl='<table class="rt"><tr>'
     +(showA?th('a','S.No'):'')
     +(showFy?th('fy','Financial<br>Year'):'')
     +th('year','Month')
     +(showAge?th('age','Ages<br><span class="rt-sub">'+ageHd+'</span>'):'')
-    +kidTh+assetTh
-    +th('tot','Month end<br>balance (₹)')
-    +(showRoi?th('roi','Blended<br>ROI'):'')
-    +(showAdd?th('add','Amount<br>Deposited (₹)'):'')
-    +(showInt?th('int','Interest<br>Earned (₹)'):'')
-    +(showPay?th('pay','Policy<br>payout (₹)'):'')
-    +(showTi?th('ti','Total<br>income (₹)'):'')
-    +(showChg?th('chg','Change'):'')
-    +(showHi?th('hi','Total (हिन्दी)'):'')
-    +'</tr>'+trParts.join('')+'</table>';
+    +kidTh+mvTh+'</tr>'+trParts.join('')+'</table>';
 }
 let out=tbl;
 if(!skipRc){
@@ -236,6 +257,7 @@ if(!skipRc){
   out=tbl+'<div class="rc">'+rcParts.join('')+'</div>';
 }
 if(!mode){rc.htmlKey=cacheKey;rc.htmlVal=out}
+if(rc.htmlLru){rc.htmlLru.push({k:cacheKey,v:out});if(rc.htmlLru.length>4)rc.htmlLru.shift()}
 return out;
 };
 window.monthCSV=function(){const q=function(v){return'"'+String(v).replace(/"/g,'""')+'"'},md=monthData(),A=S.assets,Ms=S.members,kids=Ms.map(function(m,i){return m.role==='Child'?i:-1}).filter(function(i){return i>=0});

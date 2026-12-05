@@ -543,7 +543,8 @@
       lastRenderedMobKey = '';
     }
 
-    var rrMarkup = isStrictMob ? '<div id="rr" data-ap-lazy-tbl="1"></div>' : '<div id="rr">' + renderAnnualRowsHtml() + '</div>';
+    var fDomKey = typeof window.vrFilterDomKey === 'function' ? window.vrFilterDomKey('year') : '';
+    var rrMarkup = isStrictMob ? '<div id="rr" data-ap-lazy-tbl="1"></div>' : '<div id="rr"' + (fDomKey ? ' data-vr-fdom-key="' + safeEsc(fDomKey) + '"' : '') + '>' + renderAnnualRowsHtml() + '</div>';
 
     cachedAnnualKey = key;
     cachedAnnualHtml = '<div class="ap-wrap">' +
@@ -659,6 +660,9 @@
     if (!wrap) return;
     var rr = document.getElementById('rr');
     var isStrictMob = isStrictMobileViewport();
+    if (rr && rr.dataset && !rr.dataset.vrFdomKey && !isStrictMob && typeof window.vrFilterDomKey === 'function') {
+      rr.dataset.vrFdomKey = window.vrFilterDomKey('year');
+    }
     var t = (!isStrictMob && rr) ? rr.querySelector(':scope > table.rt') : null;
     var A = S.assets || [];
 
@@ -792,7 +796,16 @@
       syncAnnualProjection(mMob);
     } else {
       if (rr.dataset) delete rr.dataset.apLazyTbl;
-      rr.innerHTML = renderAnnualRowsHtml();
+      var fKey = typeof window.vrFilterDomKey === 'function' ? window.vrFilterDomKey('year') : '';
+      var prevKey = rr.dataset && rr.dataset.vrFdomKey;
+      if (prevKey && prevKey !== fKey && rr.firstChild && typeof window.vrStashFilterRr === 'function') {
+        window.vrStashFilterRr(rr, 'year', prevKey);
+      }
+      var restored = fKey && typeof window.vrRestoreFilterRr === 'function' ? window.vrRestoreFilterRr(rr, 'year', fKey) : false;
+      if (!restored) {
+        rr.innerHTML = renderAnnualRowsHtml();
+      }
+      if (rr.dataset && fKey) rr.dataset.vrFdomKey = fKey;
       rr.scrollLeft = 0;
       rr.scrollTop = 0;
 
@@ -834,7 +847,7 @@
       var nodes = wrap.querySelectorAll('[' + focusAttr + ']');
       for (var fi = 0; fi < nodes.length; fi++) {
         if (nodes[fi].getAttribute(focusAttr) === String(focusVal)) {
-          if (typeof nodes[fi].focus === 'function') nodes[fi].focus();
+          if (typeof nodes[fi].focus === 'function' && document.activeElement !== nodes[fi]) nodes[fi].focus({ preventScroll: true });
           break;
         }
       }

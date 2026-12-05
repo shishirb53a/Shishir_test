@@ -106,6 +106,8 @@
     return y;
   }
   function applyView(t) {
+    var selStr = typeof UI !== 'undefined' && UI.sel != null ? String(UI.sel) : '';
+    if (t.dataset && t.dataset.aph === '1' && t.dataset.aphCols === st.cols && t.dataset.aphYears === String(st.years) && t.dataset.aphSel === selStr) return;
     t.classList.toggle('vr-view-hold', st.cols === 'hold');
     t.classList.toggle('vr-view-inc', st.cols === 'inc');
     var yi = +t.dataset.aphYear;
@@ -123,6 +125,11 @@
       var keep = !year || keepRow(year, year === first, isRet, r.getAttribute('aria-selected') === 'true', st.years);
       r.classList.toggle('vr-skip', !keep);
     }
+    if (t.dataset) {
+      t.dataset.aphCols = st.cols;
+      t.dataset.aphYears = String(st.years);
+      t.dataset.aphSel = selStr;
+    }
   }
   function syncBar(bar, t) {
     if (!bar) return;
@@ -137,7 +144,14 @@
       if (b.classList.contains('on') !== on) b.classList.toggle('on', on);
       if (b.getAttribute('aria-pressed') !== String(on)) b.setAttribute('aria-pressed', String(on));
     });
-    var ctl = bar.querySelector('.vr-ctl'); if (ctl) ctl.hidden = !(t && t.getClientRects().length);     /* phones show year cards instead of the table: keep the summary, drop the table controls */
+    var ctl = bar.querySelector('.vr-ctl');
+    if (ctl) {
+      var mEl = root && root.id === 'm' ? root : document.getElementById('m');
+      var isMax = !!(mEl && mEl.classList && mEl.classList.contains('vr-rmax'));
+      var mobHid = typeof innerWidth === 'number' && innerWidth <= 768 && !isMax && !!document.getElementById('ap-mob-host');
+      var showCtl = !!(t && !mobHid && !(t.dataset && t.dataset.apLazyTbl === '1') && (isMax || typeof innerWidth !== 'number' || innerWidth > 768 || t.getClientRects().length));
+      if (ctl.hidden === showCtl) ctl.hidden = !showCtl;     /* phones show year cards instead of the table: keep the summary, drop the table controls */
+    }
   }
 
   var obs = null, timer = 0;

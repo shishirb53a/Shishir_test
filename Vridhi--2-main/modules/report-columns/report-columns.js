@@ -46,9 +46,16 @@ function groups(v){var c=CFG[v];return c.fixed.concat(c.defaultVisible,c.optiona
 function reorderBlocks(blocks,v){var mv=DEFORD[v],slots=blocks.filter(function(b){return b.g&&mv.indexOf(b.g)>-1});if(slots.length<2)return null;
 var o=effAll(v),sorted=slots.slice().sort(function(a,b){return o.indexOf(a.g)-o.indexOf(b.g)});if(sorted.every(function(b,i){return b===slots[i]}))return null;
 var si=0;return blocks.map(function(b){return b.g&&mv.indexOf(b.g)>-1?sorted[si++]:b})}
+function orderCols(v,cols){if(!DEFORD[v]||!cols||cols.length<2)return cols;var mv=DEFORD[v],o=effAll(v),slots=[];
+for(var i=0;i<cols.length;i++){var b=cols[i];if(b&&b.g&&mv.indexOf(b.g)>-1)slots.push({b:b,i:i,r:o.indexOf(b.g)})}
+if(slots.length<2)return cols;
+var sorted=slots.slice().sort(function(a,b){return(a.r-b.r)||(a.i-b.i)}),same=true;
+for(var j=0;j<sorted.length;j++){if(sorted[j]!==slots[j]){same=false;break}}
+if(same)return cols;
+var si=0;return cols.map(function(b){return b&&b.g&&mv.indexOf(b.g)>-1?sorted[si++].b:b})}
 function blocksOf(keys){var bl=[];keys.forEach(function(g,i){var l=bl[bl.length-1];if(l&&g&&l.g===g)l.idx.push(i);else bl.push({g:g,idx:[i]})});return bl}
-function reorderTable(t,v){if(!DEFORD[v])return;var n=t.rows[0]?t.rows[0].cells.length:0;if(!n)return;
-var ks=Array.prototype.map.call(t.rows[0].cells,function(c){var b=c.querySelector('button[data-rk]');return b?grp(b.dataset.rk):''});
+function reorderTable(t,v,hs){if(!DEFORD[v])return;var n=t.rows[0]?t.rows[0].cells.length:0;if(!n)return;
+var ks=hs?hs.map(function(k){return k?grp(k):''}):Array.prototype.map.call(t.rows[0].cells,function(c){var b=c.querySelector('button[data-rk]');return b?grp(b.dataset.rk):''});
 var seq=reorderBlocks(blocksOf(ks),v);if(!seq)return;var perm=[];seq.forEach(function(b){b.idx.forEach(function(i){perm.push(i)})});
 Array.prototype.forEach.call(t.rows,function(r){if(r.cells.length!==n)return;var cs=Array.prototype.slice.call(r.cells);perm.forEach(function(i){r.appendChild(cs[i])})})}
 function pairKey(v,lab,val,assetMap){var k=CL[v][lab]||null;if(!k&&v==='int'&&/ interest$/.test(lab))k='v';if(!k&&v!=='int'&&/^Age\b/.test(val))k='age';
@@ -85,7 +92,8 @@ var r0=t.rows[0],hs=[];
 if(r0){var hc=r0.cells;for(var ci=0;ci<hc.length;ci++){var b=hc[ci].querySelector('button[data-rk]');hs.push(b?b.dataset.rk:'')}}
 var rm=[];for(var hi=0;hi<hs.length;hi++){if(hs[hi]&&!vis(v,hs[hi]))rm.push(hi)}
 if(rm.length){var rows=t.rows,rl=rows.length,rml=rm.length;for(var ri=0;ri<rl;ri++){var row=rows[ri],cells=row.cells;for(var j=rml-1;j>=0;j--){var c=cells[rm[j]];if(c)row.removeChild(c)}}}
-t.classList.toggle('nsn',!(hs[0]==='a'&&vis(v,'a')));reorderTable(t,v)}
+var keptHs=rm.length?hs.filter(function(k){return !k||vis(v,k)}):hs;
+t.classList.toggle('nsn',!(hs[0]==='a'&&vis(v,'a')));reorderTable(t,v,keptHs)}
 var rc=findDirectOrQuery(root,'DIV','rc','.rc');
 if(rc&&!rc.dataset.rc){rc.dataset.rc=v;
 var assetMap=Object.create(null),as=S.assets||[];
@@ -151,7 +159,7 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
 var s0=b.dataset.rcmv,i=s0.indexOf(':'),j=s0.lastIndexOf(':'),v=s0.slice(0,i),g=s0.slice(i+1,j),d=+s0.slice(j+1);
 if(v==='sav'||v==='hz'){var cur=v==='sav'?catsBase():(hzTitles()||[]),t=cur[cur.indexOf(g)+d];if(!t)return;O[v]=moveTo(cur.slice(),g,t);persistO()}else move(v,g,d);
 render();var all=[].slice.call(document.querySelectorAll('[data-rcmv]')),n=all.filter(function(x){return x.dataset.rcmv===s0&&!x.disabled})[0]||all.filter(function(x){return x.dataset.rcmv===s0.slice(0,j+1)+(-d)})[0];if(n)n.focus()});
-window.RCOLS={apply:apply,applyCard:applyCard,vis:vis,sig:sig,annualMonthlyIncome:annualMonthlyIncome,cfg:CFG,catOrder:catOrder,hzOrder:hzOrder};
+window.RCOLS={apply:apply,applyCard:applyCard,vis:vis,sig:sig,orderCols:orderCols,annualMonthlyIncome:annualMonthlyIncome,cfg:CFG,catOrder:catOrder,hzOrder:hzOrder};
 var r1=window.render;window.render=function(){var r=r1.apply(this,arguments);refresh();return r};
 var m=document.getElementById('m');
 if(m)new MutationObserver(function(){if(window.__vrStashingRr)return;var rr=document.getElementById('rr');var t=rr?findDirectOrQuery(rr,'TABLE','rt','table.rt'):null;if(t&&t!==last&&!t.dataset.rc)refresh()}).observe(m,{childList:true,subtree:true});

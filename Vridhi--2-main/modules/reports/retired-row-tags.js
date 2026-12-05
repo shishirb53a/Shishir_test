@@ -79,7 +79,7 @@ if(tbl&&tbl.rows){
   var rowEl=trs[ti],dr=rowEl.dataset&&rowEl.dataset.r;
   if(dr&&keySet[dr]){
    rowEl.classList.add('agsel');rowEl.setAttribute('aria-current','true');
-   if(!firstVisTr&&rowEl.offsetParent)firstVisTr=rowEl;
+   if(scroll===true&&!firstVisTr&&rowEl.offsetParent)firstVisTr=rowEl;
   }
  }
 }
