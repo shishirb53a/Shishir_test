@@ -803,6 +803,9 @@ html[data-skin=enterprise][lang][data-font]:not(.x):not(.x):not(.x) body button{
 html[data-skin=enterprise][lang][data-font]:not(.x):not(.x):not(.x) body :is(th,td){word-break:normal;overflow-wrap:normal}
 html[data-skin=enterprise][lang][data-font]:not(.x):not(.x):not(.x) body td:has(>button.tbs){white-space:nowrap;text-align:right}
 html[data-skin=enterprise][lang][data-font]:not(.x):not(.x):not(.x) body td:has(>button.tbs) br{display:none}
+html[data-skin=enterprise][lang][data-font]:not(.x):not(.x):not(.x) body .fh-inctbl :is(th,td){padding:7px 4px;height:auto;white-space:normal;word-break:normal;overflow-wrap:anywhere;font-size:12px;line-height:1.25}
+html[data-skin=enterprise][lang][data-font]:not(.x):not(.x):not(.x) body .fh-inctbl thead th{font-size:11px;line-height:1.2;vertical-align:bottom;overflow-wrap:break-word}
+html[data-skin=enterprise][lang][data-font]:not(.x):not(.x):not(.x) body .fh-inctbl tbody td.fh-act{white-space:nowrap}
 html[data-skin=enterprise][lang][data-font]:not(.x):not(.x):not(.x) body header.hd .logo{background:#fff!important;border-radius:8px}
 html[data-skin=enterprise][lang][data-font]:not(.x):not(.x):not(.x) body header.hd .logo :is(rect,path,circle){fill:var(--e-navy)!important}
 
