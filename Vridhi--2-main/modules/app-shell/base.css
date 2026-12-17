@@ -810,7 +810,7 @@ html[data-skin=enterprise][lang][data-font]:not(.x):not(.x):not(.x) body .fh-inc
 html[data-skin=enterprise][lang][data-font]:not(.x):not(.x):not(.x) body .fh-inctbl tbody tr.is-bad :is(th,td){color:#be123c!important}
 html[data-skin=enterprise][lang][data-font]:not(.x):not(.x):not(.x) body .fh-inctbl tfoot :is(th,td){font-weight:800;border-bottom:0}
 html[data-skin=enterprise][lang][data-font]:not(.x):not(.x):not(.x) body .fh-inctbl tbody td.fh-act{white-space:nowrap}
-@media (max-width:540px){html[data-skin=enterprise][lang][data-font]:not(.x):not(.x):not(.x) body .fh-inctbl tbody :is(th,td){border-bottom:0;padding:3px 0}}
+@media (max-width:750px){html[data-skin=enterprise][lang][data-font]:not(.x):not(.x):not(.x) body .fh-inctbl tbody :is(th,td){border-bottom:0;padding:3px 0}}
 html[data-skin=enterprise][lang][data-font]:not(.x):not(.x):not(.x) body header.hd .logo{background:#fff!important;border-radius:8px}
 html[data-skin=enterprise][lang][data-font]:not(.x):not(.x):not(.x) body header.hd .logo :is(rect,path,circle){fill:var(--e-navy)!important}
 

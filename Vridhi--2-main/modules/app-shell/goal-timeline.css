@@ -57,15 +57,17 @@ html body .fh-incundo button{border:0;background:transparent;color:var(--rpc,var
 html body .fh-edbtns{display:flex;gap:6px}
 html body .fh-edbtns button{min-height:36px;padding:4px 12px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx);font:inherit;font-weight:700;cursor:pointer}
 html body .fh-edbtns .fh-sdone{background:var(--rpc,var(--ac,#2563eb));color:#fff;border-color:transparent}
-@media (max-width:540px){
+@media (max-width:750px){
   html body .fh-inctbl,html body .fh-inctbl tbody,html body .fh-inctbl tfoot{display:block;width:100%;table-layout:auto}
   html body .fh-inctbl colgroup{display:none}
   html body .fh-inctbl thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   html body .fh-inctbl tbody tr{display:block;border:1px solid var(--bd);border-radius:12px;margin-bottom:8px;padding:6px 8px}
   html body .fh-inctbl tbody th,html body .fh-inctbl tbody td{display:flex;justify-content:space-between;gap:10px;border-bottom:0;padding:3px 0}
   html body .fh-inctbl tbody td[data-label]::before{content:attr(data-label);color:var(--mu);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
-  html body .fh-inctbl tbody td.fh-act{justify-content:flex-end}
+  html body .fh-inctbl tbody td.fh-act{justify-content:flex-end;flex-wrap:wrap}
   html body .fh-inctbl tfoot tr{display:flex;justify-content:space-between;gap:10px}
+}
+@media (max-width:540px){
   html body .fh-lumptbl,html body .fh-lumptbl tbody,html body .fh-lumptbl tfoot{display:block;width:100%;table-layout:auto}
   html body .fh-lumptbl colgroup{display:none}
   html body .fh-lumptbl thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
