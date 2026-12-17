@@ -805,7 +805,12 @@ html[data-skin=enterprise][lang][data-font]:not(.x):not(.x):not(.x) body td:has(
 html[data-skin=enterprise][lang][data-font]:not(.x):not(.x):not(.x) body td:has(>button.tbs) br{display:none}
 html[data-skin=enterprise][lang][data-font]:not(.x):not(.x):not(.x) body .fh-inctbl :is(th,td){padding:7px 4px;height:auto;white-space:normal;word-break:normal;overflow-wrap:anywhere;font-size:12px;line-height:1.25}
 html[data-skin=enterprise][lang][data-font]:not(.x):not(.x):not(.x) body .fh-inctbl thead th{font-size:11px;line-height:1.2;vertical-align:bottom;overflow-wrap:break-word}
+html[data-skin=enterprise][lang][data-font]:not(.x):not(.x):not(.x) body .fh-inctbl :is(tbody,tfoot) th{background:transparent!important;color:var(--tx)!important;font-weight:700;border-bottom:1px solid var(--bd)}
+html[data-skin=enterprise][lang][data-font]:not(.x):not(.x):not(.x) body .fh-inctbl tbody td{border-bottom:1px solid var(--bd)}
+html[data-skin=enterprise][lang][data-font]:not(.x):not(.x):not(.x) body .fh-inctbl tbody tr.is-bad :is(th,td){color:#be123c!important}
+html[data-skin=enterprise][lang][data-font]:not(.x):not(.x):not(.x) body .fh-inctbl tfoot :is(th,td){font-weight:800;border-bottom:0}
 html[data-skin=enterprise][lang][data-font]:not(.x):not(.x):not(.x) body .fh-inctbl tbody td.fh-act{white-space:nowrap}
+@media (max-width:540px){html[data-skin=enterprise][lang][data-font]:not(.x):not(.x):not(.x) body .fh-inctbl tbody :is(th,td){border-bottom:0;padding:3px 0}}
 html[data-skin=enterprise][lang][data-font]:not(.x):not(.x):not(.x) body header.hd .logo{background:#fff!important;border-radius:8px}
 html[data-skin=enterprise][lang][data-font]:not(.x):not(.x):not(.x) body header.hd .logo :is(rect,path,circle){fill:var(--e-navy)!important}
 
