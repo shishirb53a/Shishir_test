@@ -37,7 +37,10 @@ function doc(path){var enc=encodeURIComponent(path),seen=null;
 var dbApi={doc:doc},userApi={id:async function(){var s=ses();return s?s.uid:null}};
 window.claude={use:async function(n){return n==='db'?dbApi:n==='user'?userApi:null}};
 async function signIn(email,pw){var r=await fetch(URL0+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({email:email,password:pw})}),j={};try{j=await r.json()}catch(e){}
- if(!r.ok||!j.access_token){var e=new Error('Sign in failed');e.status=r.status;throw e}put(fromTok(j))}
+ if(!r.ok||!j.access_token){var e=new Error('Sign in failed');e.status=r.status;throw e}
+ var tok=fromTok(j);
+ try{if(tok.uid&&localStorage.getItem('vr-owner')!==tok.uid){wipeLocal();localStorage.setItem('vr-owner',tok.uid)}}catch(x){}
+ put(tok)}
 function signOut(){var s=ses();
  /* clear the local copy of client data only when everything has reached the database */
  try{if(/^Synced/.test(window.__st||'')){wipeLocal();localStorage.removeItem('vr-owner')}}catch(e){}

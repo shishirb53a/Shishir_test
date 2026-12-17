@@ -8,6 +8,7 @@ try{locked=sessionStorage.getItem('fs-auth')!=='1'}catch(e){locked=true}
 if(locked){
   root.classList.add('lk');
   root.setAttribute('data-theme','light');
+  if(root.style){root.style.backgroundColor='#f4f6f9';root.style.color='#0c1524';root.style.colorScheme='light'}
 }else{
   if(root.classList&&root.classList.add)root.classList.add('vr-boot');
   var mode='';
@@ -56,6 +57,9 @@ if(locked){
     root.style.setProperty('--lg1',pEntry[2][0]);
     root.style.setProperty('--lg2',pEntry[2][1]);
     root.style.setProperty('--vr-boot-bg',tok.bg);
+    root.style.backgroundColor=tok.bg;
+    root.style.color=tok.tx;
+    root.style.colorScheme=isDark?'dark':'light';
   }
   if(typeof setTimeout==='function'){setTimeout(function(){if(root.classList&&root.classList.remove)root.classList.remove('vr-boot')},12000)}
 }
