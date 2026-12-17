@@ -317,13 +317,17 @@ ${panel("weddings", `<div class="fh-plan fh-cw"><div class="fh-hrow">${childPill
     const M0 = typeof cr === "function" ? cr : FHE.currency, M = x => String(M0(x)).replace("\u20b9 ", "\u20b9");
     let total = 0, rows = "";
     for (let k = 1; k <= incCount(); k++) {
-      const ok = incOk(k), amt = Number(FH.v["incAmt" + k]), nm = String(FH.v["incName" + k] || "").trim() || "Income source " + k;
+      const amt = Number(FH.v["incAmt" + k]), nm = String(FH.v["incName" + k] || "").trim();
+      const isEmptyPlaceholder = k !== FH.incEdit && (isBlankV(FH.v["incAmt" + k]) || amt === 0) && !nm;
+      if (isEmptyPlaceholder) continue;
+      const ok = incOk(k);
       if (ok) total += amt;
+      const displayNm = nm || "Income source " + k;
       const cell = (label, v) => `<td data-label="${label}">${v === "" || v == null ? "\u2014" : esc(String(v))}</td>`;
-      rows += `<tr class="${k === FH.incEdit ? "is-edit" : ""}${ok ? "" : " is-bad"}"><th scope="row" data-label="Source">${esc(nm)}${ok ? "" : ' <span class="fh-chk">Check</span>'}</th>` +
+      rows += `<tr class="${k === FH.incEdit ? "is-edit" : ""}${ok ? "" : " is-bad"}"><th scope="row" data-label="Source">${esc(displayNm)}${ok ? "" : ' <span class="fh-chk">Check</span>'}</th>` +
         cell("Annual income", Number.isFinite(amt) && !FHE.isBlank(FH.v["incAmt" + k]) ? M(amt) : "") + cell("Growth", FHE.isBlank(FH.v["incGrowth" + k]) ? "" : FH.v["incGrowth" + k] + "%") +
         cell("From", FH.v["incFrom" + k]) + cell("To", FH.v["incTo" + k]) +
-        `<td class="fh-act"><button type="button" data-fh-incedit="${k}" aria-label="Edit ${esc(nm)}">Edit</button><button type="button" class="d" data-fh-incdel="${k}" aria-label="Delete ${esc(nm)}">Delete</button></td></tr>`;
+        `<td class="fh-act"><button type="button" data-fh-incedit="${k}" aria-label="Edit ${esc(displayNm)}">Edit</button><button type="button" class="d" data-fh-incdel="${k}" aria-label="Delete ${esc(displayNm)}">Delete</button></td></tr>`;
     }
     tb.innerHTML = rows;
     const t = $("inctot"); if (t) t.textContent = M(total);
@@ -376,7 +380,8 @@ ${panel("weddings", `<div class="fh-plan fh-cw"><div class="fh-hrow">${childPill
   function finishStream(k) {                                           // Done: check this source, then close the editor
     let first = null;
     for (const pr of INC_PARTS) { const id = pr + k, m = FHE.checkField(FHE.incomeField(pr, k), FH.v[id]); setErr(id, m || ""); if (m && !first) first = id; }
-    if (!first && Number(FH.v["incTo" + k]) < Number(FH.v["incFrom" + k])) { first = "incTo" + k; setErr(first, "To year must be the same as or later than the From year."); }
+    const fVal = Number(FH.v["incFrom" + k]), tVal = Number(FH.v["incTo" + k]);
+    if (!first && tVal < fVal) { first = "incTo" + k; setErr(first, "To year must be the same as or later than the From year."); }
     if (first) { const el = $(first); if (el) el.focus(); return; }
     FH.incEdit = 0; FH.incNew = 0; dirty(); updateIncomeUI(); updateLive();
   }

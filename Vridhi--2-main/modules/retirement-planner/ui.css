@@ -16,10 +16,31 @@ html body #dsh.fh-dsh>.mtabs{display:none!important}html body #dsh.fh-dsh>.dz-ca
 #dsh .fh-tblw th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mu)}#dsh .fh-tblw .fh-total td{font-weight:800}
 #dsh .acts{margin-top:12px}
 .fh-top{display:flex;justify-content:space-between;gap:8px;margin:0 0 6px;font-size:12px;color:var(--mu)}
-html body dialog.hf.fh .fh-wzt{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:none;-ms-overflow-style:none;padding-bottom:2px}
-html body dialog.hf.fh .fh-wzt::-webkit-scrollbar{display:none}
-html body dialog.hf.fh .fh-wzt button{flex:0 0 auto;scroll-snap-align:start;padding:0 12px;white-space:nowrap;font-size:12px;line-height:1.2}
-html body dialog.hf.fh .fh-sub button{white-space:nowrap}
+html body dialog.hf.fh .wzt,
+html body dialog.hf.fh .fh-wzt,
+html body dialog.hf.fh .fh-sub {
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  overscroll-behavior-x: contain !important;
+  scroll-snap-type: x proximity !important;
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+  padding-bottom: 4px !important;
+  padding-right: 16px !important;
+}
+html body dialog.hf.fh .wzt::-webkit-scrollbar,
+html body dialog.hf.fh .fh-wzt::-webkit-scrollbar,
+html body dialog.hf.fh .fh-sub::-webkit-scrollbar {
+  display: none !important;
+}
+html body dialog.hf.fh .wzt button,
+html body dialog.hf.fh .fh-wzt button,
+html body dialog.hf.fh .fh-sub button {
+  flex: 0 0 auto !important;
+  scroll-snap-align: start !important;
+  white-space: nowrap !important;
+  padding: 0 12px !important;
+}
 html body dialog.hf.fh #fh .tb{display:flex;flex-wrap:nowrap;align-items:center;justify-content:stretch;gap:10px}
 html body dialog.hf.fh #fh .tb button{flex:1 1 0 !important;width:auto !important;min-width:0 !important;max-width:none !important;height:44px !important;min-height:44px !important;margin:0 !important;padding:0 16px !important;border-radius:var(--ds-r-ctl,8px) !important;border:1px solid var(--ds-accent,var(--ac)) !important;background:var(--ds-accent,var(--ac)) !important;color:var(--ds-accent-on,var(--on,#fff)) !important;box-shadow:0 1px 2px color-mix(in srgb,var(--ds-accent,var(--ac)) 30%,transparent) !important;font-size:14px !important;font-weight:650 !important;line-height:1.15 !important;white-space:nowrap !important;text-align:center}
 html body dialog.hf.fh #fh .tb button:hover:not(:disabled){background:color-mix(in srgb,var(--ds-accent,var(--ac)) 88%,#000) !important;border-color:color-mix(in srgb,var(--ds-accent,var(--ac)) 88%,#000) !important;color:var(--ds-accent-on,var(--on,#fff)) !important;box-shadow:0 4px 12px -2px color-mix(in srgb,var(--ds-accent,var(--ac)) 36%,transparent) !important}
