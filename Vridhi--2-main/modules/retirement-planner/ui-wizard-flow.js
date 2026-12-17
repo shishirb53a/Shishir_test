@@ -9,7 +9,7 @@
     editStream, addStream, finishStream, cancelStream, deleteStream, undoDelete,
     updateLumpRow, addLumpSum, editLump, finishLump, cancelLump, deleteLumpSum, undoLumpDelete,
     updateLive, fillDetail, renderSummarySection,
-    SX_CSS, renderSummaryX, hdrActs, RPT, updatePill, renderMilestones
+    SX_CSS, renderSummaryX, hdrActs, RPT, updatePill, renderMilestones, downloadReport
   } = NS;
 
   /* ---------- "How is this calculated?" pop-up (build 125) ----------

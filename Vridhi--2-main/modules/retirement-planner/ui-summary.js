@@ -511,6 +511,6 @@ ${msMarkup(v, r)}</main></body></html>`;
 
   Object.assign(NS, {
     SX_CSS, sxParts, renderSummaryX, hdrActs, RPT, rp2Welcome, rptInner,
-    updatePill, planEvents, renderMilestones
+    updatePill, planEvents, renderMilestones, downloadReport
   });
 })();
