@@ -82,10 +82,35 @@ async function snapRemove(id){if(!SNID.test(String(id||'')))throw new Error('Bad
 /* The Pages workflow generates build-info.js from its monotonically increasing run number. */
 window.VR_VERSION='10.0.0.'+window.VR_BUILD_NO;
 window.VR_BUILD_TXT='Version '+window.VR_VERSION+' \u00b7 '+window.VR_BUILD_DATE;
-document.addEventListener('DOMContentLoaded',function(){var v=String(window.VR_VERSION||''),bt=String(window.VR_BUILD_TXT||''),w=document.querySelector('.wm');if(w&&!w.querySelector('.vr-ver')){w.appendChild(document.createTextNode(' '));var sp=document.createElement('span');sp.className='vr-ver';sp.setAttribute('title',bt);sp.textContent='v'+v;w.appendChild(sp)}var f=document.getElementById('lgf');if(f&&!document.querySelector('.vr-ver-lg')){var host=f.querySelector('.lform')||f,p=document.createElement('p');p.className='vr-ver-lg';p.textContent='Version '+v;host.appendChild(p)}});
+function syncLoginShell(){
+ var v=String(window.VR_VERSION||''),f=document.getElementById('lgf');
+ if(f){var vp=f.querySelector('.vr-ver-lg');if(vp&&vp.textContent!=='Version '+v)vp.textContent='Version '+v}
+ var u=document.getElementById('lu'),c=document.getElementById('lsv');
+ if(u){
+  if(u.type!=='email')u.type='email';
+  if(u.getAttribute('autocomplete')!=='username')u.setAttribute('autocomplete','username');
+  if(u.getAttribute('inputmode')!=='email')u.setAttribute('inputmode','email');
+  var l=u.parentNode&&u.parentNode.querySelector('label');
+  if(l&&l.textContent!=='Email')l.textContent='Email';
+ }
+ try{var svU=localStorage.getItem('vr-lastuser');if(c&&c.checked!==!!svU)c.checked=!!svU;if(u&&svU&&!u.value)u.value=svU}catch(e){}
+ return !!(f&&f.querySelector('.vr-ver-lg')&&u&&c);
+}
+if(typeof MutationObserver==='function'&&document.documentElement&&document.readyState==='loading'){
+ try{
+  var lgObs=new MutationObserver(function(){if(syncLoginShell())lgObs.disconnect()});
+  lgObs.observe(document.documentElement,{childList:true,subtree:true});
+ }catch(e){}
+}
+document.addEventListener('DOMContentLoaded',function(){
+ var v=String(window.VR_VERSION||''),bt=String(window.VR_BUILD_TXT||''),w=document.querySelector('.wm');
+ if(w&&!w.querySelector('.vr-ver')){w.appendChild(document.createTextNode(' '));var sp=document.createElement('span');sp.className='vr-ver';sp.setAttribute('title',bt);sp.textContent='v'+v;w.appendChild(sp)}
+ var f=document.getElementById('lgf');
+ if(f){var vp=f.querySelector('.vr-ver-lg');if(!vp){var host=f.querySelector('.lform')||f;vp=document.createElement('p');vp.className='vr-ver-lg';host.appendChild(vp)}if(vp.textContent!=='Version '+v)vp.textContent='Version '+v}
+ syncLoginShell();
+});
 window.VRSB=cfgOk?{signIn:signIn,signOut:signOut,configured:true,access:access,isAdviser:isAdviser,users:usersCall,askAgent:agentCall,databaseBackups:databaseBackups,changePassword:changePassword,snap:{list:snapList,get:snapGet,values:snapValues,create:snapCreate,remove:snapRemove},email:function(){var s=ses();return s&&s.email||''}}:null;
 /* Resolve permissions before the app enables account-specific actions. */
 if(cfgOk&&ses()&&ses().rt)access().catch(function(){});
-/* sign-in page wording */
-document.addEventListener('DOMContentLoaded',function(){var u=document.getElementById('lu'),l=u&&u.parentNode.querySelector('label');if(u){u.type='email';u.setAttribute('autocomplete','username');u.setAttribute('inputmode','email')}if(l)l.textContent='Email'});
+/* sign-in page wording (also synced pre-paint via syncLoginShell) */
 })();
