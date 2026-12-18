@@ -61,8 +61,8 @@
     corpus: { label: "Current Corpus (₹)" }, roi: { label: "Expected Return (%)" },
     preEarn: { label: "Annual Earnings (₹)" }, preRoi: { label: "Expected Return on Earnings (%)" },
     monthly: { label: "Monthly Living (₹)" }, houseInflation: { label: "Annual Inflation (%)" }, reduceAge: { label: "Reduce After Age" }, reducePercent: { label: "Reduce By (%)" },
-    incName: { label: "Source name", ph: "e.g. Rent" }, incAmt: { label: "Annual Income (₹)" }, incGrowth: { label: "Annual Growth (%)" },
-    incFrom: { label: "From (year)", ph: "e.g. 2027" }, incTo: { label: "To (year)", ph: "e.g. 2040" },
+    incName: { label: "Source Name", ph: "e.g. Rental income, Pension" }, incAmt: { label: "Annual Income Today (₹)" }, incGrowth: { label: "Annual Growth Rate (%)" },
+    incFrom: { label: "Start Year", ph: "e.g. 2027" }, incTo: { label: "End Year", ph: "e.g. 2040" },
     educationInflation: { label: "Education Inflation (%)" }, feeYears: { label: "Fee Years Left" }, annualFee: { label: "Annual Fee (₹)" },
     weddingInflation: { label: "Wedding Inflation (%)" }, weddingYears: { label: "Years Until Wedding" }, weddingCost: { label: "Wedding Budget (₹)" } };
   const BK_UI = { houseFund: { pct: true }, buffer: { pct: true }, bufferRoi: { mini: "Return (%)", pct: false },
@@ -140,18 +140,18 @@
   /* Income tab: a grid of the sources (Edit / Delete on each row, + Add income source below) and one editor that opens for the source being added or edited. */
   const incomeCard = () => {
     const on = String(FH.v.incomeOn) === "1";
-    return `<div class="hs fh-inc" id="fh-inc"><div class="hf1 fh-defrow"><label class="fh-def" for="fh-incon"><input type="checkbox" id="fh-incon"${on ? " checked" : ""} aria-describedby="fh-incon-h"><span>Another income source</span></label>` +
-      `<small id="fh-incon-h">Rent, pension, a part-time job or any other regular income.</small></div>` +
+    return `<div class="hs fh-inc" id="fh-inc"><div class="hf1 fh-defrow"><label class="fh-def" for="fh-incon"><input type="checkbox" id="fh-incon"${on ? " checked" : ""} aria-describedby="fh-incon-h"><span>Additional Regular Income</span></label>` +
+      `<small id="fh-incon-h">Include rent, pension, consulting, or other recurring inflows.</small></div>` +
       `<div id="fh-inc-undo" class="fh-incundo" role="status" hidden></div>` +
       `<div id="fh-inc-body"${on ? "" : " hidden"}><div class="fh-inctw"><table class="fh-inctbl" id="fh-inctbl"><caption class="fh-sr">Income sources</caption><colgroup><col style="width:19%"><col style="width:19%"><col style="width:11%"><col style="width:12%"><col style="width:11%"><col style="width:28%"></colgroup>` +
-      `<thead><tr><th scope="col">Source</th><th scope="col">Annual income (\u20b9)</th><th scope="col">Growth (%)</th><th scope="col">From (year)</th><th scope="col">To (year)</th><th scope="col"><span class="fh-sr">Actions</span></th></tr></thead>` +
-      `<tbody id="fh-inctbody"></tbody><tfoot><tr><th scope="row" colspan="1" title="Annual income of all sources, in today\u2019s money">Total a year</th><td id="fh-inctot" colspan="5"></td></tr></tfoot></table></div>` +
-      `<button type="button" id="fh-incadd" class="fh-addstream">+ Add income source</button><div id="fh-inc-editors"></div></div></div>`;
+      `<thead><tr><th scope="col">Source</th><th scope="col">Annual Income (\u20b9)</th><th scope="col">Growth (%)</th><th scope="col">Start Year</th><th scope="col">End Year</th><th scope="col"><span class="fh-sr">Actions</span></th></tr></thead>` +
+      `<tbody id="fh-inctbody"></tbody><tfoot><tr><th scope="row" colspan="1" title="Annual income of all sources, in today\u2019s money">Total Annual Income</th><td id="fh-inctot" colspan="5"></td></tr></tfoot></table></div>` +
+      `<div id="fh-inc-editors"></div><button type="button" id="fh-incadd" class="fh-addstream">+ Add Income Source</button></div></div>`;
   };
-  /* Lump Sum tab: same pattern as the Income tab. A read-only grid (Edit / Delete on each row, + Add lump sum below) and one editor that opens for the row being added or edited. */
+  /* Lump Sum tab: same pattern as the Income tab. A read-only grid (Edit / Delete on each row, + Add Lump Sum below) and one editor that opens for the row being added or edited. */
   const lumpSumCard = () => `<div class="hs fh-lump" id="fh-lump">` +
     `<div id="fh-lump-undo" class="fh-incundo" role="status" hidden></div>` +
-    `<div class="fh-lump-empty" id="fh-lump-empty"><b>No lump sums yet</b><span>Add a one-time receipt such as a maturity payout, bonus or property sale.</span></div>` +
+    `<div class="fh-lump-empty" id="fh-lump-empty"><b>No lump sums yet</b><span>Record one-time receipts such as policy maturities, bonuses, or property sales.</span></div>` +
     `<div id="fh-lump-body" hidden><div class="fh-lumptw"><table class="fh-lumptbl" id="fh-lumptbl"><caption class="fh-sr">Lump sums</caption>` +
     `<colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"><col class="c6"><col class="c7"></colgroup>` +
     `<thead><tr><th scope="col" title="Source">Source</th><th scope="col" title="Amount">Amount</th>` +
@@ -159,7 +159,7 @@
     `<th scope="col" title="Annual Income (\u20b9)">Annual Income (\u20b9)</th>` +
     `<th scope="col" title="Principal">Principal</th><th scope="col"><span class="fh-sr">Actions</span></th></tr></thead>` +
     `<tbody id="fh-lumptbody"></tbody><tfoot><tr><th scope="row">Totals</th><td id="fh-lumptotal-amount"></td><td class="fh-lump-skip">\u2014</td><td class="fh-lump-skip">\u2014</td><td id="fh-lumptotal-income"></td><td class="fh-lump-skip" colspan="2"></td></tr></tfoot></table></div></div>` +
-    `<button type="button" id="fh-lumpadd" class="fh-addstream">+ Add lump sum</button><div id="fh-lump-editors"></div></div>`;
+    `<div id="fh-lump-editors"></div><button type="button" id="fh-lumpadd" class="fh-addstream">+ Add Lump Sum</button></div>`;
   const grid = pred => `<div class="hg">${FHE.FIELDS.filter(pred).map(fieldHTML).join("")}</div>`;
   const section = (title, ic, inner) => `<section class="hs" data-ic="${ic}"><h3>${title}</h3>${inner}</section>`;
   // The expand/collapse component first used on the Family tab; reused wherever an explanation is needed.
@@ -322,11 +322,12 @@ ${panel("weddings", `<div class="fh-plan fh-cw"><div class="fh-hrow">${childPill
       if (isEmptyPlaceholder) continue;
       const ok = incOk(k);
       if (ok) total += amt;
-      const displayNm = nm || "Income source " + k;
+      const isDraftZero = k === FH.incEdit && k === FH.incNew && amt === 0 && !nm;
+      const displayNm = nm || (k === FH.incNew ? "New income source" : "Income source " + k);
       const cell = (label, v) => `<td data-label="${label}">${v === "" || v == null ? "\u2014" : esc(String(v))}</td>`;
       rows += `<tr class="${k === FH.incEdit ? "is-edit" : ""}${ok ? "" : " is-bad"}"><th scope="row" data-label="Source">${esc(displayNm)}${ok ? "" : ' <span class="fh-chk">Check</span>'}</th>` +
-        cell("Annual income", Number.isFinite(amt) && !FHE.isBlank(FH.v["incAmt" + k]) ? M(amt) : "") + cell("Growth", FHE.isBlank(FH.v["incGrowth" + k]) ? "" : FH.v["incGrowth" + k] + "%") +
-        cell("From", FH.v["incFrom" + k]) + cell("To", FH.v["incTo" + k]) +
+        cell("Annual Income", isDraftZero ? "" : (Number.isFinite(amt) && !FHE.isBlank(FH.v["incAmt" + k]) ? M(amt) : "")) + cell("Growth", FHE.isBlank(FH.v["incGrowth" + k]) ? "" : FH.v["incGrowth" + k] + "%") +
+        cell("Start Year", FH.v["incFrom" + k]) + cell("End Year", FH.v["incTo" + k]) +
         `<td class="fh-act"><button type="button" data-fh-incedit="${k}" aria-label="Edit ${esc(displayNm)}">Edit</button><button type="button" class="d" data-fh-incdel="${k}" aria-label="Delete ${esc(displayNm)}">Delete</button></td></tr>`;
     }
     tb.innerHTML = rows;
@@ -342,15 +343,19 @@ ${panel("weddings", `<div class="fh-plan fh-cw"><div class="fh-hrow">${childPill
     if (editorHost && editorHost.dataset.count !== String(cnt)) {
       editorHost.innerHTML = Array.from({ length: cnt }, (_, index) => {
         const k = index + 1;
-        return `<div class="fh-stream" data-fh-stream="${k}" hidden><div class="fh-sh"><b data-fh-edtitle="${k}">Edit income source</b>` +
+        return `<div class="fh-stream" data-fh-stream="${k}" hidden><div class="fh-sh"><b data-fh-edtitle="${k}">Edit Income Source</b>` +
           `<span class="fh-edbtns"><button type="button" class="fh-sdone" data-fh-incdone="${k}">Done</button><button type="button" class="fh-scancel" data-fh-inccancel="${k}" hidden>Cancel</button></span></div>` +
-          `<div class="hg">${["incName", "incAmt", "incFrom", "incTo", "incGrowth"].map(part => fieldHTML(FHE.incomeField(part, k))).join("")}</div></div>`;
+          `<div class="hg">${["incName", "incAmt", "incGrowth", "incFrom", "incTo"].map(part => fieldHTML(FHE.incomeField(part, k))).join("")}</div></div>`;
       }).join("");
       editorHost.dataset.count = String(cnt);
     }
     $$("[data-fh-stream]").forEach(el => { el.hidden = Number(el.dataset.fhStream) !== FH.incEdit; });
     $$("[data-fh-inccancel]").forEach(el => { el.hidden = Number(el.dataset.fhInccancel) !== FH.incNew; });
-    $$("[data-fh-edtitle]").forEach(el => { el.textContent = (Number(el.dataset.fhEdtitle) === FH.incNew ? "New income source" : "Edit income source") + " " + el.dataset.fhEdtitle; });
+    $$("[data-fh-edtitle]").forEach(el => {
+      const k = Number(el.dataset.fhEdtitle);
+      const nm = String(FH.v["incName" + k] || "").trim();
+      el.textContent = k === FH.incNew ? "Add Income Source" : (nm ? `Edit Income Source \u00b7 ${nm}` : `Edit Income Source ${k}`);
+    });
     if (add) add.hidden = !on;
     if (un) {
       un.hidden = !FH.incUndo;
@@ -460,8 +465,8 @@ ${panel("weddings", `<div class="fh-plan fh-cw"><div class="fh-hrow">${childPill
       field("lumpYear", "Year", true, `<select id="${id("lumpYear")}" ${d("lumpYear")}>${lumpYearOptions(FH.v["lumpYear" + k])}</select>`) +
       field("lumpRate", "ROI %", true, `<input id="${id("lumpRate")}" ${d("lumpRate")} type="number" min="0" max="100" step="0.01" inputmode="decimal" value="${esc(FH.v["lumpRate" + k] || "")}">`) +
       field("lumpTreatment", "Principal", true, `<select id="${id("lumpTreatment")}" ${d("lumpTreatment")}><option value="keep"${lumpSpent(k) ? "" : " selected"}>Keep</option><option value="spent"${lumpSpent(k) ? " selected" : ""}>Withdraw</option></select>`) +
-      `</div><p class="fh-lump-calc"><span>Annual Income (\u20b9)</span><b data-fh-lump-calc="${k}">\u2014</b></p>` +
-      `<small class="fh-lump-hint" data-fh-lump-hint="${k}"></small></div>`;
+      `<div class="hf1 fh-lump-calc-wrap"><label>Annual Income (\u20b9)</label><p class="fh-lump-calc"><b data-fh-lump-calc="${k}">\u2014</b></p></div>` +
+      `</div><small class="fh-lump-hint" data-fh-lump-hint="${k}"></small></div>`;
   }
   /* Keeps one editor in step with its values: Spent forces and locks the rate at 0, the auto income updates, field messages show. */
   function updateLumpEditor(k) {
@@ -476,7 +481,7 @@ ${panel("weddings", `<div class="fh-plan fh-cw"><div class="fh-hrow">${childPill
     const issues = lumpIssues(k, row);
     for (const part of LUMP_PARTS) setErr(part + k, issues[part] || "");
     const hint = CORE.root.querySelector(`[data-fh-lump-hint="${k}"]`);
-    if (hint) hint.textContent = Object.keys(issues).length ? "Check this row." : !row.complete ? "Incomplete row \u2014 ignored in calculations until all required fields are filled." : "";
+    if (hint) hint.textContent = Object.keys(issues).length ? "Check highlighted fields." : !row.complete ? "Draft \u2014 enter Amount and ROI % to include this inflow in projections." : "";
   }
   function lumpRowHTML(k, row) {
     const errs = Object.keys(lumpIssues(k, row)).length, spent = lumpSpent(k), nm = lumpName(k);
@@ -494,10 +499,17 @@ ${panel("weddings", `<div class="fh-plan fh-cw"><div class="fh-hrow">${childPill
   function renderLumpGrid() {
     const tb = $("lumptbody"); if (!tb) return;
     const count = lumpCount(), rows = FHE.lumpSumRows(FH.v);
-    tb.innerHTML = rows.map(row => lumpRowHTML(row.k, row)).join("");
+    const visibleRows = rows.filter(row => {
+      if (row.k === FH.lumpEdit) return true;
+      const amountBlank = FHE.isBlank(FH.v["lumpAmount" + row.k]);
+      const amountVal = Number(String(FH.v["lumpAmount" + row.k] || "").replace(/,/g, ""));
+      const isZeroOrBlank = amountBlank || (!Number.isFinite(amountVal) || amountVal === 0);
+      return !isZeroOrBlank || row.label;
+    });
+    tb.innerHTML = visibleRows.map(row => lumpRowHTML(row.k, row)).join("");
     const empty = $("lump-empty"), body = $("lump-body");
-    if (empty) empty.hidden = count > 0;
-    if (body) body.hidden = count === 0;
+    if (empty) empty.hidden = count > 0 && visibleRows.length > 0;
+    if (body) body.hidden = count === 0 || visibleRows.length === 0;
     const principal = $("lumptotal-amount"), income = $("lumptotal-income");
     if (principal) principal.textContent = lumpMoney(rows.reduce((t, row) => t + (Number.isFinite(row.amount) && row.amount >= 0 ? row.amount : 0), 0));
     if (income) income.textContent = lumpMoney(rows.reduce((t, row) => {

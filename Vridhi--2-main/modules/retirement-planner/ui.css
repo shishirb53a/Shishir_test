@@ -199,6 +199,18 @@ html body #dsh .fh-neg .dz-mini,html body #dsh .fh-neg .dz-dv,html body #dsh .fh
 #fh .fh-defrow small{display:block;border:0;background:none;padding:0;margin:3px 0 0 26px;font-size:12px;line-height:1.4;color:var(--mu)}
 #fh .fh-def{display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer}
 #fh .fh-def input{width:18px;height:18px;min-height:0;flex:none;margin:0}
+html body dialog.hf.fh .fh-edbtns button{height:32px!important;min-height:32px!important;padding:0 14px!important;border-radius:8px!important;font-size:12.5px!important;font-weight:600!important;line-height:1!important;box-shadow:none!important}
+html body dialog.hf.fh .fh-edbtns .fh-sdone{background:var(--card)!important;color:var(--tx)!important;border:1px solid var(--bd)!important;box-shadow:none!important}
+html body dialog.hf.fh .fh-edbtns .fh-sdone:hover:not(:disabled),html body dialog.hf.fh .fh-edbtns .fh-sdone:focus-visible{background:color-mix(in srgb,var(--tx) 5%,var(--card))!important;border-color:color-mix(in srgb,var(--tx) 25%,var(--bd))!important;color:var(--tx)!important}
+html body dialog.hf.fh .fh-edbtns .fh-scancel{background:transparent!important;color:#be123c!important;border:1px solid color-mix(in srgb,#be123c 24%,var(--bd))!important;box-shadow:none!important}
+html body dialog.hf.fh .fh-edbtns .fh-scancel:hover:not(:disabled),html body dialog.hf.fh .fh-edbtns .fh-scancel:focus-visible{background:color-mix(in srgb,#be123c 9%,var(--card))!important;border-color:color-mix(in srgb,#be123c 55%,var(--bd))!important;color:#be123c!important}
+html[data-theme=dark] body dialog.hf.fh .fh-edbtns .fh-scancel{color:#fb7185!important;border-color:color-mix(in srgb,#fb7185 32%,var(--bd))!important}
+html[data-theme=dark] body dialog.hf.fh .fh-edbtns .fh-scancel:hover:not(:disabled),html[data-theme=dark] body dialog.hf.fh .fh-edbtns .fh-scancel:focus-visible{background:color-mix(in srgb,#fb7185 12%,var(--card))!important;border-color:color-mix(in srgb,#fb7185 60%,var(--bd))!important;color:#fb7185!important}
+@media (prefers-color-scheme:dark){html:not([data-theme=light]) body dialog.hf.fh .fh-edbtns .fh-scancel{color:#fb7185!important;border-color:color-mix(in srgb,#fb7185 32%,var(--bd))!important}html:not([data-theme=light]) body dialog.hf.fh .fh-edbtns .fh-scancel:hover:not(:disabled),html:not([data-theme=light]) body dialog.hf.fh .fh-edbtns .fh-scancel:focus-visible{background:color-mix(in srgb,#fb7185 12%,var(--card))!important;border-color:color-mix(in srgb,#fb7185 60%,var(--bd))!important;color:#fb7185!important}}
+html body dialog.hf.fh .fh-act button{height:28px!important;min-height:28px!important;padding:0 10px!important;border-radius:6px!important;font-size:12px!important;font-weight:600!important}
+html body dialog.hf.fh .fh-inc .fh-stream .hg>.hf1:first-child{grid-column:1/-1}
+html body dialog.hf.fh .fh-lump-calc-wrap .fh-lump-calc{height:36px;min-height:36px;margin:0;padding:0 10px;border:1px solid var(--bd);border-radius:8px;background:color-mix(in srgb,var(--mu) 8%,var(--card))}
+@media (max-width:640px){html body dialog.hf.fh .fh-plan .fh-stream .hg>.hf1 label{min-height:0}}
 /* printing: a copy of the plan (#fh-pa, built on beforeprint) is the only thing printed */
 #fh-pa{display:none}
 @media print{
