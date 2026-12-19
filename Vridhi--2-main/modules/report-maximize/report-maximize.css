@@ -46,7 +46,7 @@ html body dialog#dg.fh-full .sx-tw{
   cursor:default!important;
 }
 html body main#m.vr-rmax #rr.mw{max-height:calc(100dvh - 220px)!important;overflow-y:auto!important}
-html body main#m.vr-rmax #hz-rows .hz-wrap{max-height:calc(100dvh - 230px)!important;overflow-y:auto!important}
+html body main#m.vr-rmax #hz-rows .hz-wrap{max-height:none!important;overflow-y:visible!important}
 html body main#m.vr-rmax #vpr .vp-tw{overflow-y:auto!important}
 
 /* Maximized tables: remove min-width:max-content so all columns share the single-page width */

@@ -921,6 +921,29 @@ html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .st-r
   overflow-y: visible;
 }
 
+/* Year-by-Year report table: override design-system nowrap header rule and generous padding so columns fit cleanly without unwanted scrollbars */
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .hz-report-card table.hz-t {
+  width: 100%;
+  min-width: 0;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .hz-report-card table.hz-t thead th {
+  white-space: normal;
+  line-height: 1.18;
+  padding: 6px 5px;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .hz-report-card table.hz-t :is(tbody td, tfoot td) {
+  padding: 5px 5px;
+  line-height: 1.28;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body main#m:not(.vr-rmax) #hz-rows .hz-wrap {
+  max-height: none;
+  overflow-x: auto;
+  overflow-y: visible;
+}
+
 html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(
   table.rt, table.rs, table.hz-t, table.vp-t, table.st-t,
   table.ent-t, table.vod-table, table.sx-t

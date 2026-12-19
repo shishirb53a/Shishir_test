@@ -394,10 +394,45 @@
     const phase = earn ? `<div class="msd" data-hzmsd="phase"><span class="msd-t">Phase</span><select id="hzp" class="hz-ph" aria-label="Show phase">${ph.map(o => `<option value="${o[0]}"${(RP.ph || "all") === o[0] ? " selected" : ""}>${o[1]}</option>`).join("")}</select></div>` : "";
     return `<div class="msds hz-fr">${phase}${hzColsDropdown(v, earn, allCols)}</div>`;
   }
+  function hzFitNormalTable() {
+    if (hzIsMaximized() || !hzIsDesktopWide()) return;
+    if (typeof document === "undefined" || !document.getElementById) return;
+    const hzRows = document.getElementById("hz-rows");
+    if (!hzRows) return;
+    const wrap = hzRows.querySelector ? hzRows.querySelector(".hz-wrap") : null;
+    const tbl = wrap && wrap.querySelector ? wrap.querySelector("table.hz-t") : null;
+    if (!wrap || !tbl || !tbl.style) return;
+    const avail = wrap.clientWidth || 0;
+    if (avail <= 0) return;
+    const nCols = tbl.rows && tbl.rows[0] && tbl.rows[0].cells ? tbl.rows[0].cells.length : 0;
+    const fz = (document.body && document.body.dataset && document.body.dataset.fz) || "2";
+    const sig = avail + "|" + nCols + "|" + fz;
+    if (tbl.__hzFitSig === sig) return;
+    if (wrap.scrollLeft) wrap.scrollLeft = 0;
+    tbl.style.zoom = "";
+    const need = Math.max(tbl.scrollWidth || 0, tbl.offsetWidth || 0);
+    if (need > avail + 1) {
+      let z = Math.max(0.55, Math.min(1, Math.floor(((avail - 4) / need) * 1000) / 1000));
+      tbl.style.zoom = String(z);
+      if (typeof tbl.getBoundingClientRect === "function") {
+        const rect = tbl.getBoundingClientRect(), availNow = wrap.clientWidth || avail;
+        if (rect && rect.width > availNow - 1 && availNow > 0) {
+          z = Math.max(0.55, Math.min(z, Math.floor(((availNow - 4) / rect.width) * z * 1000) / 1000));
+          tbl.style.zoom = String(z);
+        }
+      }
+    }
+    tbl.__hzFitSig = sig;
+  }
+  function hzQueueNormalFit() {
+    if (typeof requestAnimationFrame === "function") requestAnimationFrame(hzFitNormalTable);
+    else hzFitNormalTable();
+  }
   window.hzReport = function () {
     const w = hzView();
     if (!w) return "";
     const opt = (val, cur, t) => `<option value="${val}"${String(cur) === String(val) ? " selected" : ""}>${t}</option>`;
+    hzQueueNormalFit();
     return `<div class="card hz-report-card"><div class="rph2" data-rpx><div class="rpt"><h2>Year-by-year plan</h2>${window.rptInfo("Click or tap a row to highlight it · click a column heading to sort · Freeze keeps the first columns in view while you scroll · amounts in ₹ Lakh / Crore (hover for the exact amount)", "About this table")}</div>${fhpClientSelectHTML()}${window.rptCsv ? window.rptCsv("hzcsv") : '<button type="button" id="hzcsv" class="vr-ib vr-ib-csv" title="Copy as CSV" aria-label="Copy as CSV"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></button>'}</div>
 <div class="hz-ctrl-bar">${hzFilters(w.v, w.allCols, w.earn)}<div class="tb hz-tb"><input id="hzq" type="search" placeholder="Search year, age, amount…" aria-label="Search year by year plan" value="${esc(RP.q || "")}"><select id="hzs" aria-label="Sort by">${opt(-1, RP.k, "Sort: S.No")}${w.flat.map((c, i) => opt(i, RP.k, "Sort: " + esc(c.label))).join("")}</select><select id="fzs" aria-label="Freeze columns">${[["0", "Freeze: none"], ["2", "Freeze: Year"], ["3", "Freeze: Year + Ages"]].map(o => `<option value="${o[0]}"${(document.body.dataset.fz || "2") === o[0] ? " selected" : ""}>${o[1]}</option>`).join("")}</select><button type="button" id="hzd" aria-label="Toggle sort direction" title="Toggle sort direction">${RP.d > 0 ? "▲" : "▼"}</button></div></div>
 ${hzPhaseBar(w.v, w.rows, w.allRows, w.earnSummary, w.earn)}
@@ -412,6 +447,7 @@ ${hzPhaseBar(w.v, w.rows, w.allRows, w.earnSummary, w.earn)}
     if (so) so.value = String(RP.k);
     if (fzs && document.body && document.body.dataset) fzs.value = String(document.body.dataset.fz || "2");
     if (hp) hp.value = String(RP.ph || "all");
+    hzQueueNormalFit();
   }
   document.addEventListener("input", e => { if (e.target && e.target.id === "hzq") { RP.q = e.target.value; hzRefresh(); } });
   document.addEventListener("change", e => {
@@ -419,10 +455,12 @@ ${hzPhaseBar(w.v, w.rows, w.allRows, w.earnSummary, w.earn)}
     if (t && t.id === "hzs") { RP.k = Number(t.value); hzRefresh(); }
     else if (t && t.id === "hzz") { RP.z = Number(t.value); hzRefresh(); }
     else if (t && t.id === "hzp") { RP.ph = t.value; hzRefresh(); }
+    else if (t && t.id === "fzs") { hzQueueNormalFit(); }
   });
   document.addEventListener("click", e => {
     const t = e.target;
     if (!t.closest) return;
+    if (t.closest("#rp-max")) { hzQueueNormalFit(); return; }
     if (t.closest("#hzd")) { RP.d = -RP.d; hzRefresh(); return; }
     const h = t.closest("[data-hzk]");
     if (h) { const i = Number(h.dataset.hzk); if (Number(RP.k) === i) RP.d = -RP.d; else { RP.k = i; RP.d = 1; } hzRefresh(); return; }
@@ -466,10 +504,11 @@ ${hzPhaseBar(w.v, w.rows, w.allRows, w.earnSummary, w.earn)}
       }
       if ((wide || isMax) && !hasTbl) window.hzHydratePart("table");
       else if (!wide && !isMax && !hasRc) window.hzHydratePart("rc");
+      if (wide && !isMax) hzQueueNormalFit();
     });
   }
   document.addEventListener("keydown", e => { const x = e.target; if ((e.key === "Enter" || e.key === " ") && x && x.matches && x.matches("#hz-rows tr[data-hzr]")) { e.preventDefault(); x.click(); } });
-  function hzRepaint() { const sec = document.querySelector(".hz-sec"); if (sec) sec.innerHTML = window.hzReport(); }
+  function hzRepaint() { const sec = document.querySelector(".hz-sec"); if (sec) sec.innerHTML = window.hzReport(); hzQueueNormalFit(); }
   function hzSetHide(list) {
     RP.hide = list; RP.k = -1; RP.d = 1;
     try { localStorage.setItem(hzKey(), JSON.stringify(list)); } catch (e) { /* storage unavailable: the choice lasts until reload */ }

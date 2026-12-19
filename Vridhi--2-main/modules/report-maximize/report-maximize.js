@@ -233,15 +233,15 @@ function fitTable(tbl){
    return;
   }
  }
- var ratio=Math.max(0.35,Math.min(1,Math.floor(((avail-2)/need)*1000)/1000));
+ var ratio=Math.max(0.35,Math.min(1,Math.floor(((avail-4)/need)*1000)/1000));
  if(tbl.classList)tbl.classList.add('vr-fit-scaled');
  var useZoom=supportsZoom(tbl),wrapH=0;
  if(useZoom){
   tbl.style.zoom=String(ratio);
   if(typeof tbl.getBoundingClientRect==='function'){
    var rect=tbl.getBoundingClientRect(),availNow=wrap.clientWidth||avail;
-   if(rect&&rect.width>availNow+1&&availNow>0){
-    var next=Math.max(0.35,Math.min(ratio,Math.floor(((availNow-2)/rect.width)*ratio*1000)/1000));
+   if(rect&&rect.width>availNow-1&&availNow>0){
+    var next=Math.max(0.35,Math.min(ratio,Math.floor(((availNow-4)/rect.width)*ratio*1000)/1000));
     tbl.style.zoom=String(next);
     ratio=next;
    }
