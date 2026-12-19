@@ -904,6 +904,23 @@ html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(
   text-transform: uppercase;
 }
 
+/* Stress Test tables: override design-system nowrap header rule and tight padding so Scenario & Engine fit desktop widths cleanly */
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .st-root table.st-t thead th {
+  white-space: normal;
+  line-height: 1.2;
+  padding: 7px 13px 7px 6px;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .st-root table.st-t tbody td {
+  padding: 6px 6px;
+}
+
+html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body .st-root :is(.st-scen-card, .st-eng-card):not(.st-max) .st-wrap {
+  max-height: none;
+  overflow-x: auto;
+  overflow-y: visible;
+}
+
 html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(
   table.rt, table.rs, table.hz-t, table.vp-t, table.st-t,
   table.ent-t, table.vod-table, table.sx-t

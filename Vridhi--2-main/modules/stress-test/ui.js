@@ -907,7 +907,7 @@
       const cnt = host.querySelector("[data-st-count]");
       if (cnt) cnt.textContent = `${filteredRows(R).length} of 14 scenarios shown`;
       applyAllTableWidths();
-      if (st.max) fitMaxTable();
+      fitActiveTable();
     }
     function updateEngBody() {
       const R = st.result; if (!R) return;
@@ -918,7 +918,7 @@
       const cnt = host.querySelector("[data-st-eng-count]");
       if (cnt) cnt.textContent = `${engRows.length} of ${R.engine.length} years shown`;
       applyAllTableWidths();
-      if (st.engMax) fitMaxTable();
+      fitActiveTable();
     }
     function syncScenChrome(refocusSel) {
       const R = st.result; if (!R) return;
@@ -967,25 +967,50 @@
       });
       host.querySelectorAll("[data-st-panel]").forEach(p => { p.hidden = p.getAttribute("data-st-panel") !== id; });
       if (typeof window !== "undefined" && window.scrollTo) window.scrollTo(0, 0);
+      if (id === "scenarios" || id === "engine") {
+        fitActiveTable();
+        if (typeof requestAnimationFrame === "function") requestAnimationFrame(fitActiveTable);
+      }
+    }
+    function fitTableToWrap(wrap, tbl, isMax) {
+      if (!wrap || !tbl || !tbl.style) return;
+      if (tbl.classList && tbl.classList.contains("st-resized")) return;
+      const avail = wrap.clientWidth || 0;
+      if (avail <= 0) return;
+      if (wrap.scrollLeft) wrap.scrollLeft = 0;
+      const prevSig = tbl.__stFitSig;
+      if (prevSig && prevSig.avail === avail && prevSig.isMax === isMax) return;
+      tbl.style.zoom = "";
+      const need = Math.max(tbl.scrollWidth || 0, tbl.offsetWidth || 0);
+      const clampZ = v => (isMax ? Math.max(0.35, v) : Math.max(0.45, v));
+      if (avail > 0 && need > avail + 1) {
+        let z = clampZ(Math.min(1, Math.floor(((avail - 4) / need) * 1000) / 1000));
+        tbl.style.zoom = String(z);
+        if (typeof tbl.getBoundingClientRect === "function") {
+          const rect = tbl.getBoundingClientRect(), availNow = wrap.clientWidth || avail;
+          if (rect && rect.width > availNow - 1 && availNow > 0) {
+            z = clampZ(Math.min(z, Math.floor(((availNow - 4) / rect.width) * z * 1000) / 1000));
+            tbl.style.zoom = String(z);
+          }
+        }
+      }
+      tbl.__stFitSig = { avail, isMax };
     }
     function fitMaxTable() {
       if (!st.max && !st.engMax) return;
       const wrap = host.querySelector(".st-scen-card.st-max .st-wrap, .st-eng-card.st-max .st-wrap");
       const tbl = wrap && wrap.querySelector("table.st-t");
-      if (!wrap || !tbl) return;
-      if (wrap.scrollLeft) wrap.scrollLeft = 0;
-      tbl.style.zoom = "";
-      const avail = wrap.clientWidth, need = Math.max(tbl.scrollWidth || 0, tbl.offsetWidth || 0);
-      if (avail > 0 && need > avail + 1) {
-        let z = Math.max(0.35, Math.min(1, Math.floor(((avail - 2) / need) * 1000) / 1000));
-        tbl.style.zoom = String(z);
-        if (typeof tbl.getBoundingClientRect === "function") {
-          const rect = tbl.getBoundingClientRect(), availNow = wrap.clientWidth || avail;
-          if (rect && rect.width > availNow + 1 && availNow > 0) {
-            z = Math.max(0.35, Math.min(z, Math.floor(((availNow - 2) / rect.width) * z * 1000) / 1000));
-            tbl.style.zoom = String(z);
-          }
-        }
+      fitTableToWrap(wrap, tbl, true);
+    }
+    function fitActiveTable() {
+      if (st.max || st.engMax) { fitMaxTable(); return; }
+      if (isCompactViewport()) return;
+      if (st.tab === "scenarios") {
+        const w = host.querySelector("#st-rr .st-wrap");
+        fitTableToWrap(w, w && w.querySelector("table.st-t"), false);
+      } else if (st.tab === "engine") {
+        const w = host.querySelector("#st-eng-rr .st-wrap");
+        fitTableToWrap(w, w && w.querySelector("table.st-t"), false);
       }
     }
     function toggleMax(next) {
@@ -1011,9 +1036,9 @@
         : problem();
       host.innerHTML = `<section class="st-root" aria-label="Stress Test">${bar()}${body}</section>`;
       applyAllTableWidths();
-      if (st.max || st.engMax) {
-        fitMaxTable();
-        if (typeof requestAnimationFrame === "function") requestAnimationFrame(fitMaxTable);
+      if (st.max || st.engMax || st.tab === "scenarios" || st.tab === "engine") {
+        fitActiveTable();
+        if (typeof requestAnimationFrame === "function") requestAnimationFrame(fitActiveTable);
       }
       focusWithinHost(refocusSel);
     }
@@ -1470,7 +1495,7 @@
         updateScenBody();
         updateEngBody();
       }
-      if (st.max || st.engMax) fitMaxTable();
+      fitActiveTable();
     };
     if (document.addEventListener) {
       document.addEventListener("pointermove", moveResize);
