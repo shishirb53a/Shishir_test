@@ -76,6 +76,7 @@ html body dialog.hf.fh .fh-pill[hidden]{display:none}
 html body dialog.hf.fh .fh-pill.sx-ok{background:#10b981}html body dialog.hf.fh .fh-pill.sx-mid{background:#f59e0b}html body dialog.hf.fh .fh-pill.sx-bad{background:#f43f5e}
 html body dialog.hf.fh .fh-hact{margin-left:auto;display:flex;gap:6px;align-items:center}
 html body dialog.hf.fh .fh-hact button{min-height:36px;min-width:0;padding:0 12px;border:1.5px solid var(--bd) !important;border-radius:99px;background:var(--card) !important;color:var(--tx) !important;font-size:14px;font-weight:700;box-shadow:none !important;cursor:pointer;white-space:nowrap}
+html body dialog.hf.fh .fh-hact button:not(#fh-hx):not(#fh-max):not(#fh-pdf){display:inline-flex;align-items:center;justify-content:center;gap:6px}
 html body dialog.hf.fh .fh-hact #fh-hx{width:36px;padding:0;font-size:14px}
 html body dialog.hf.fh .fh-hact{flex-wrap:wrap;justify-content:flex-end}
 html body dialog.hf.fh .fh-hact button[hidden]{display:none !important}

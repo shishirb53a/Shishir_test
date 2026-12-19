@@ -444,12 +444,13 @@ return`<div class="hp-head"><button type="button" class="p hp-add" id="add"><spa
 function hin(n){if(n==null)return'—';n=Math.round(n);if(n<1)return'0';const p=[],c=Math.floor(n/1e7),l=Math.floor(n%1e7/1e5),t=Math.floor(n%1e5/1e3),r=n%1e3;if(c)p.push(c+' करोड़');if(l)p.push(l+' लाख');if(t)p.push(t+' हजार');if(r)p.push(r);return p.join(' ')}
 const LK=new Intl.NumberFormat('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}),lk=n=>n==null?'—':LK.format(n/1e5);
 const sh=s=>s.replace('School · Class ','School ').replace('College · Yr ','College ').replace(' of ','/');
-function vrStateSig(s){if(!s)return'';var g=s.grat||{},ms=(s.members||[]).map(function(m){return m.name+':'+m.role+':'+m.age+':'+m.cls+':'+m.college}).join('|');
-var as=(s.assets||[]).map(function(x){return [x.id,x.type||'',x.value,x.add,x.madd||0,x.ret,x.yrs,x.cmp||'',x.icr,x.amon||4,x.edate||'',x.mfrom||'',x.mto||'',x.yfrom||'',x.yto||'',x.mat||0].join(',')}).join(';');
+function vrStateSig(s){if(!s)return'';var g=s.grat||{},ms='',ml=s.members||[],as='',al=s.assets||[];
+for(var mi=0;mi<ml.length;mi++){var m=ml[mi];ms+=(mi?'|':'')+m.name+':'+m.role+':'+m.age+':'+m.cls+':'+m.college}
+for(var ai=0;ai<al.length;ai++){var x=al[ai];as+=(ai?';':'')+x.id+','+(x.type||'')+','+x.value+','+x.add+','+(x.madd||0)+','+x.ret+','+x.yrs+','+(x.cmp||'')+','+x.icr+','+(x.amon||4)+','+(x.edate||'')+','+(x.mfrom||'')+','+(x.mto||'')+','+(x.yfrom||'')+','+(x.yto||'')+','+(x.mat||0)}
 var hasPolData=(s.policies&&s.policies.length)||s.polClients;
 var pol=hasPolData&&typeof VRPolicy!=='undefined'&&VRPolicy&&VRPolicy.forState?JSON.stringify(VRPolicy.forState(s,'goal')):'';
 return [s.start,s.end,s.ret,s.retP,g.basic,g.svc,g.rem,g.cap,ms,as,pol].join('#')}
-window.vrReportCalc=function(){var sig=vrStateSig(S),c=window.__vrReportCalcCache;if(c&&c.state===S&&c.sig===sig)return c.value;var value=calc(S);window.__vrReportCalcCache={state:S,sig:vrStateSig(S),value:value};return value};
+window.vrReportCalc=function(){var sig=vrStateSig(S),c=window.__vrReportCalcCache;if(c&&c.state===S&&c.sig===sig)return c.value;var value=calc(S);window.__vrReportCalcCache={state:S,sig:sig,value:value};return value};
 function repRows(){const mode=arguments[0];if(UI.rv==='sav')return window.repSavRows(mode);if(UI.rv==='int')return window.repIRows(mode);if(UI.rv==='month')return window.repMRows(mode);const SEL=repSel();if(SEL.none)return window.repNone();if(SEL.min){const D0=window.vrReportCalc();return window.repMin(D0.rows,{label:'As on',noun:'years',yr:true,lab:r=>'1 Apr '+r.year,hl:r=>r.a-1===D0.ri},mode)}const D=window.vrReportCalc(),A=S.assets,Ms=S.members,kids=Ms.map((m,i)=>m.role==='Child'?i:-1).filter(i=>i>=0),q=UI.rq.trim().toLowerCase(),nf=A.length===1||(UI.rcl&&UI.rcl.length===1),hideDupPF=A.length===1&&/pf\s*-?\s*post|pf\s*post\s*office/i.test(A[0].name),allIdx=A.map((x,i)=>i),N=D.rows.length,mt=D._meta,depAll=mt&&mt.N===N&&mt.len===A.length?mt.depShowAll:null;
 let rc=D._repCache;
 if(!rc){rc={cellInner:new Array(N+1),vAll:new Array(N+1),hay:new Array(N+1),hin:new Array(N+1),roiT:new Array(N+1),htmlLru:[]};Object.defineProperty(D,'_repCache',{value:rc,enumerable:false,configurable:true})}

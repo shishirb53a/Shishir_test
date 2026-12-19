@@ -200,6 +200,7 @@
   }
   function schedule(recs) {
     if (window.__vrStashingRr) return;
+    if (typeof UI !== 'undefined' && ((UI.tab && UI.tab !== 'Reports') || (UI.rv && UI.rv !== 'year'))) { clearTimeout(timer); timer = 0; return; }
     if (Array.isArray(recs) && isHelperMutation(recs)) return;
     if (!onAnnualPage()) { clearTimeout(timer); timer = 0; return; }
     clearTimeout(timer); timer = setTimeout(work, 30);

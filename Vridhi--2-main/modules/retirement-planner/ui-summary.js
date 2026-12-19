@@ -149,7 +149,7 @@ html body .sx .sx-key{margin:0 0 2px;font-size:11px;color:var(--mu)}
     const foot = `<div class="sx-as"><span>Inflation <b>${pc(v.houseInflation)}</b></span><span>Edu infl <b>${pc(v.educationInflation)}</b></span>${n ? `<span>Wedding infl <b>${pc(v.weddingInflation)}</b></span>` : ""}${(() => { try { const e = FHE.earningSummary(v); return e.on ? `<span>Return on savings <b>${pc(e.roi)}</b></span>` : ""; } catch (x) { return ""; } })()}<span>Return <b>${pc(v.roi)}</b></span></div>`;
     const sv0 = savedState(), added = !!(sv0 && sv0.rep);
     const actions = forFile ? "" : `<div class="sx-act" role="group" aria-label="Report actions"><button type="button" id="fh-sx-dl" class="sx-btn sx-btn-p">Download Report</button>` +
-      `<button type="button" id="fh-sx-add" class="sx-btn"${added ? ' aria-pressed="true"' : ""}>${added ? "\u2713 Added to Planner" : "Add to Planner"}</button></div>`;
+      `<button type="button" id="fh-sx-add" class="sx-btn"${added ? ' aria-pressed="true"' : ""}>${added ? "Added to Planner" : "Add to Planner"}</button></div>`;
     // Other income: the streams entered, and what they save in "money needed today" (needed with them vs without them)
     let oi = "";
     try {
@@ -232,7 +232,7 @@ html body .sx .sx-key{margin:0 0 2px;font-size:11px;color:var(--mu)}
     const dl = $("sx-dl"), ad = $("sx-add"); if (!dl || !ad) return;
     const ok = result().ok, show = FH.sec === "summary" && ok, showDl = (FH.sec === "summary" || FH.sec === "milestones") && ok, sv = savedState(), added = !!(sv && sv.rep), T = t => (typeof tr === "function" ? tr(t, 1) : t);
     dl.hidden = !showDl; ad.hidden = !show;
-    ad.textContent = T(added ? "\u2713 Added to Planner" : "Add to Planner");
+    ad.textContent = T(added ? "Added to Planner" : "Add to Planner");
     if (added) ad.setAttribute("aria-pressed", "true"); else ad.removeAttribute("aria-pressed");
   }
 
@@ -417,11 +417,15 @@ ${msMarkup(v, r)}</main></body></html>`;
   }
 
   /* Plan events in date order (college start / end, weddings, spending drop, retirement, last year). Shared by Milestones and the planner page. */
-  function planEvents(v) {
+  function planEvents(v, preRows) {
     const year = new Date().getFullYear(), age = Number(v.age);
+    let hrRows = Array.isArray(preRows) ? preRows : null;
+    if (!hrRows) {
+      try { hrRows = FHE.horizonReport(v); } catch (e) { hrRows = []; }
+    }
     let ev = [];
     try {
-      ev = FHE.horizonReport(v).filter(x => x.what && x.what !== "Regular year").map(x => {
+      ev = hrRows.filter(x => x.what && x.what !== "Regular year").map(x => {
         const parts = x.what.split(" \u00b7 ").filter(t => !/^(Earning year \d+ of \d+|Retires at \d+|Savings fund moves into the corpus)$/.test(t)).map(t => {                     // college runs one line per year: keep only its first and last year
           const m = /^Child (\d) college \(year (\d+) of (\d+)\)$/.exec(t);
           if (!m) return t;
@@ -432,8 +436,9 @@ ${msMarkup(v, r)}</main></body></html>`;
       }).filter(x => x.what);
     } catch (e) { ev = []; }
     if (!FHE.isBlank(v.retire) && Number(v.retire) >= age) {
-      let hr = null; try { hr = FHE.horizonReport(v).filter(x => !x.today && x.age === Number(v.retire))[0] || null; } catch (e) { hr = null; }
-      ev.push({ year: year + Number(v.retire) - age, age: Number(v.retire), what: "Planned retirement", bal: hr ? hr.end : null, st: hr ? hr.status : "", phase: hr ? hr.phase : "", ret: true });
+      const retireAge = Number(v.retire);
+      const hr = hrRows.find(x => !x.today && x.age === retireAge) || null;
+      ev.push({ year: year + retireAge - age, age: retireAge, what: "Planned retirement", bal: hr ? hr.end : null, st: hr ? hr.status : "", phase: hr ? hr.phase : "", ret: true });
     }
     /* build 120: a child's wedding with no budget has no cost to plan, but it is still listed under Goals, so its year is marked on the timeline too */
     try {
@@ -443,7 +448,7 @@ ${msMarkup(v, r)}</main></body></html>`;
         if (!(wy >= 1 && wy <= span) || Number(v["weddingCost" + c]) > 0 || ev.some(x => x.what.indexOf(`Child ${c} wedding`) >= 0)) continue;
         const label = `Child ${c} wedding (no budget set)`, yr = year + wy, same = ev.find(x => x.year === yr);
         if (same) { same.what += " \u00b7 " + label; continue; }
-        let hr = null; try { hr = FHE.horizonReport(v).filter(x => !x.today && x.year === yr)[0] || null; } catch (e2) { hr = null; }
+        const hr = hrRows.find(x => !x.today && x.year === yr) || null;
         ev.push({ year: yr, age: age + wy, what: label, bal: hr ? hr.end : null, st: hr ? hr.status : "", phase: hr ? hr.phase : "" });
       }
     } catch (e) { /* the timeline still shows the plan's own events */ }
@@ -451,7 +456,10 @@ ${msMarkup(v, r)}</main></body></html>`;
     if (age < 60 && Number(v.until) >= 60) {
       const hit = ev.find(x => x.age === 60);
       if (hit) { if (hit.what.indexOf("Age 60 milestone") !== 0) hit.what = "Age 60 milestone \u00b7 " + hit.what; }
-      else { let hr = null; try { hr = FHE.horizonReport(v).filter(x => !x.today && x.age === 60)[0] || null; } catch (e) { hr = null; } if (hr) ev.push({ year: hr.year, age: 60, what: "Age 60 milestone", bal: hr.end, st: hr.status, phase: hr.phase }); }
+      else {
+        const hr = hrRows.find(x => !x.today && x.age === 60) || null;
+        if (hr) ev.push({ year: hr.year, age: 60, what: "Age 60 milestone", bal: hr.end, st: hr.status, phase: hr.phase });
+      }
     }
     ev.sort((a, b) => a.year - b.year || (a.ret ? 1 : 0) - (b.ret ? 1 : 0));
     return ev;
@@ -476,8 +484,9 @@ ${msMarkup(v, r)}</main></body></html>`;
     const glist = `<ul class="sx-bl" aria-label="Goals">` + goalLi("Whole plan", `${M(r.available)} corpus vs ${M(r.needed)} needed today`, cover) +
       goals.map(g => { const need = g.row.needed, pct = need > 0 ? g.row.setAside / need * 100 : 100; return goalLi(g.name, `${g.due === null ? "" : "Due " + g.due + (g.age != null ? " (age " + g.age + ")" : "") + " \u00b7 "}needs ${M(need)} today`, pct); }).join("") + `</ul>`;
 
-    const ev = planEvents(v), reserve = Number(v.buffer) || 0, es = FHE.earningSummary(v);
-    const rowsAll = FHE.horizonReport(v), sumOf = (rs, f) => rs.reduce((t, x) => t + f(x), 0), yrs = k => `${k} yr${k === 1 ? "" : "s"}`;
+    const rowsAll = FHE.horizonReport(v);
+    const ev = planEvents(v, rowsAll), reserve = Number(v.buffer) || 0, es = FHE.earningSummary(v);
+    const sumOf = (rs, f) => rs.reduce((t, x) => t + f(x), 0), yrs = k => `${k} yr${k === 1 ? "" : "s"}`;
     const cm = x => x < 0 ? "\u2212" + M(-x) : M(x);
     const spendToday = rowsAll.length && rowsAll[0].today ? rowsAll[0].end : Number(v.corpus) - reserve;
 

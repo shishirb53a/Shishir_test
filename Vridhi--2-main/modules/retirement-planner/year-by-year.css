@@ -34,6 +34,14 @@ html body .hz-t .dz-o,html body .hz-card .dz-o,html body .hz-t .hz-income,html b
 html body .hz-t .dz-w,html body .hz-card .dz-w{color:var(--ds-warn,var(--sun,#b45309));font-weight:600}
 html body .hz-t .dz-b,html body .hz-card .dz-b,html body .hz-t .hz-expense,html body .hz-card .hz-expense{color:var(--ds-err,var(--er,#dc2626));font-weight:600}
 html body .hz-t .hz-ev,html body .hz-card .hz-ev{font-style:italic;font-weight:600;color:var(--ds-accent,var(--ac))}
+html body .hz-t .hz-ev-phase,html body .hz-card .hz-ev-phase{font-style:normal;font-weight:500;color:var(--mu)}
+html body .hz-t .hz-ev-in,html body .hz-card .hz-ev-in{font-style:normal;color:var(--ds-ok,var(--ok,#15803d))}
+html body .hz-t .hz-ev-goal,html body .hz-card .hz-ev-goal{font-style:normal;color:var(--ds-warn,var(--sun,#b45309))}
+html body .hz-t .hz-ev-retire,html body .hz-card .hz-ev-retire{font-style:normal;color:var(--ds-accent,var(--ac))}
+html body .hz-t .hz-ev-shift,html body .hz-card .hz-ev-shift{font-style:normal;color:rgb(126 34 206)}
+html body .hz-t .hz-ev-risk,html body .hz-card .hz-ev-risk{font-style:normal;font-weight:700;color:var(--ds-err,var(--er,#dc2626))}
+html[data-theme="dark"] body .hz-t .hz-ev-shift,html[data-theme="dark"] body .hz-card .hz-ev-shift{color:rgb(192 132 252)}
+@media (prefers-color-scheme:dark){html:not([data-theme="light"]) body .hz-t .hz-ev-shift,html:not([data-theme="light"]) body .hz-card .hz-ev-shift{color:rgb(192 132 252)}}
 html body .hz-t td>.rtg{display:block;width:max-content;margin:3px 0 0}
 html body .hz-card .hz-ct .rtg{margin-left:6px}
 

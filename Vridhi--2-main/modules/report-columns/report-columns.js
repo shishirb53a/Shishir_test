@@ -123,7 +123,10 @@ var all=groups(v),n=all.filter(function(g){return vis(v,g)}).length,b=dd.querySe
 var bTxt=!P[v]&&!O[v]?'Default columns':n===all.length?'All columns ('+n+')':n+' of '+all.length+' shown';
 if(b&&b.textContent!==bTxt)b.textContent=bTxt}
 var last=null;
-function refresh(){var v=view(),dd=document.querySelector('.msd[data-msd="cols"]');if(dd)fillDrop(dd,v);
+function refresh(){
+if(typeof UI!=='undefined'&&UI.tab&&UI.tab!=='Reports')return;
+var v=view();if(!CFG[v])return;
+var dd=document.querySelector('.msd[data-msd="cols"]');if(dd)fillDrop(dd,v);
 var host=document.getElementById('rr');if(!host)return;apply(host,v);last=host.querySelector('table.rt')}
 window.__colsAct=function(a){var v=view();if(a==='all')showAll(v);else reset(v);UI.msd='cols';
 if(v==='year'&&typeof window.vrUpdateAnnualFilters==='function'){var dd=document.querySelector('.msd[data-msd="cols"]');if(dd)fillDrop(dd,v);if(window.vrUpdateAnnualFilters('data-msda','cols:'+a)){last=document.querySelector('#rr table.rt');return}}
@@ -162,5 +165,5 @@ render();var all=[].slice.call(document.querySelectorAll('[data-rcmv]')),n=all.f
 window.RCOLS={apply:apply,applyCard:applyCard,vis:vis,sig:sig,orderCols:orderCols,annualMonthlyIncome:annualMonthlyIncome,cfg:CFG,catOrder:catOrder,hzOrder:hzOrder};
 var r1=window.render;window.render=function(){var r=r1.apply(this,arguments);refresh();return r};
 var m=document.getElementById('m');
-if(m)new MutationObserver(function(){if(window.__vrStashingRr)return;var rr=document.getElementById('rr');var t=rr?findDirectOrQuery(rr,'TABLE','rt','table.rt'):null;if(t&&t!==last&&!t.dataset.rc)refresh()}).observe(m,{childList:true,subtree:true});
+if(m)new MutationObserver(function(){if(window.__vrStashingRr)return;if(typeof UI!=='undefined'&&UI.tab&&UI.tab!=='Reports')return;if(!CFG[view()])return;var rr=document.getElementById('rr');var t=rr?findDirectOrQuery(rr,'TABLE','rt','table.rt'):null;if(t&&t!==last&&!t.dataset.rc)refresh()}).observe(m,{childList:true,subtree:true});
 })();

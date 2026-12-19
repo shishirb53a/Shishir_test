@@ -280,7 +280,7 @@
     disclosure("How this estimate works", HOW) + "</div>";
 
   function markup() {
-    return `<form id="fh" novalidate><h2><span id="fh-title">Vriddhi</span><span class="fh-pill" id="fh-pill" hidden></span><span class="fh-hact"><button type="button" id="fh-sx-dl" hidden>Download Report</button><button type="button" id="fh-sx-add" hidden>Add to Planner</button><button type="button" id="fh-hedit">\u270f\ufe0f Edit Plan</button><button type="button" id="fh-hx" class="vr-ib vr-ib-close" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></span></h2>
+    return `<form id="fh" novalidate><h2><span id="fh-title">Vriddhi</span><span class="fh-pill" id="fh-pill" hidden></span><span class="fh-hact"><button type="button" id="fh-sx-dl" hidden>Download Report</button><button type="button" id="fh-sx-add" hidden>Add to Planner</button><button type="button" id="fh-hedit">Edit Plan</button><button type="button" id="fh-hx" class="vr-ib vr-ib-close" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></span></h2>
 
 <div id="fh-s-status" role="tabpanel" aria-label="Plan inputs">
 <div id="fh-wizard">
@@ -719,7 +719,7 @@ html body .sx .sx-key{margin:0 0 2px;font-size:11px;color:var(--mu)}
     const foot = `<div class="sx-as"><span>Inflation <b>${pc(v.houseInflation)}</b></span><span>Edu infl <b>${pc(v.educationInflation)}</b></span>${n ? `<span>Wedding infl <b>${pc(v.weddingInflation)}</b></span>` : ""}${(() => { try { const e = FHE.earningSummary(v); return e.on ? `<span>Return on savings <b>${pc(e.roi)}</b></span>` : ""; } catch (x) { return ""; } })()}<span>Return <b>${pc(v.roi)}</b></span></div>`;
     const sv0 = savedState(), added = !!(sv0 && sv0.rep);
     const actions = forFile ? "" : `<div class="sx-act" role="group" aria-label="Report actions"><button type="button" id="fh-sx-dl" class="sx-btn sx-btn-p">Download Report</button>` +
-      `<button type="button" id="fh-sx-add" class="sx-btn"${added ? ' aria-pressed="true"' : ""}>${added ? "\u2713 Added to Planner" : "Add to Planner"}</button></div>`;
+      `<button type="button" id="fh-sx-add" class="sx-btn"${added ? ' aria-pressed="true"' : ""}>${added ? "Added to Planner" : "Add to Planner"}</button></div>`;
     // Other income: the streams entered, and what they save in "money needed today" (needed with them vs without them)
     let oi = "";
     try {
@@ -778,7 +778,7 @@ html body .sx .sx-key{margin:0 0 2px;font-size:11px;color:var(--mu)}
     const dl = $("sx-dl"), ad = $("sx-add"); if (!dl || !ad) return;
     const ok = result().ok, show = FH.sec === "summary" && ok, showDl = (FH.sec === "summary" || FH.sec === "milestones") && ok, sv = savedState(), added = !!(sv && sv.rep), T = t => (typeof tr === "function" ? tr(t, 1) : t);
     dl.hidden = !showDl; ad.hidden = !show;
-    ad.textContent = T(added ? "\u2713 Added to Planner" : "Add to Planner");
+    ad.textContent = T(added ? "Added to Planner" : "Add to Planner");
     if (added) ad.setAttribute("aria-pressed", "true"); else ad.removeAttribute("aria-pressed");
   }
 
@@ -1159,7 +1159,7 @@ ${msMarkup(v, r)}</main></body></html>`;
     $("dl").hidden = true;
     const tbar = root.querySelector(".tb"); if (tbar) tbar.hidden = !status;
     $("bn").hidden = status;
-    const he = $("hedit"); if (he) he.textContent = status ? "\ud83d\udcca Summary" : "\u270f\ufe0f Edit Plan";
+    const he = $("hedit"); if (he) he.textContent = status ? "Summary" : "Edit Plan";
     root.classList.toggle("fh-sumv", !status);
     hdrActs();
   }
@@ -1642,7 +1642,17 @@ ${status}${ptHTML(v)}${simHTML(v)}${insights}${ms}${alloc}${table}</div>`;
     hzUniqueColumnLabels(g);
     return window.RCOLS && RCOLS.hzOrder ? RCOLS.hzOrder(g) : g;
   }
-  const hzWhat = t => String(t) === "Regular year" ? esc(t) : String(t).split(" · ").map(e => `<span class="hz-ev">${esc(e)}</span>`).join(" · ");
+  const hzEventKind = e => {
+    if (e === "Money runs out") return "risk";
+    if (e.startsWith("Earning year ")) return "phase";
+    if (e.startsWith("Child ")) return "goal";
+    if (e.startsWith("Retires at ") || e === "Savings fund moves into the corpus" || e === "Last year of the plan") return "retire";
+    if (e.startsWith("Household spending drops ") || e.endsWith("starts") || e.endsWith("held outside the corpus") || e.endsWith("closing corpus")) return "in";
+    if (e.endsWith("received and spent")) return "goal";
+    if (e.endsWith("ends")) return "shift";
+    return "retire";
+  };
+  const hzWhat = t => String(t) === "Regular year" ? esc(t) : String(t).split(" · ").map(e => `<span class="hz-ev hz-ev-${hzEventKind(e)}">${esc(e)}</span>`).join(" · ");
   const hzMoney = (x, zero) => x === 0 && zero ? "—" : x < 0 ? `(${FHE.currency(-x)})` : FHE.currency(x);
   const hzEarn = v => FHE.earningYears(v) > 0;
   const hzKids = v => Number(v.children) === 1 || Number(v.children) === 2 ? Number(v.children) : 0;

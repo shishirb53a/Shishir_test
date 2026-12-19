@@ -26,7 +26,7 @@ if(!md._rc||md._rc.selKey!==selKey||md._rc.nA!==A.length){
   const escA=Object.create(null);
   for(let k=0;k<visIdx.length;k++)escA[visIdx[k]]=escn(A[visIdx[k]].name);
   const rows=md.rows.map(function(r){return Object.assign({m:intCalc(r,idx)},r)});
-  const rc={selKey:selKey,nA:A.length,visIdx:visIdx,escA:escA,rows:rows,hay:null,htmlKey:'',htmlVal:''};
+  const rc={selKey:selKey,nA:A.length,visIdx:visIdx,escA:escA,rows:rows,hay:null,_htmlKey:'',_htmlVal:''};
   try{Object.defineProperty(md,'_rc',{value:rc,enumerable:false,configurable:true,writable:true})}catch(e){md._rc=rc}
 }
 return md._rc;
@@ -45,7 +45,7 @@ const isDesk=typeof window!=='undefined'&&typeof window.innerWidth==='number'&&w
 const skipRc=mode==='table'?true:mode==='rc'?false:(isMax||isDesk);
 const skipTbl=mode==='rc'?true:mode==='table'?false:(!isMax&&typeof window!=='undefined'&&typeof window.innerWidth==='number'&&window.innerWidth<=1040);
 const cacheKey=[rc.selKey,q,UI.rk,UI.rd,UI.sel,skipRc?'1':'0',skipTbl?'1':'0',colMask,colSig,S.lang||'en'].join('|');
-if(!mode&&rc.htmlKey===cacheKey&&rc.htmlVal)return rc.htmlVal;
+if(!mode&&rc._htmlKey===cacheKey&&rc._htmlVal)return rc._htmlVal;
 const rows=rc.rows;
 const key=function(r,k){return k==='a'||k==='year'?r.a:k==='age'?r.age[0]:k==='open'?r.m.open:k==='add'?r.m.add:k==='int'?r.m.intr:k==='mi'?r.m.mi:k==='pay'?r.pay:k==='ti'?(r.m.intr+r.pay):k==='close'?r.m.close:k==='roi'?(r.m.yl==null?-1:r.m.yl):k[0]==='v'?r.it[+k.slice(1)]:r.a};
 let L;
@@ -108,7 +108,7 @@ if(!skipRc){
   }).join('');
   out=tbl+(tbl?'\n':'')+'<div class="rc">'+cards+'</div>';
 }
-if(!mode){rc.htmlKey=cacheKey;rc.htmlVal=out}
+if(!mode){rc._htmlKey=cacheKey;rc._htmlVal=out}
 return out};
 document.addEventListener('toggle',function(e){
   const d=e.target;

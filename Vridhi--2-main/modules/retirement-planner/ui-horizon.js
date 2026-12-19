@@ -105,7 +105,17 @@
     hzUniqueColumnLabels(g);
     return window.RCOLS && RCOLS.hzOrder ? RCOLS.hzOrder(g) : g;
   }
-  const hzWhat = t => String(t) === "Regular year" ? esc(t) : String(t).split(" · ").map(e => `<span class="hz-ev">${esc(e)}</span>`).join(" · ");
+  const hzEventKind = e => {
+    if (e === "Money runs out") return "risk";
+    if (e.startsWith("Earning year ")) return "phase";
+    if (e.startsWith("Child ")) return "goal";
+    if (e.startsWith("Retires at ") || e === "Savings fund moves into the corpus" || e === "Last year of the plan") return "retire";
+    if (e.startsWith("Household spending drops ") || e.endsWith("starts") || e.endsWith("held outside the corpus") || e.endsWith("closing corpus")) return "in";
+    if (e.endsWith("received and spent")) return "goal";
+    if (e.endsWith("ends")) return "shift";
+    return "retire";
+  };
+  const hzWhat = t => String(t) === "Regular year" ? esc(t) : String(t).split(" · ").map(e => `<span class="hz-ev hz-ev-${hzEventKind(e)}">${esc(e)}</span>`).join(" · ");
   const hzMoney = (x, zero) => x === 0 && zero ? "—" : x < 0 ? `(${FHE.currency(-x)})` : FHE.currency(x);
   const hzEarn = v => FHE.earningYears(v) > 0;
   const hzKids = v => Number(v.children) === 1 || Number(v.children) === 2 ? Number(v.children) : 0;
@@ -233,8 +243,8 @@
     } else if (RP.d < 0) rows = rows.slice().reverse();
     return { v, hd, flat, rows, allRows, cols: vis, allCols, earnSummary, earn };
   }
-  function hzPhaseBar(v, shown, allRows, earnSummary) {
-    if (!hzEarn(v)) return "";
+  function hzPhaseBar(v, shown, allRows, earnSummary, earnKnown) {
+    if (!(earnKnown != null ? earnKnown : hzEarn(v))) return "";
     const all = allRows || [], es = earnSummary || FHE.earningSummary(v), pre = all.filter(r => r.phase === "Earning"), sum = f => pre.reduce((t, r) => t + f(r), 0);
     const last = pre[pre.length - 1], M = x => hzC(x), c = (l, val) => `<div><small>${l}</small><b>${val}</b></div>`;
     return `<div class="hz-es-wrap"><div class="mu hz-es-note">Pre-retirement plan: age ${es.from} to ${es.retire} (${es.years} year${es.years === 1 ? "" : "s"}), then retirement to ${es.until}. Use the phase filter to see one stage.</div>
@@ -279,20 +289,64 @@
         const thCls = c.wide ? ' class="hz-w"' : (c.txt || c.status ? ' class="hz-tc"' : ' class="rt-num"');
         return `<th scope="col"${thCls} aria-sort="${on ? (RP.d > 0 ? "ascending" : "descending") : "none"}"><button type="button" data-hzk="${i}">${esc(c.label)}${on ? (RP.d > 0 ? " ▲" : " ▼") : ""}</button></th>`;
       }).join("");
-      const cell = (c, r) => {
-        const v = c.get(r);
+      const nCols = flat.length;
+      const colFmt = new Array(nCols), colExact = new Array(nCols), colGet = new Array(nCols);
+      const colTone = new Array(nCols), colTxtCls = new Array(nCols), colWide = new Array(nCols), colAge = new Array(nCols), colStatus = new Array(nCols), colBold = new Array(nCols), colTxt = new Array(nCols), colZero = new Array(nCols);
+      for (let ci = 0; ci < nCols; ci++) {
+        const c = flat[ci];
+        colGet[ci] = c.get;
+        colTxt[ci] = !!c.txt;
+        colStatus[ci] = !!c.status;
+        colBold[ci] = !!c.bold;
+        colZero[ci] = !!c.zero;
+        colWide[ci] = !!c.wide;
+        colAge[ci] = c.label === "Age at Year-End";
         const tone = c.tone ? ` hz-${c.tone}` : "";
-        if (c.status) return `<td class="hz-s ${v === "Funded" ? "dz-o" : v === "Runs out" ? "dz-w" : "dz-b"}">${esc(v)}</td>`;
-        if (c.txt) return `<td class="${c.wide ? "hz-w" : "hz-c"}${tone}">${c.wide ? hzGetWhat(rc, v, r.__i) : esc(v) + (c.label === "Age at Year-End" && isRet(r) ? '<span class="rtg">Retired</span>' : "")}</td>`;
-        const formatted = hzGetFmt(rc, c, r);
-        return `<td class="${v < 0 ? "dz-b" : ""}${tone}" title="${hzGetExact(rc, c, r)}">${c.bold ? `<b>${formatted}</b>` : formatted}</td>`;
-      };
+        colTone[ci] = tone;
+        colTxtCls[ci] = (c.wide ? "hz-w" : "hz-c") + tone;
+        if (!c.txt && !c.status) {
+          let fArr = rc.fmtCache.get(c.label);
+          if (!fArr) { fArr = new Array(rc.nR); rc.fmtCache.set(c.label, fArr); }
+          colFmt[ci] = fArr;
+          let eArr = rc.exactCache.get(c.label);
+          if (!eArr) { eArr = new Array(rc.nR); rc.exactCache.set(c.label, eArr); }
+          colExact[ci] = eArr;
+        }
+      }
       const bodyParts = new Array(rows.length);
+      const whatArr = rc.whatHtml;
       for (let ri = 0; ri < rows.length; ri++) {
-        const r = rows[ri], retCls = isRet(r), isSel = r.__i === sel, onCls = isSel ? " sel" : "";
+        const r = rows[ri], rIdx = r.__i, rowRet = !r.today && !retBlank && Number(r.age) === retNum, retCls = rowRet ? " ret" : "", isSel = rIdx === sel, onCls = isSel ? " sel" : "";
         let tds = "";
-        for (let ci = 0; ci < flat.length; ci++) tds += cell(flat[ci], r);
-        bodyParts[ri] = `<tr data-hzr="${r.__i}" tabindex="0" aria-selected="${isSel}" class="${(onCls + retCls).trim()}">${tds}</tr>`;
+        for (let ci = 0; ci < nCols; ci++) {
+          const val = colGet[ci](r);
+          if (colStatus[ci]) {
+            tds += `<td class="hz-s ${val === "Funded" ? "dz-o" : val === "Runs out" ? "dz-w" : "dz-b"}">${esc(val)}</td>`;
+          } else if (colTxt[ci]) {
+            if (colWide[ci]) {
+              let wh = whatArr[rIdx];
+              if (wh === undefined) { wh = hzWhat(val); whatArr[rIdx] = wh; }
+              tds += `<td class="${colTxtCls[ci]}">${wh}</td>`;
+            } else {
+              const c = flat[ci];
+              tds += `<td class="${colTxtCls[ci]}">${esc(val)}${c.label === "Age at Year-End" && isRet(r) ? '<span class="rtg">Retired</span>' : ""}</td>`;
+            }
+          } else {
+            const fArr = colFmt[ci], eArr = colExact[ci];
+            let formatted = fArr[rIdx];
+            if (formatted === undefined) {
+              formatted = colZero[ci] && val === 0 ? "—" : hzC(val);
+              fArr[rIdx] = formatted;
+            }
+            let exact = eArr[rIdx];
+            if (exact === undefined) {
+              exact = esc(hzMoney(val, false));
+              eArr[rIdx] = exact;
+            }
+            tds += `<td class="${val < 0 ? "dz-b" : ""}${colTone[ci]}" title="${exact}">${colBold[ci] ? `<b>${formatted}</b>` : formatted}</td>`;
+          }
+        }
+        bodyParts[ri] = `<tr data-hzr="${rIdx}" tabindex="0" aria-selected="${isSel}" class="${(onCls + retCls).trim()}">${tds}</tr>`;
       }
       const tot = `<tr class="hz-tot">${flat.map((c, i) => {
         if (i === 0) return '<td class="hz-c"></td>';
@@ -335,8 +389,8 @@
     else if (part === "rc" && typeof el.insertAdjacentHTML === "function") el.insertAdjacentHTML("beforeend", h);
     else el.innerHTML = hzTable();
   };
-  function hzFilters(v, allCols) {
-    const earn = hzEarn(v), ph = [["all", "All years"], ["Earning", "Earning phase only"], ["Retired", "Retirement only"]];
+  function hzFilters(v, allCols, earnKnown) {
+    const earn = earnKnown != null ? earnKnown : hzEarn(v), ph = [["all", "All years"], ["Earning", "Earning phase only"], ["Retired", "Retirement only"]];
     const phase = earn ? `<div class="msd" data-hzmsd="phase"><span class="msd-t">Phase</span><select id="hzp" class="hz-ph" aria-label="Show phase">${ph.map(o => `<option value="${o[0]}"${(RP.ph || "all") === o[0] ? " selected" : ""}>${o[1]}</option>`).join("")}</select></div>` : "";
     return `<div class="msds hz-fr">${phase}${hzColsDropdown(v, earn, allCols)}</div>`;
   }
@@ -345,8 +399,8 @@
     if (!w) return "";
     const opt = (val, cur, t) => `<option value="${val}"${String(cur) === String(val) ? " selected" : ""}>${t}</option>`;
     return `<div class="card hz-report-card"><div class="rph2" data-rpx><div class="rpt"><h2>Year-by-year plan</h2>${window.rptInfo("Click or tap a row to highlight it · click a column heading to sort · Freeze keeps the first columns in view while you scroll · amounts in ₹ Lakh / Crore (hover for the exact amount)", "About this table")}</div>${fhpClientSelectHTML()}${window.rptCsv ? window.rptCsv("hzcsv") : '<button type="button" id="hzcsv" class="vr-ib vr-ib-csv" title="Copy as CSV" aria-label="Copy as CSV"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></button>'}</div>
-<div class="hz-ctrl-bar">${hzFilters(w.v, w.allCols)}<div class="tb hz-tb"><input id="hzq" type="search" placeholder="Search year, age, amount…" aria-label="Search year by year plan" value="${esc(RP.q || "")}"><select id="hzs" aria-label="Sort by">${opt(-1, RP.k, "Sort: S.No")}${w.flat.map((c, i) => opt(i, RP.k, "Sort: " + esc(c.label))).join("")}</select><select id="fzs" aria-label="Freeze columns">${[["0", "Freeze: none"], ["2", "Freeze: Year"], ["3", "Freeze: Year + Ages"]].map(o => `<option value="${o[0]}"${(document.body.dataset.fz || "2") === o[0] ? " selected" : ""}>${o[1]}</option>`).join("")}</select><button type="button" id="hzd" aria-label="Toggle sort direction" title="Toggle sort direction">${RP.d > 0 ? "▲" : "▼"}</button></div></div>
-${hzPhaseBar(w.v, w.rows, w.allRows, w.earnSummary)}
+<div class="hz-ctrl-bar">${hzFilters(w.v, w.allCols, w.earn)}<div class="tb hz-tb"><input id="hzq" type="search" placeholder="Search year, age, amount…" aria-label="Search year by year plan" value="${esc(RP.q || "")}"><select id="hzs" aria-label="Sort by">${opt(-1, RP.k, "Sort: S.No")}${w.flat.map((c, i) => opt(i, RP.k, "Sort: " + esc(c.label))).join("")}</select><select id="fzs" aria-label="Freeze columns">${[["0", "Freeze: none"], ["2", "Freeze: Year"], ["3", "Freeze: Year + Ages"]].map(o => `<option value="${o[0]}"${(document.body.dataset.fz || "2") === o[0] ? " selected" : ""}>${o[1]}</option>`).join("")}</select><button type="button" id="hzd" aria-label="Toggle sort direction" title="Toggle sort direction">${RP.d > 0 ? "▲" : "▼"}</button></div></div>
+${hzPhaseBar(w.v, w.rows, w.allRows, w.earnSummary, w.earn)}
 <div id="hz-rows">${hzTable(w)}</div>
 </div>`;
   };

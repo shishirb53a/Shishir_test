@@ -124,7 +124,7 @@
     if ($("dl")) $("dl").hidden = true;
     const tbar = CORE.root ? CORE.root.querySelector(".tb") : null; if (tbar) tbar.hidden = !status;
     if ($("bn")) $("bn").hidden = status;
-    const he = $("hedit"); if (he) he.textContent = status ? "\ud83d\udcca Summary" : "\u270f\ufe0f Edit Plan";
+    const he = $("hedit"); if (he) he.textContent = status ? "Summary" : "Edit Plan";
     if (CORE.root) CORE.root.classList.toggle("fh-sumv", !status);
     hdrActs();
   }

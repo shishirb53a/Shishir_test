@@ -245,8 +245,7 @@ html:not([data-minimal-theme="true"])[data-skin="enterprise"][lang][data-font]:n
 /* Restore crisp transitions on interactive controls (countering base.css blanket disable) */
 html:not([data-minimal-theme="true"])[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(
   button, a, input, select, textarea,
-  .ap-c, .ap-s, .uip-tc-sw, .dz-kpi, .rpk-c, .hp-kpi, .st-tile, .vp-pc, .hcard,
-  table tbody tr td
+  .ap-c, .ap-s, .uip-tc-sw, .dz-kpi, .rpk-c, .hp-kpi, .st-tile, .vp-pc, .hcard
 ) {
   transition:
     background-color var(--ds-dur) var(--ds-ease),

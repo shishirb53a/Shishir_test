@@ -22,8 +22,12 @@ function clearAgselIn(tbl,rcEl){
  if(tbl&&tbl.rows){var rs=tbl.rows;for(var i=0;i<rs.length;i++){if(rs[i].classList&&rs[i].classList.contains('agsel')){rs[i].classList.remove('agsel');rs[i].removeAttribute('aria-current')}}}
  if(rcEl&&rcEl.children){var cs=rcEl.children;for(var j=0;j<cs.length;j++){if(cs[j].classList&&cs[j].classList.contains('agsel')){cs[j].classList.remove('agsel');cs[j].removeAttribute('aria-current')}}}
 }
-const obs=new MutationObserver(function(recs){if(!window.__vrStashingRr&&shouldRun(recs))mark(false)});
-function mark(scroll){obs.disconnect();try{const m=document.getElementById('m');if(!m||UI.tab!=='Reports')return;
+const obs=new MutationObserver(function(recs){
+ if(window.__vrStashingRr)return;
+ if(typeof UI!=='undefined'&&((UI.tab&&UI.tab!=='Reports')||(UI.rv&&UI.rv!=='year'&&UI.rv!=='month'&&UI.rv!=='int')))return;
+ if(shouldRun(recs))mark(false);
+});
+function mark(scroll){obs.disconnect();try{const m=document.getElementById('m');if(!m||(typeof UI!=='undefined'&&((UI.tab&&UI.tab!=='Reports')||(UI.rv&&UI.rv!=='year'&&UI.rv!=='month'&&UI.rv!=='int'))))return;
 const rr=document.getElementById('rr');
 const tbl=rr?(findChild(rr,'TABLE','rt')||rr.querySelector('table.rt')):null;
 const rcEl=rr?(findChild(rr,'DIV','rc')||rr.querySelector('.rc')):null;
