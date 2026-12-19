@@ -7,7 +7,10 @@
 (function(){
 var KEY='vr-rep-max',pref=true,raf=0,fitTimer=0,fitting=false,forceRefit=false;
 var FIT_SEL='table.rt,table.vp-t,table.sx-t';
-try{pref=localStorage.getItem(KEY)!=='0'}catch(e){}
+function isCompactViewport(){
+ return typeof window!=='undefined'&&typeof window.innerWidth==='number'&&window.innerWidth<=1040;
+}
+try{var _raw=localStorage.getItem(KEY);pref=_raw==='0'?false:_raw==='1'?true:!isCompactViewport()}catch(e){}
 var IC={
  max:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
  min:'<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
@@ -176,6 +179,7 @@ function fitTable(tbl){
  if(!tbl||!tbl.parentElement||!tbl.style)return;
  var wrap=tbl.parentElement;
  if(wrap.scrollLeft)wrap.scrollLeft=0;
+ if(isCompactViewport()&&tbl.classList&&tbl.classList.contains('hz-t')){resetTable(tbl,false);return}
  var avail=wrap.clientWidth||0;
  if(avail<=0)return;
  var sig=fitSig(tbl,avail);
@@ -629,9 +633,6 @@ function syncRetirement(){
  if(btn.hidden!==!rep)btn.hidden=!rep;paint(btn,want);
  syncPdfBtn('fh-pdf','vr-ib vr-ib-pdf fh-pdf',btn.parentNode,btn,want)}
 var lastBgTheme='',lastBgVal='';
-function isCompactViewport(){
- return typeof window!=='undefined'&&typeof window.innerWidth==='number'&&window.innerWidth<=1040;
-}
 function syncPage(){
  var m=document.getElementById('m'),host=m&&m.querySelector('[data-rpx]'),btn=document.getElementById('rp-max');
  if(!m)return;

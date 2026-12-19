@@ -1636,6 +1636,12 @@ html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(
   }
 }
 
+@media (max-width: 1040px) {
+  html body #m:not(.vr-rmax) .hz-report-card .hz-ctrl-bar #fzs {
+    display: none !important;
+  }
+}
+
 @media (max-width: 640px) {
   html body #m .mp-card .mp-ctrl-bar,
   html body #m .hz-report-card .hz-ctrl-bar {
@@ -1675,6 +1681,8 @@ html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(
   html body #m .hz-report-card .hz-ctrl-bar .msd[data-hzcols] .msd-p {
     left: 0;
     right: auto;
+    max-width: min(320px, calc(100vw - 44px));
+    box-sizing: border-box;
   }
 
   html body #m .mp-card .mp-ctrl-bar :is(select#rsf, select#fzs),
@@ -1687,6 +1695,10 @@ html[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(
     min-width: 0;
     min-height: 40px !important;
     height: 40px !important;
+  }
+
+  html body #m:not(.vr-rmax) .hz-report-card .hz-ctrl-bar select#hzs {
+    flex: 1 1 calc(100% - 52px);
   }
 
   html body #m .mp-card .mp-ctrl-bar button#rsd,

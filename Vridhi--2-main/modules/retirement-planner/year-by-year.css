@@ -50,27 +50,30 @@ html body .hz-card .hz-ct .rtg{margin-left:6px}
 html body .hz-es-wrap{margin:0 0 12px}
 html body .hz-es-note{margin:0 0 8px;font-size:12px;line-height:1.45;color:var(--mu)}
 html body .hz-es{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:0}
-html body .hz-es>div{padding:10px 13px;border:1px solid var(--ds-border,var(--bd));border-radius:var(--ds-r-box,10px);background:var(--ds-surface-2,var(--card));display:flex;flex-direction:column;gap:3px}
+html body .hz-es>div{padding:10px 13px;border:1px solid var(--ds-border,var(--bd));border-radius:var(--ds-r-box,10px);background:var(--ds-surface-2,var(--card));display:flex;flex-direction:column;gap:3px;min-width:0}
 html body .hz-es small{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mu)}
-html body .hz-es b{font-size:15px;font-weight:750;color:var(--tx);font-variant-numeric:tabular-nums lining-nums}
+html body .hz-es b{font-size:15px;font-weight:750;color:var(--tx);font-variant-numeric:tabular-nums lining-nums;overflow-wrap:anywhere}
 
 /* Mobile cards & lazy breakdown drawer */
 html body .hz-cards{display:none}
-html body .hz-card{border:1px solid var(--ds-border,var(--bd));border-radius:var(--ds-r-box,10px);padding:12px 14px;margin:0 0 10px;background:var(--ds-surface,var(--card));cursor:pointer;content-visibility:auto;contain-intrinsic-size:auto 175px;touch-action:manipulation}
+html body .hz-card{border:1px solid var(--ds-border,var(--bd));border-radius:var(--ds-r-box,10px);padding:12px 14px;margin:0 0 10px;background:var(--ds-surface,var(--card));cursor:pointer;content-visibility:auto;contain-intrinsic-size:auto 175px;touch-action:manipulation;min-width:0}
 html body .hz-card.sel{border-color:var(--ds-accent,var(--ac));background:var(--ds-accent-soft,color-mix(in srgb,var(--ac) 12%,var(--card)))}
-html body .hz-chd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
-html body .hz-ct{font-size:15px;font-weight:750;margin:0;color:var(--tx)}
-html body .hz-cn{color:var(--mu);font-size:12px;line-height:1.4;margin:0 0 8px;padding-bottom:8px;border-bottom:1px solid var(--ds-border-subtle,var(--bd))}
-html body .hz-chip{display:inline-flex;align-items:center;padding:2px 8px;border-radius:var(--ds-r-sm,6px);font-size:11px;font-weight:700;border:1px solid var(--ds-border,var(--bd));background:var(--ds-surface-2,var(--card));white-space:nowrap}
+html body .hz-chd{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 8px;margin-bottom:4px}
+html body .hz-ct{font-size:15px;font-weight:750;margin:0;color:var(--tx);min-width:0}
+html body .hz-cn{color:var(--mu);font-size:12px;line-height:1.45;margin:0 0 8px;padding-bottom:8px;border-bottom:1px solid var(--ds-border-subtle,var(--bd));overflow-wrap:break-word}
+html body .hz-chip{display:inline-flex;align-items:center;padding:2px 8px;border-radius:var(--ds-r-sm,6px);font-size:11px;font-weight:700;border:1px solid var(--ds-border,var(--bd));background:var(--ds-surface-2,var(--card));white-space:nowrap;flex:none}
 html body .hz-km{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 8px}
 html body .hz-km>div{padding:7px 9px;border:1px solid var(--ds-border-subtle,var(--bd));border-radius:var(--ds-r-ctl,8px);background:var(--ds-surface-2,var(--card));min-width:0}
 html body .hz-km small{display:block;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--mu);margin-bottom:2px}
 html body .hz-km b{display:block;font-size:13px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums lining-nums}
-html body .hz-dt{border-top:1px solid var(--ds-border-subtle,var(--bd));padding-top:6px;margin-top:2px}
-html body .hz-dt>summary{cursor:pointer;font-size:12px;font-weight:650;color:var(--ds-accent,var(--ac));list-style:none;display:inline-flex;align-items:center;gap:4px;touch-action:manipulation}
-html body .hz-dt .kv{margin-top:8px;display:flex;flex-direction:column;gap:2px}
-html body .hz-cr{display:flex;justify-content:space-between;gap:14px;padding:4px 0;font-size:13px;align-items:baseline}
-html body .hz-cr span:first-child{flex:1 1 auto;min-width:0;color:var(--mu);text-align:left;white-space:normal}
+html body .hz-dt{border-top:1px solid var(--ds-border-subtle,var(--bd));padding-top:4px;margin-top:2px}
+html body .hz-dt>summary{cursor:pointer;font-size:12.5px;font-weight:650;color:var(--ds-accent,var(--ac));list-style:none;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:4px 0;touch-action:manipulation}
+html body .hz-dt>summary::-webkit-details-marker{display:none}
+html body .hz-dt>summary::after{content:"";width:6px;height:6px;border-right:1.8px solid currentColor;border-bottom:1.8px solid currentColor;transform:rotate(45deg);margin-top:-2px;transition:transform .15s}
+html body .hz-dt[open]>summary::after{transform:rotate(-135deg);margin-top:2px}
+html body .hz-dt .kv{margin-top:6px;display:flex;flex-direction:column;gap:2px}
+html body .hz-cr{display:flex;justify-content:space-between;gap:12px;padding:5px 0;font-size:13px;align-items:baseline}
+html body .hz-cr span:first-child{flex:1 1 auto;min-width:0;color:var(--mu);text-align:left;white-space:normal;overflow-wrap:break-word}
 html body .hz-cr span:last-child{flex:none;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums lining-nums}
 html body .hz-cr.hz-b{font-weight:750;border-top:1px dashed var(--ds-border,var(--bd));margin-top:3px;padding-top:6px}
 html body .hz-cr.hz-b span:first-child{color:var(--tx)}
@@ -86,4 +89,12 @@ html body .fh-page .hz-tb select{flex:1 1 150px;min-width:0;max-width:100%;text-
 html body .fh-page .hz-tb #fzs{max-width:190px}
 html body .fh-page .card{min-width:0}
 @media (max-width:1040px){html body .hz-cards{display:block}html body .hz-wrap{display:none}}
-@media (max-width:540px){html body .hz-km{grid-template-columns:1fr 1fr}}
+@media (max-width:540px){
+  html body .hz-es{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  html body .hz-es>div{padding:8px 10px}
+  html body .hz-es b{font-size:14px}
+  html body .hz-card{padding:11px 12px}
+  html body .hz-km{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  html body .hz-km>div:last-child:nth-child(odd){grid-column:1 / -1}
+  html body .hz-cr{font-size:12.5px}
+}
