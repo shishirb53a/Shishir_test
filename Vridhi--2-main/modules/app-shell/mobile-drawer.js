@@ -145,6 +145,14 @@
         crumbs: ["Goal Planner", "Reports", rvLabels[rvKey]]
       };
     }
+    if (tab === "Visual Wealth Report") {
+      return {
+        id: "vw:report",
+        group: "retire",
+        title: "Retirement Planner \u00B7 Visual wealth report",
+        crumbs: ["Retirement Planner", "Visual wealth report"]
+      };
+    }
     if (tab === "Retirement planner" || tab === "RP Reports") {
       if (rp.tab === "report") {
         if (rp.rv === "yy") {
@@ -223,7 +231,8 @@
         items: [
           { id: "rp:status", label: "Planner" },
           { id: "rp:clients", label: "Clients" },
-          { id: "rp:yy", label: "Year by year" }
+          { id: "rp:yy", label: "Year by year" },
+          { id: "vw:report", label: "Visual wealth report" }
         ]
       });
     }
@@ -658,6 +667,20 @@
           UI.rk = "a";
           UI.rd = 1;
           UI.rq = "";
+          render();
+          if (window.scrollTo) window.scrollTo(0, 0);
+          return;
+        }
+      }
+      if (kind === "vw") {
+        if (window.VisualWealthReport && typeof window.VisualWealthReport.open === "function") {
+          window.VisualWealthReport.open();
+          return;
+        }
+        var navVw = document.querySelector('#nav [data-t="Visual Wealth Report"]');
+        if (navVw) { navVw.click(); return; }
+        if (typeof UI !== "undefined" && typeof render === "function") {
+          UI.tab = "Visual Wealth Report";
           render();
           if (window.scrollTo) window.scrollTo(0, 0);
           return;

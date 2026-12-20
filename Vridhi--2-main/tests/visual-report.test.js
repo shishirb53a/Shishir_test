@@ -1,0 +1,213 @@
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const assert = require('assert');
+const { performance } = require('perf_hooks');
+
+const ROOT = path.join(__dirname, '..');
+const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const css = fs.readFileSync(path.join(ROOT, 'modules/visual-report/visual-report.css'), 'utf8');
+const js = fs.readFileSync(path.join(ROOT, 'modules/visual-report/visual-report.js'), 'utf8');
+const fhEngine = fs.readFileSync(path.join(ROOT, 'modules/retirement-planner/engine.js'), 'utf8');
+const stEngine = fs.readFileSync(path.join(ROOT, 'modules/stress-test/engine.js'), 'utf8');
+
+function checkBraces(s) {
+  let d = 0, c = false, q = null;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i], nx = s[i + 1];
+    if (c) { if (ch === '*' && nx === '/') { c = false; i++; } continue; }
+    if (q) { if (ch === '\\') { i++; continue; } if (ch === q) q = null; continue; }
+    if (ch === '/' && nx === '*') { c = true; i++; continue; }
+    if (ch === '"' || ch === "'") { q = ch; continue; }
+    if (ch === '{') d++;
+    else if (ch === '}') { d--; if (d < 0) return false; }
+  }
+  return !c && !q && d === 0;
+}
+
+function makeHost() {
+  const listeners = {};
+  const els = {};
+  return {
+    innerHTML: '',
+    listeners,
+    addEventListener(type, fn) { (listeners[type] = listeners[type] || []).push(fn); },
+    removeEventListener(type, fn) {
+      listeners[type] = (listeners[type] || []).filter(f => f !== fn);
+    },
+    querySelector(sel) { return els[sel] || null; },
+    querySelectorAll() { return []; },
+    fire(type, ev) { (listeners[type] || []).forEach(fn => fn(ev)); }
+  };
+}
+
+let passed = 0;
+function test(name, fn) {
+  fn();
+  passed++;
+  console.log('  PASS:', name);
+}
+
+console.log('Running Vriddhi Visual Wealth Report tests...');
+
+test('index.html loads visual-report.js and visual-report.css in correct cascade order', () => {
+  const iSt = html.indexOf('modules/stress-test/ui.js');
+  const iVwJs = html.indexOf('modules/visual-report/visual-report.js?v=1');
+  const iFs = html.indexOf('modules/reports/financial-statement.css');
+  const iVwCss = html.indexOf('modules/visual-report/visual-report.css?v=1');
+  const iMax = html.indexOf('modules/report-maximize/report-maximize.css');
+  assert.ok(iVwJs > iSt, 'visual-report.js must load after stress-test/ui.js');
+  assert.ok(iVwCss > iFs && iVwCss < iMax, 'visual-report.css must load after financial-statement.css and before report-maximize.css');
+});
+
+test('visual-report.css has balanced braces and dark/print support', () => {
+  assert.ok(checkBraces(css), 'CSS braces unbalanced');
+  assert.ok(css.includes('html[data-theme="dark"]'), 'Dark mode block missing');
+  assert.ok(css.includes('@media print') && css.includes('size: A4 landscape'), 'A4 landscape print rules missing');
+  assert.ok(css.includes('tabular-nums'), 'Tabular numerals missing');
+});
+
+test('visual-report.js is CSP-safe (no inline scripts, eval, or on* handlers)', () => {
+  assert.ok(!/\bon(click|change|input|keydown|mousemove|submit)\s*=/i.test(js), 'Found inline event handler attribute');
+  assert.ok(!/\beval\s*\(|new\s+Function/.test(js), 'Found dynamic code execution');
+  assert.ok(!/https?:\/\/cdn|chart\.js|echarts|d3\./i.test(js), 'Found external chart library reference');
+});
+
+test('renders all 6 SVG charts cleanly with real FreedomHorizon & StressTest engines within 50ms', () => {
+  const ls = {};
+  const ctx = {
+    window: null,
+    globalThis: null,
+    localStorage: {
+      getItem: k => ls[k] || null,
+      setItem: (k, v) => { ls[k] = String(v); },
+      removeItem: k => { delete ls[k]; }
+    },
+    Date, Math, Number, String, Array, Object, JSON, RegExp, isFinite, parseInt, parseFloat, console, setTimeout, clearTimeout
+  };
+  ctx.window = ctx;
+  ctx.globalThis = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(fhEngine, ctx);
+  vm.runInContext(stEngine, ctx);
+  vm.runInContext(js, ctx);
+
+  assert.ok(Array.isArray(ctx.VRMODULES) && ctx.VRMODULES.some(m => m.tab === 'Visual Wealth Report'),
+    'Module must register in VRMODULES');
+
+  const sampleInp = Object.assign({}, ctx.FreedomHorizon.defaults(), {
+    age: 48, retire: 60, until: 85, corpus: 27500000, monthly: 100000,
+    children: 2, childAge1: 16, childAge2: 12,
+    weddingAge1: 28, weddingAge2: 28,
+    feeYears1: 4, feeYears2: 4,
+    annualFee1: 500000, annualFee2: 500000,
+    educationFund1: 2750000, weddingFund1: 2750000,
+    educationFund2: 2750000, weddingFund2: 2750000,
+    houseFund: 11000000, buffer: 2750000, bufferRoi: 6,
+    roi: 8, houseInflation: 6, educationInflation: 8, weddingInflation: 7,
+    reduceAge: 70, reducePercent: 20, preEarn: 0, preRoi: 6, hasPreEarn: '0'
+  });
+
+  const provider = {
+    clients: () => [{ id: 'c1', name: 'Rajesh Sharma' }],
+    activeId: () => 'c1',
+    inputs: () => sampleInp,
+    stressSettings: () => null,
+    portfolioCalc: () => ({
+      rows: [
+        { year: 2026, tot: 10000000, add: 0 },
+        { year: 2031, tot: 18500000, add: 1000000 },
+        { year: 2036, tot: 32000000, add: 1000000 },
+        { year: 2041, tot: 54000000, add: 1000000 }
+      ]
+    }),
+    policyData: () => ({
+      sum: { count: 2, payLump: 1500000, payRegular: 950000 },
+      byFy: [{ fy: 2030, payout: 100000, lump: 500000 }],
+      events: [{ kind: 'maturity', date: '2035-06-15', amt: 1500000 }]
+    }),
+    go: () => {}
+  };
+
+  const host = makeHost();
+  const t0 = performance.now();
+  const inst = ctx.VisualWealthReport.mount(host, provider);
+  const dt = performance.now() - t0;
+
+  assert.ok(dt < 50, `Expected render under 50ms, took ${dt.toFixed(1)}ms`);
+  assert.ok(host.innerHTML.includes('data-vw-fan-svg'), 'Fan chart SVG missing');
+  assert.ok(host.innerHTML.includes('Money buckets donut chart'), 'Money buckets donut SVG missing');
+  assert.ok(host.innerHTML.includes('data-vw-cf-svg'), 'Cashflow bridge SVG missing');
+  assert.ok(host.innerHTML.includes('14 stress test scenarios ranked'), 'Stress ranking SVG missing');
+  assert.ok(host.innerHTML.includes('Wealth compounding stacked area chart'), 'Compounding area SVG missing');
+  assert.ok(host.innerHTML.includes('Life milestones and policy payout timeline'), 'Timeline SVG missing');
+  assert.ok(host.innerHTML.includes('Rajesh Sharma'), 'Client name missing');
+  assert.ok(host.innerHTML.includes('Policy maturity'), 'Policy maturity milestone missing');
+
+  // Test interactive mode switch (Base -> Compare)
+  host.fire('click', {
+    target: {
+      closest: sel => sel === '[data-vw-mode]' ? { getAttribute: () => 'compare' } : null
+    }
+  });
+  assert.strictEqual(inst.state.mode, 'compare', 'Compare mode toggle failed');
+  assert.ok(host.innerHTML.includes('Scenario A') && host.innerHTML.includes('Scenario B'), 'Compare pickers missing');
+
+  // Test bar click cross-highlight
+  host.fire('click', {
+    target: {
+      closest: sel => sel === '[data-vw-scen]' ? { getAttribute: () => '4' } : null
+    }
+  });
+  assert.strictEqual(inst.state.selectedScen, 4, 'Stress bar click cross-highlight failed');
+
+  inst.destroy();
+});
+
+test('renders graceful empty states without errors when client has no saved plan or policies', () => {
+  const ctx = {
+    window: null, globalThis: null,
+    Date, Math, Number, String, Array, Object, JSON, RegExp, isFinite, parseInt, parseFloat, console, setTimeout, clearTimeout
+  };
+  ctx.window = ctx;
+  ctx.globalThis = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(js, ctx);
+
+  const host = makeHost();
+  const inst = ctx.VisualWealthReport.mount(host, {
+    clients: () => [{ id: 'empty', name: 'New Client' }],
+    activeId: () => 'empty',
+    inputs: () => null,
+    stressSettings: () => null,
+    portfolioCalc: () => null,
+    policyData: () => null,
+    go: () => {}
+  });
+
+  assert.ok(host.innerHTML.includes('No plan'), 'Empty status label missing');
+  assert.ok(host.innerHTML.includes('Open Retirement Planner'), 'Empty CTA missing');
+  assert.ok(host.innerHTML.includes('Open Holdings'), 'Holdings empty CTA missing');
+  assert.ok(host.innerHTML.includes('Open Policies'), 'Policies empty CTA missing');
+  inst.destroy();
+});
+
+test('places Visual wealth report under Retirement Planner right below Year by year', () => {
+  const drawerJs = fs.readFileSync(path.join(ROOT, 'modules/app-shell/mobile-drawer.js'), 'utf8');
+  const appJs = fs.readFileSync(path.join(ROOT, 'modules/app-core/app.js'), 'utf8');
+  const retireMatch = drawerJs.match(/id:\s*"retire"[\s\S]*?items:\s*\[([\s\S]*?)\]/);
+  const goalMatch = drawerJs.match(/id:\s*"goal"[\s\S]*?items:\s*\[([\s\S]*?)\]/);
+  assert.ok(retireMatch && goalMatch, 'Could not locate goal/retire nav groups');
+  assert.ok(!goalMatch[1].includes('vw:report'), 'vw:report must be removed from Goal Planner group');
+  const idxYy = retireMatch[1].indexOf('rp:yy');
+  const idxVw = retireMatch[1].indexOf('vw:report');
+  assert.ok(idxYy > -1 && idxVw > idxYy, 'vw:report must sit immediately below rp:yy in Retirement Planner');
+  assert.ok(drawerJs.includes('id: "vw:report",\n        group: "retire"'), 'vw:report route must belong to retire group');
+  assert.ok(drawerJs.includes('crumbs: ["Retirement Planner", "Visual wealth report"]'), 'vw:report breadcrumbs must use Retirement Planner');
+  assert.ok(appJs.includes("tab==='Visual Wealth Report')return'access_retirement_planner'"), 'Permission must match Retirement Planner');
+  assert.ok(appJs.includes("m.tab!=='Stress Test'&&m.tab!=='Visual Wealth Report'"), 'Top bar must not show a duplicate standalone button');
+});
+
+console.log(`All ${passed} Visual Wealth Report tests passed.`);
