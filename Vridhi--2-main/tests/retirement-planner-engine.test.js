@@ -12,7 +12,7 @@ const uiSource = ['ui-core.js', 'ui-wizard.js', 'ui-summary.js', 'ui-wizard-flow
 const reportCss = fs.readFileSync(path.join(root, 'modules', 'retirement-planner', 'year-by-year.css'), 'utf8');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const moduleScript = html.indexOf('<script src="modules/retirement-planner/engine.js?v=132"></script>');
-const uiScript = html.indexOf('<script src="modules/retirement-planner/ui-core.js?v=168"></script>');
+const uiScript = html.indexOf('<script src="modules/retirement-planner/ui-core.js?v=169"></script>');
 const bodyEnd = html.indexOf('</body>');
 assert.ok(moduleScript >= 0 && uiScript > moduleScript, 'Retirement Planner engine loads before its UI');
 assert.ok(!html.includes('<script id="fh-engine">'), 'Retirement Planner engine is no longer duplicated inline');

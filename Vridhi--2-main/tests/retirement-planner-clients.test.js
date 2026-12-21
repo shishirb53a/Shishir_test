@@ -648,5 +648,51 @@ function dispatch(listeners, type, evt) {
   assert.strictEqual(cmpBtnStub.textContent, 'Compare (2)', 'Surgical update refreshes Compare button count to 2');
   assert.strictEqual(cmpBtnStub.disabled, false, 'Compare button enables once 2 plans are selected');
 
-  console.log('  ok   Retirement Planner Clients drawer, inline table, compare matrix, lazy portal, caching, surgical updates, and keyboard access work cleanly');
+  // N. Brand-new client ("test ") starts with blank personal fields (no Shishir sample defaults) while saved clients & FHE.defaults() stay intact
+  {
+    const savedClientId = 'feasible';
+    const savedProfile = context.S.fhp.profiles[savedClientId];
+    if (savedProfile && savedProfile.v) {
+      const savedCopy = Object.assign({}, savedProfile.v);
+      env.context.__RPUI_NS.fhpSwitch(savedClientId, true);
+      assert.strictEqual(env.context.__RPUI_NS.FH.v.age, String(savedCopy.age), 'Saved client age is restored intact');
+    }
+    const removableId = Object.keys(context.S.fhp.profiles).find(id => id !== savedClientId);
+    if (removableId && Object.keys(context.S.fhp.profiles).length >= 30) env.context.__RPUI_NS.fhpDelete(removableId);
+    const addErr = env.context.__RPUI_NS.fhpAdd('test ');
+    assert.strictEqual(addErr, '', 'Adding client "test " succeeds cleanly');
+    const created = env.context.__RPUI_NS.fhpList().find(p => p.active);
+    assert.strictEqual(created.name, 'test', 'Trailing space in "test " is trimmed');
+    assert.strictEqual(context.S.fh, null, 'Brand-new client has no saved S.fh plan yet');
+    const blankV = env.context.__RPUI_NS.FH.v;
+    assert.strictEqual(blankV.age, '', 'Family age starts blank for new client');
+    assert.strictEqual(blankV.children, '0', 'Family children defaults to 0 (no sample kids)');
+    assert.strictEqual(blankV.classToday1, '', 'Family classToday1 starts blank');
+    assert.strictEqual(blankV.classToday2, '', 'Family classToday2 starts blank');
+    assert.strictEqual(blankV.retire, '', 'Retirement Readiness retire age starts blank');
+    assert.strictEqual(blankV.until, '', 'Retirement Readiness planning age starts blank');
+    assert.strictEqual(blankV.corpus, '', 'Retirement Readiness corpus starts blank');
+    assert.strictEqual(blankV.roi, '', 'Retirement Readiness roi starts blank');
+    assert.strictEqual(blankV.preOn, '0', 'Pre-Retirement Phase toggle starts unchecked');
+    assert.strictEqual(blankV.preEarn, '', 'Pre-Retirement Phase earnings start blank');
+    assert.strictEqual(blankV.preRoi, '', 'Pre-Retirement Phase return starts blank');
+    assert.strictEqual(blankV.houseFund, '', 'Money Buckets houseFund starts blank');
+    assert.strictEqual(blankV.buffer, '', 'Money Buckets buffer starts blank');
+    assert.strictEqual(blankV.monthly, '', 'Household monthly living starts blank');
+    assert.ok(env.context.FreedomHorizon.validateAll(blankV).length > 0, 'Blank new client fails validation until required fields are filled');
+    assert.strictEqual(env.context.FreedomHorizon.defaults().corpus, 30000000, 'engine.defaults() remains untouched');
+    if (savedProfile && savedProfile.v) {
+      env.context.__RPUI_NS.fhpSwitch(savedClientId, true);
+      assert.strictEqual(env.context.__RPUI_NS.FH.v.corpus, String(savedProfile.v.corpus), 'Switching back to saved client restores saved corpus without bleed');
+      assert.strictEqual(env.context.__RPUI_NS.FH.v.preOn, String(savedProfile.v.preOn), 'Switching back to saved client restores saved preOn state');
+    }
+    const blankCreated = env.context.__RPUI_NS.fhpList().find(p => p.id === created.id);
+    if (blankCreated) {
+      env.context.__RPUI_NS.fhpSwitch(created.id, true);
+      assert.strictEqual(env.context.__RPUI_NS.FH.v.age, '', 'Switching back to unsaved client stays blank without bleeding saved data');
+      assert.strictEqual(env.context.__RPUI_NS.FH.v.corpus, '', 'Unsaved client corpus stays blank after switching from saved client');
+    }
+  }
+
+  console.log('  ok   Retirement Planner Clients drawer, inline table, compare matrix, lazy portal, caching, surgical updates, blank new-client init, and keyboard access work cleanly');
 })();

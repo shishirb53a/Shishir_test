@@ -55,16 +55,16 @@
     if (FH.mode === "done") FH.mode = "wizard";
     updateLive();
   }
-  const FAM_UI = { age: { label: "Age" }, children: { label: "Children" }, childAge: { label: "Age", ph: "Optional" },
+  const FAM_UI = { age: { label: "Age", ph: "e.g. 45" }, children: { label: "Children" }, childAge: { label: "Age", ph: "Optional" },
     stage: { label: "Stage" }, classToday: { label: "Class", ph: "1–12" }, weddingAge: { label: "Wedding age", ph: "Age" },
-    retire: { label: "Target Retirement Age", ph: "Optional" }, until: { label: "Planning Age" },
-    corpus: { label: "Current Corpus (₹)" }, roi: { label: "Expected Return (%)" },
-    preEarn: { label: "Annual Earnings (₹)" }, preRoi: { label: "Expected Return on Earnings (%)" },
-    monthly: { label: "Monthly Living (₹)" }, houseInflation: { label: "Annual Inflation (%)" }, reduceAge: { label: "Reduce After Age" }, reducePercent: { label: "Reduce By (%)" },
+    retire: { label: "Target Retirement Age", ph: "Optional" }, until: { label: "Planning Age", ph: "e.g. 85" },
+    corpus: { label: "Current Corpus (₹)", ph: "e.g. 5000000" }, roi: { label: "Expected Return (%)", ph: "e.g. 8" },
+    preEarn: { label: "Annual Earnings (₹)", ph: "e.g. 1200000" }, preRoi: { label: "Expected Return on Earnings (%)", ph: "e.g. 6" },
+    monthly: { label: "Monthly Living (₹)", ph: "e.g. 75000" }, houseInflation: { label: "Annual Inflation (%)", ph: "e.g. 5" }, reduceAge: { label: "Reduce After Age", ph: "e.g. 60" }, reducePercent: { label: "Reduce By (%)" },
     incName: { label: "Source Name", ph: "e.g. Rental income, Pension" }, incAmt: { label: "Annual Income Today (₹)" }, incGrowth: { label: "Annual Growth Rate (%)" },
     incFrom: { label: "Start Year", ph: "e.g. 2027" }, incTo: { label: "End Year", ph: "e.g. 2040" },
-    educationInflation: { label: "Education Inflation (%)" }, feeYears: { label: "Fee Years Left" }, annualFee: { label: "Annual Fee (₹)" },
-    weddingInflation: { label: "Wedding Inflation (%)" }, weddingYears: { label: "Years Until Wedding" }, weddingCost: { label: "Wedding Budget (₹)" } };
+    educationInflation: { label: "Education Inflation (%)", ph: "e.g. 10" }, feeYears: { label: "Fee Years Left", ph: "e.g. 4" }, annualFee: { label: "Annual Fee (₹)", ph: "e.g. 300000" },
+    weddingInflation: { label: "Wedding Inflation (%)", ph: "e.g. 8" }, weddingYears: { label: "Years Until Wedding", ph: "e.g. 10" }, weddingCost: { label: "Wedding Budget (₹)", ph: "e.g. 1500000" } };
   const BK_UI = { houseFund: { pct: true }, buffer: { pct: true }, bufferRoi: { mini: "Return (%)", pct: false },
     educationFund: { mini: "Education", pct: true }, weddingFund: { mini: "Wedding", pct: true } };
   function fieldHTML(f) {
@@ -122,7 +122,7 @@
     const cells = slim ? [] : [st("Corpus today", M(Number(v.corpus) || 0), "available now")];
     if (es.on && !slim) cells.push(st("Earnings a year", M(es.earn), `${yr(R)} = ${M(es.total)}`));
     if (es.on && !slim) cells.push(st("Return on savings", `${es.roi}%`, "on what earnings leave over"));
-    if (!slim) cells.push(st("Portfolio return", `${Number(v.roi)}%`, "on the corpus"));
+    if (!slim) cells.push(st("Portfolio return", !FHE.isBlank(v.roi) && Number.isFinite(Number(v.roi)) ? `${Number(v.roi)}%` : "—", "on the corpus"));
     return `<section class="pt" aria-label="Planning period"><div class="pt-h"><span>Planning period</span><span>${yr(total)} \u00b7 Age ${age}\u2013${until}</span></div><div class="pt-bar">${bar}<span class="pt-ar pt-end">Age ${until}</span></div>${cells.length ? `<div class="pt-g">${cells.join("")}</div>` : ""}</section>`;
   }
   /* Pre-Retirement Earning Phase card: a switch plus two inputs, styled like the other Retirement Timeline cards. */

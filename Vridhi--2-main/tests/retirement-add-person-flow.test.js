@@ -520,7 +520,7 @@ function buildValidPlan(FHE, overrides) {
   assert.ok(env.dg.classList.contains('fh'), 'Opened dialog is the Retirement Planner modal (#fh)');
   const fhForm = env.dg.querySelector('#fh');
   assert.ok(fhForm, 'Retirement Planner wizard form is mounted inside modal');
-  assert.strictEqual(env.dg.querySelector('#fh-count').textContent, 'Step 1 of 6', 'Wizard opens at Step 1 of 6 (Family)');
+  assert.strictEqual(env.dg.querySelector('#fh-count').textContent, 'Step 1 of 4', 'Wizard opens at Step 1 of 4 (Family, 0 default children)');
   assert.strictEqual(env.dg.querySelector('#fh-s-status').hidden, false, 'Plan inputs step panel is visible');
   assert.strictEqual(env.dg.querySelector('#fh-s-summary').hidden, true, 'Summary tab is hidden while creating plan');
   assert.strictEqual(env.doc.activeElement && env.doc.activeElement.id, 'fh-age', 'Focus lands inside Step 1 input (not stolen back by Add person trigger)');
@@ -614,15 +614,23 @@ function buildValidPlan(FHE, overrides) {
   assert.strictEqual(env.ctx.S.fhp.profiles.meera.v, null, 'Meera starts with null saved plan');
 
   // Customize inputs inside wizard & complete via Finish -> Add to Planner
-  const ageInput = env.dg.querySelector('#fh-age');
-  ageInput.value = '40';
-  ageInput.dispatchEvent({ type: 'input', target: ageInput });
-  const childrenInput = env.dg.querySelector('#fh-children');
-  childrenInput.value = '0';
-  childrenInput.dispatchEvent({ type: 'input', target: childrenInput });
-  const corpusInput = env.dg.querySelector('#fh-corpus');
-  corpusInput.value = '25000000';
-  corpusInput.dispatchEvent({ type: 'input', target: corpusInput });
+  const setVal = (sel, val) => {
+    const el = env.dg.querySelector(sel);
+    el.value = val;
+    el.dispatchEvent({ type: 'input', target: el });
+  };
+  setVal('#fh-age', '40');
+  setVal('#fh-children', '0');
+  setVal('#fh-until', '85');
+  setVal('#fh-corpus', '25000000');
+  setVal('#fh-roi', '8');
+  setVal('#fh-houseFund', '12000000');
+  setVal('#fh-buffer', '1500000');
+  setVal('#fh-bufferRoi', '6');
+  setVal('#fh-monthly', '90000');
+  setVal('#fh-houseInflation', '5');
+  setVal('#fh-reduceAge', '60');
+  setVal('#fh-reducePercent', '20');
 
   env.dg.querySelector('#fh-finish').click();
   assert.ok(env.ctx.S.fh && env.ctx.S.fh.v.age === '40', 'Finish validates and saves Meera plan into S.fh');

@@ -19,6 +19,27 @@
   const FH = { v: null, step: "family", house: "expenses", plan: "ready", incEdit: 0, incNew: 0, incUndo: null, lumpEdit: 0, lumpNew: 0, lumpUndo: null, sel: { college: 1, weddings: 1 }, sig: "",
     sec: "status", mode: "wizard", doneAt: 0, defAlloc: false, smTab: "buckets", lumpRange: "" };
   const initValues = () => { FH.v = {}; for (const f of FHE.FIELDS) FH.v[f.id] = String(f.initial); FH.defAlloc = false; };
+  // Brand-new unsaved plans start blank for personal/financial inputs (no sample client leakage).
+  // Neutral structural selects/toggles start at safe defaults; engine.defaults() stays untouched for legacy hydration and tests.
+  const NEW_CLIENT_DEFAULTS = Object.freeze({
+    children: "0",
+    stage1: "0",
+    stage2: "0",
+    preOn: "0",
+    incomeOn: "0",
+    incomeCount: "1",
+    lumpCount: "0",
+    lumpTreatment1: "keep"
+  });
+  const initBlankValues = () => {
+    FH.v = {};
+    for (const f of FHE.FIELDS) {
+      FH.v[f.id] = Object.prototype.hasOwnProperty.call(NEW_CLIENT_DEFAULTS, f.id)
+        ? NEW_CLIENT_DEFAULTS[f.id]
+        : "";
+    }
+    FH.defAlloc = false;
+  };
   function ensureIncomeValues() {
     const count = Number(FH.v.incomeCount);
     if (!Number.isSafeInteger(count) || count < 1) return;
@@ -101,10 +122,10 @@
   }
   function syncFromState() {
     const sv = savedState();
-    if (!FH.v) { initValues(); if (sv) applySaved(sv); return; }
+    if (!FH.v) { if (sv) applySaved(sv); else initBlankValues(); return; }
     if (FH.mode === "done") {               // not mid-edit: follow whatever is saved (including another device)
       if (sv) applySaved(sv);
-      else { initValues(); FH.mode = "wizard"; FH.step = "family"; CORE.memo = { key: "", r: null }; }
+      else { initBlankValues(); FH.mode = "wizard"; FH.step = "family"; CORE.memo = { key: "", r: null }; }
     }
   }
 
