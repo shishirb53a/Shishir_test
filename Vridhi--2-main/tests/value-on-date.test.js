@@ -15,7 +15,7 @@ const app = fs.readFileSync(path.join(root, 'modules', 'app-core', 'app.js'), 'u
 const columns = fs.readFileSync(path.join(root, 'modules', 'report-columns', 'report-columns.js'), 'utf8');
 const coreStart = app.indexOf('//CALC-START');
 const coreEnd = app.indexOf('//CALC-END', coreStart);
-const moduleTag = '<script src="modules/value-on-date/value-on-date.js?v=3"></script>';
+const moduleTag = '<script src="modules/value-on-date/value-on-date.js?v=4"></script>';
 const styleTag = '<style>@import url("modules/value-on-date/value-on-date.css?v=2");</style>';
 const appTag = '<script src="modules/app-core/app.js?v=173"></script>';
 const columnTag = '<script src="modules/report-columns/report-columns.js?v=128"></script>';
@@ -220,5 +220,18 @@ const enteredEngineValue = engineWindow.VRValueDate.compute('2026-05-01', [{
 }], false);
 assert.strictEqual(enteredEngineValue.rows[0].value, enteredMonth.v[0],
   'An entered balance on the first of a month still matches the monthly projection engine');
+
+const vodCsvCell = engineWindow.VRValueDate.csvCell;
+assert.strictEqual(vodCsvCell(-1234.5), '-1234.5', 'Preserves negative numbers in CSV');
+assert.strictEqual(vodCsvCell('-1234.5'), '-1234.5', 'Preserves plain negative numeric strings in CSV');
+assert.strictEqual(vodCsvCell(NaN), '', 'Guards NaN in CSV');
+assert.strictEqual(vodCsvCell(Infinity), '', 'Guards Infinity in CSV');
+assert.strictEqual(vodCsvCell(null), '', 'Guards null in CSV');
+assert.strictEqual(vodCsvCell('=CMD|"/C calc"!A0'), '"\'=CMD|""/C calc""!A0"', 'Neutralizes leading = in CSV');
+assert.strictEqual(vodCsvCell('+SUM(1,1)'), '"\'+SUM(1,1)"', 'Neutralizes leading + in CSV');
+assert.strictEqual(vodCsvCell('-HYPERLINK("http://x")'), '"\'-HYPERLINK(""http://x"")"', 'Neutralizes leading - formula text in CSV');
+assert.strictEqual(vodCsvCell('@EVIL'), '\'@EVIL', 'Neutralizes leading @ in CSV');
+assert.strictEqual(vodCsvCell('\t=1'), '\'\t=1', 'Neutralizes leading tab in CSV');
+assert.strictEqual(vodCsvCell('\r=1'), '"\'\r=1"', 'Neutralizes leading CR in CSV');
 
 console.log('  ok   Value on Date calendar, projection, entry-date, snapshot, and CSV behavior');

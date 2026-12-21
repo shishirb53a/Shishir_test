@@ -142,7 +142,8 @@ function measureWidth(tbl){
 function fitSig(tbl,avail){
  var rc=tbl.rows?tbl.rows.length:0,cc=rc&&tbl.rows[0]&&tbl.rows[0].cells?tbl.rows[0].cells.length:0;
  var vw=tbl.classList?(tbl.classList.contains('vr-view-hold')?'h':tbl.classList.contains('vr-view-inc')?'i':'a'):'';
- return avail+'|'+rc+'|'+cc+'|'+vw+'|'+(tbl.dataset&&tbl.dataset.rc||'')+'|'+(tbl.dataset&&tbl.dataset.aph||'');
+ var hzRev=(tbl.classList&&tbl.classList.contains('hz-t')&&window.__vrHzDataCache)?(window.__vrHzDataCache._rev||0):'';
+ return avail+'|'+rc+'|'+cc+'|'+vw+'|'+(tbl.dataset&&tbl.dataset.rc||'')+'|'+(tbl.dataset&&tbl.dataset.aph||'')+'|'+hzRev;
 }
 function applyCachedFit(tbl,wrap,c){
  if(tbl.classList){

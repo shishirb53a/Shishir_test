@@ -22,7 +22,7 @@ console.log('Running Vriddhi Financial-Statement Reports verification tests...')
 test('index.html loads financial-statement.css after design-system.css and before report-maximize.css', () => {
   const idxDs = html.indexOf('modules/theme/design-system.css?v=1');
   const idxFs = html.indexOf('modules/reports/financial-statement.css?v=1');
-  const idxMax = html.indexOf('modules/report-maximize/report-maximize.css?v=2');
+  const idxMax = html.indexOf('modules/report-maximize/report-maximize.css?v=4');
 
   assert.ok(idxFs > -1, 'financial-statement.css link missing in index.html');
   assert.ok(idxFs > idxDs, 'financial-statement.css must load after design-system.css');

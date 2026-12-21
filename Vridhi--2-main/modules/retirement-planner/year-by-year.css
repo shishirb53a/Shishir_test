@@ -15,8 +15,8 @@ html body .hz-t.rt tbody tr.sel{--tn:var(--ds-accent-soft,color-mix(in srgb,var(
 html body .hz-t.rt tfoot td{border-top:1.5px solid var(--ds-border-strong,var(--bd));font-weight:600}
 html body .hz-hint{margin:0 0 8px;font-size:12px;line-height:1.45}
 
-/* Natural-height scroll wrapper (no nested inner vertical scrollbar) + sticky headers & frozen columns */
-html body #hz-rows .hz-wrap{max-height:none!important;overflow-y:visible!important;overflow-x:auto!important;scrollbar-width:thin;-ms-overflow-style:auto;cursor:grab}
+/* Viewport-bounded scroll wrapper so sticky headers & frozen columns stay pinned during scroll */
+html body #hz-rows .hz-wrap{max-height:calc(100dvh - 190px)!important;overflow-y:auto!important;overflow-x:auto!important;scrollbar-width:thin;-ms-overflow-style:auto;cursor:grab}
 html body #hz-rows .hz-wrap .hz-t thead th{position:sticky;top:0!important;z-index:3}
 html:not([data-utcol="custom"]) body[data-fz]:not([data-fz="0"]) #hz-rows .hz-wrap .hz-t thead th:nth-child(-n+3){background-color:var(--ds-tbl-hd-bg,var(--ds-surface,var(--card)))}
 html body[data-fz]:not([data-fz="0"]) main#m:not(.vr-rmax) #hz-rows .hz-wrap .hz-t :is(th,td):nth-child(1){left:0;width:44px;min-width:44px;max-width:44px}

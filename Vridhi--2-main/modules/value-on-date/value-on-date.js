@@ -161,7 +161,7 @@ function computeCached(date,plans,allowSnapshots,snapshotAsOf,selectedIds){
  if(ST.compKeys.length>16){var old=ST.compKeys.shift();delete ST.compCache[old]}
  return val;
 }
-function csvCell(value){var s=String(value==null?'':value);return/[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}
+function csvCell(value){if(value===null||value===undefined)return'';if(typeof value==='number')return Number.isFinite(value)?String(value):'';var s=String(value);if(/^[=+\-@\t\r]/.test(s)&&!/^-?\d+(?:\.\d+)?$/.test(s))s="'"+s;return/[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}
 function percent(value,total){return total?value/total*100:0}
 function filtered(data){
  var q=ST.query.trim().toLowerCase(),rows=data.rows.filter(function(r){

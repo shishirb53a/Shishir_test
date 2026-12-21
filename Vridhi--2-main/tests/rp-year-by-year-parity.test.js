@@ -291,4 +291,16 @@ mob.fire('input', { target: { id: 'hzq', value: 'zzz-not-found' } });
 mob.sandbox.hzHydratePart('table');
 assert.strictEqual(mob.hzRowsEl.innerHTML.split('class="em"').length - 1, 1, 'hzHydratePart avoids duplicating empty-state block');
 
-console.log('Year by Year report parity, UI standardization, and memoization tests passed');
+// C. Audit fix regressions (YY-H01, YY-M01–M06, YY-L01–L03)
+assert.ok(css.includes('overflow-y:auto!important') && css.includes('overflow-x:auto!important') && css.includes('max-height:calc(100dvh - 190px)!important'), 'YY-M01: desktop .hz-wrap uses viewport-bounded vertical scroll so sticky thead th works');
+assert.ok(src.includes('HZ_FORMULA_RE') && src.includes('Number.isFinite(n)') && src.includes('if (!w) return "";'), 'YY-H01: hzCSV neutralizes formula prefixes, guards non-finite numbers, and handles null view');
+assert.ok(src.includes('new Date().getFullYear()'), 'YY-M02: hzStateSig falls back to current calendar year when FHE.currentYear is absent');
+assert.ok(src.includes('dataRev') && maxJs.includes('__vrHzDataCache'), 'YY-M03: fit signatures include Year-by-Year data revision');
+assert.ok(src.includes('HZ_MAX_STREAMS = 100') && fs.readFileSync(path.join(root, 'modules', 'retirement-planner', 'engine.js'), 'utf8').includes('MAX_DYNAMIC_ROWS = 100'), 'YY-M04: dynamic income/lump counts are safely bounded');
+assert.ok(src.includes('prevLeft') && src.includes('hzResizeRaf') && src.includes('hzFitRaf'), 'YY-M05: hzRefresh preserves scroll position and resize/fit are rAF-throttled');
+assert.ok(src.includes('RP.hideKey !== key') && src.includes('JSON.stringify([qNorm'), 'YY-M06: RP.hide tracks user key and cacheKey avoids delimiter collisions');
+assert.ok(src.includes('RP.k = -1; RP.d = 1; RP.q = ""; RP.ph = "all";') && src.includes('k >= flat.length'), 'YY-L01: client switch resets filter/sort state and hzView clamps out-of-bounds RP.k');
+assert.ok(src.includes('val < -0.5 ? "dz-b"') && src.includes('cv < -0.5 ? "dz-b"'), 'YY-L02: negative red highlight matches engine -0.5 threshold');
+assert.ok(!src.includes('id === "hzz"'), 'YY-L03: dead #hzz handler removed');
+
+console.log('Year by Year report parity, UI standardization, audit fixes, and memoization tests passed');

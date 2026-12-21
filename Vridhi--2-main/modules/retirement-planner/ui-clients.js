@@ -83,7 +83,7 @@
     }
     fhpResetWizardBuffers();
     CORE.memo = { key: "", r: null }; CORE.simAge = null; RPT.tab = null;
-    RP.sel = -1;
+    RP.sel = -1; RP.k = -1; RP.d = 1; RP.q = ""; RP.ph = "all";
     hpReset();
     syncFromState();
     if (toPlan) {

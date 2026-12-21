@@ -100,13 +100,14 @@
   const num = (inp, id) => Number(inp[id]);            // blank -> 0, as in the original
   const childCount = inp => num(inp, "children");
   const INCOME_PARTS = ["incName", "incAmt", "incGrowth", "incFrom", "incTo"];
+  const MAX_DYNAMIC_ROWS = 100;
   const lumpSumCount = inp => {
     const count = Number(inp.lumpCount);
-    return Number.isSafeInteger(count) && count >= 0 ? count : 0;
+    return Number.isSafeInteger(count) && count >= 0 ? Math.min(count, MAX_DYNAMIC_ROWS) : 0;
   };
   const streamCount = inp => {
     const count = Number(inp.incomeCount);
-    return Number.isSafeInteger(count) && count > 0 ? count : 1;
+    return Number.isSafeInteger(count) && count > 0 ? Math.min(count, MAX_DYNAMIC_ROWS) : 1;
   };
   const incomeField = (part, k) => {
     const existing = BY_ID[part + k];

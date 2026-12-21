@@ -46,7 +46,8 @@ html body dialog#dg.fh-full .sx-tw{
   cursor:default!important;
 }
 html body main#m.vr-rmax #rr.mw{max-height:calc(100dvh - 220px)!important;overflow-y:auto!important}
-html body main#m.vr-rmax #hz-rows .hz-wrap{max-height:none!important;overflow-y:visible!important}
+html body main#m.vr-rmax #rr.mw table.rt th{position:sticky;top:0!important;z-index:3}
+html body main#m.vr-rmax #hz-rows .hz-wrap{max-height:calc(100dvh - 210px)!important;overflow-y:auto!important}
 html body main#m.vr-rmax #vpr .vp-tw{overflow-y:auto!important}
 @media (max-width:1040px){
   html body main#m.vr-rmax #hz-rows .hz-wrap{overflow-x:auto!important;-webkit-overflow-scrolling:touch;max-width:100%!important}

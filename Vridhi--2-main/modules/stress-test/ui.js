@@ -273,7 +273,13 @@
 
     let scenLazyMap = null, engLazyMap = null, lastCompact = null;
     const isCompactViewport = () => typeof window !== "undefined" && typeof window.innerWidth === "number" && window.innerWidth <= 768;
-    const csvCell = v => { const s = String(v == null ? "" : v); return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    const csvCell = v => {
+      if (v === null || v === undefined) return "";
+      if (typeof v === "number") return Number.isFinite(v) ? String(v) : "";
+      let s = String(v);
+      if (/^[=+\-@\t\r]/.test(s) && !/^-?\d+(?:\.\d+)?$/.test(s)) s = "'" + s;
+      return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    };
     function copyCsvText(btn, txt) {
       const done = () => {
         const prev = btn.innerHTML, pt = btn.title;

@@ -15,12 +15,18 @@
     const formatted = clean ? clean.charAt(0).toUpperCase() + clean.slice(1) : "Other";
     return `${formatted} Income`;
   };
+  const HZ_MAX_STREAMS = 100;
+  const HZ_STRIP_RE = /[₹,\s()]/g;
+  const HZ_Q_RE = /[₹,\s]/g;
+  const HZ_FORMULA_RE = /^[=+\-@\t\r]/;
+  let hzDataRev = 0, hzResizeRaf = 0, hzFitRaf = 0;
   function hzIncomeSources(v) {
     if (String(v.incomeOn) !== "1") return [];
     const count = Number(v.incomeCount);
     if (!Number.isSafeInteger(count) || count < 1) return [];
+    const safeCount = Math.min(count, HZ_MAX_STREAMS);
     const seen = new Map();
-    return Array.from({ length: count }, (_, index) => {
+    return Array.from({ length: safeCount }, (_, index) => {
       const k = index + 1, name = hzNamedIncome(v["incName" + k] || "Income Source " + k);
       const occurrences = (seen.get(name) || 0) + 1;
       seen.set(name, occurrences);
@@ -139,10 +145,13 @@
     } catch (e) { polSig = ""; }
     const keys = Object.keys(v).sort();
     let vs = "";
-    for (let i = 0; i < keys.length; i++) vs += keys[i] + "=" + String(v[keys[i]]) + "|";
-    const cy = typeof FHE.currentYear === "function" ? FHE.currentYear() : "";
+    for (let i = 0; i < keys.length; i++) {
+      const val = v[keys[i]];
+      vs += JSON.stringify(keys[i]) + ":" + (val === undefined ? "undefined" : JSON.stringify(val)) + ";";
+    }
+    const cy = typeof FHE.currentYear === "function" ? FHE.currentYear() : new Date().getFullYear();
     const colOrderSig = window.RCOLS && typeof RCOLS.sig === "function" ? RCOLS.sig() : "";
-    return vs + "#" + polSig + "#" + cy + "#" + colOrderSig;
+    return JSON.stringify([vs, polSig, cy, colOrderSig]);
   }
   function hzData(vIn) {
     const sv = vIn ? { v: vIn } : savedState();
@@ -163,7 +172,7 @@
       htmlKey: "",
       htmlVal: ""
     };
-    const res = { v, sig, earn, kids, allCols, allRows, earnSummary, _repCache: rc };
+    const res = { v, sig, _rev: ++hzDataRev, earn, kids, allCols, allRows, earnSummary, _repCache: rc };
     window.__vrHzDataCache = res;
     return res;
   }
@@ -173,7 +182,11 @@
   const hzVisible = (groups, hide) => groups.filter(g => g.title === HZ_PIN || !(hide || []).includes(g.title));
   const hzKey = () => "vr-hz-hide" + (typeof UK !== "undefined" && UK ? "-" + UK : "");
   const hzHide = () => {
-    if (!Array.isArray(RP.hide)) { try { const a = JSON.parse(localStorage.getItem(hzKey()) || "[]"); RP.hide = Array.isArray(a) ? a.filter(x => typeof x === "string") : []; } catch (e) { RP.hide = []; } }
+    const key = hzKey();
+    if (!Array.isArray(RP.hide) || RP.hideKey !== key) {
+      RP.hideKey = key;
+      try { const a = JSON.parse(localStorage.getItem(key) || "[]"); RP.hide = Array.isArray(a) ? a.filter(x => typeof x === "string") : []; } catch (e) { RP.hide = []; }
+    }
     return RP.hide;
   };
   const hzGroupNames = () => { try { const d = hzData(); return d ? d.allCols.map(g => g.title).filter(t => t !== HZ_PIN) : []; } catch (e) { return []; } };
@@ -192,7 +205,7 @@
     let s = arr[r.__i];
     if (s === undefined) {
       const x = c.get(r);
-      s = (c.txt ? String(x) : hzMoney(x, c.zero) + " " + Math.round(x)).toLowerCase().replace(/[₹,\s()]/g, "");
+      s = (c.txt ? String(x) : hzMoney(x, c.zero) + " " + Math.round(x)).toLowerCase().replace(HZ_STRIP_RE, "");
       arr[r.__i] = s;
     }
     return s;
@@ -234,9 +247,10 @@
     const vis = hzVisible(allCols, hzHide()), flat = [].concat(...vis.map(g => g.cols));
     let rows = allRows.slice();
     if (earn && (RP.ph === "Earning" || RP.ph === "Retired")) rows = rows.filter(r => r.phase === RP.ph);
-    const q = String(RP.q || "").trim().toLowerCase().replace(/[₹,\s]/g, "");
+    const q = String(RP.q || "").trim().toLowerCase().replace(HZ_Q_RE, "");
     if (q) rows = rows.filter(r => flat.some(c => !c.sno && hzRowSearchStr(rc, c, r).includes(q)));
-    const k = Number(RP.k);
+    let k = Number(RP.k);
+    if (!Number.isInteger(k) || k >= flat.length) { k = -1; RP.k = -1; }
     if (k >= 0 && flat[k]) {
       const g = flat[k].get, n = x => (isFinite(Number(x)) && String(x).trim() !== "" ? Number(x) : null);
       rows = rows.slice().sort((a, b) => { const x = g(a), y = g(b), nx = n(x), ny = n(y); return (nx !== null && ny !== null ? nx - ny : String(x).localeCompare(String(y))) * RP.d || a.__i - b.__i; });
@@ -263,7 +277,7 @@
       const cv = c.get(r);
       if (c.zero && cv === 0) return "";
       const valStr = hzGetFmt(rc, c, r);
-      return `<div class="hz-cr${c.bold ? " hz-b" : ""}"><span>${esc(c.label)}</span><span class="${cv < 0 ? "dz-b" : c.tone ? `hz-${c.tone}` : ""}">${valStr}</span></div>`;
+      return `<div class="hz-cr${c.bold ? " hz-b" : ""}"><span>${esc(c.label)}</span><span class="${cv < -0.5 ? "dz-b" : c.tone ? `hz-${c.tone}` : ""}">${valStr}</span></div>`;
     }).join("");
   }
   function hzTable(view, mode) {
@@ -274,9 +288,9 @@
     const isMax = hzIsMaximized();
     const skipRc = mode === "table" ? true : mode === "rc" ? false : (isMax || hzIsDesktopWide());
     const skipTbl = mode === "rc" ? true : mode === "table" ? false : hzIsCompactMinimized(isMax);
-    const qNorm = String(RP.q || "").trim().toLowerCase().replace(/[₹,\s]/g, "");
+    const qNorm = String(RP.q || "").trim().toLowerCase().replace(HZ_Q_RE, "");
     const colSig = cols.map(g => g.title).join(",") + "#" + flat.length;
-    const cacheKey = [qNorm, RP.ph || "all", RP.k, RP.d, sel, colSig, skipRc ? "1" : "0", skipTbl ? "1" : "0"].join("|");
+    const cacheKey = JSON.stringify([qNorm, RP.ph || "all", RP.k, RP.d, sel, colSig, skipRc ? 1 : 0, skipTbl ? 1 : 0]);
     if (!mode && rc.htmlKey === cacheKey && rc.htmlVal) return rc.htmlVal;
     const retBlank = FHE.isBlank(w.v.retire), retNum = retBlank ? NaN : Number(w.v.retire);
     const isRet = r => !r.today && !retBlank && Number(r.age) === retNum ? " ret" : "";   // the year you retire: highlighted yellow
@@ -343,7 +357,7 @@
               exact = esc(hzMoney(val, false));
               eArr[rIdx] = exact;
             }
-            tds += `<td class="${val < 0 ? "dz-b" : ""}${colTone[ci]}" title="${exact}">${colBold[ci] ? `<b>${formatted}</b>` : formatted}</td>`;
+            tds += `<td class="${val < -0.5 ? "dz-b" : ""}${colTone[ci]}" title="${exact}">${colBold[ci] ? `<b>${formatted}</b>` : formatted}</td>`;
           }
         }
         bodyParts[ri] = `<tr data-hzr="${rIdx}" tabindex="0" aria-selected="${isSel}" class="${(onCls + retCls).trim()}">${tds}</tr>`;
@@ -405,8 +419,10 @@
     const avail = wrap.clientWidth || 0;
     if (avail <= 0) return;
     const nCols = tbl.rows && tbl.rows[0] && tbl.rows[0].cells ? tbl.rows[0].cells.length : 0;
+    const nRows = tbl.rows ? tbl.rows.length : 0;
     const fz = (document.body && document.body.dataset && document.body.dataset.fz) || "2";
-    const sig = avail + "|" + nCols + "|" + fz;
+    const dataRev = window.__vrHzDataCache && window.__vrHzDataCache._rev || 0;
+    const sig = avail + "|" + nCols + "|" + nRows + "|" + fz + "|" + dataRev;
     if (tbl.__hzFitSig === sig) return;
     if (wrap.scrollLeft) wrap.scrollLeft = 0;
     tbl.style.zoom = "";
@@ -425,8 +441,10 @@
     tbl.__hzFitSig = sig;
   }
   function hzQueueNormalFit() {
-    if (typeof requestAnimationFrame === "function") requestAnimationFrame(hzFitNormalTable);
-    else hzFitNormalTable();
+    if (typeof requestAnimationFrame === "function") {
+      if (hzFitRaf) return;
+      hzFitRaf = requestAnimationFrame(() => { hzFitRaf = 0; hzFitNormalTable(); });
+    } else hzFitNormalTable();
   }
   window.hzReport = function () {
     const w = hzView();
@@ -441,7 +459,34 @@ ${hzPhaseBar(w.v, w.rows, w.allRows, w.earnSummary, w.earn)}
   };
   function hzRefresh() {
     const el = document.getElementById("hz-rows"), d = document.getElementById("hzd");
-    if (el) el.innerHTML = hzTable();
+    let prevLeft = 0, prevTop = 0, openKeys = [];
+    if (el) {
+      const oldWrap = typeof el.querySelector === "function" ? el.querySelector(".hz-wrap") : null;
+      if (oldWrap) { prevLeft = oldWrap.scrollLeft || 0; prevTop = oldWrap.scrollTop || 0; }
+      if (typeof el.querySelectorAll === "function") {
+        el.querySelectorAll("details.hz-dt[open]").forEach(det => {
+          if (det.dataset && det.dataset.hzLazy !== undefined) openKeys.push(det.dataset.hzLazy);
+        });
+      }
+      el.innerHTML = hzTable();
+      if (prevLeft || prevTop) {
+        const newWrap = typeof el.querySelector === "function" ? el.querySelector(".hz-wrap") : null;
+        if (newWrap) { newWrap.scrollLeft = prevLeft; newWrap.scrollTop = prevTop; }
+      }
+      if (openKeys.length && typeof el.querySelector === "function") {
+        const wOpen = hzView();
+        openKeys.forEach(key => {
+          const det = el.querySelector(`details.hz-dt[data-hz-lazy="${key}"]`);
+          if (!det) return;
+          det.open = true;
+          const kv = det.querySelector && det.querySelector('.kv[data-lazy-kv="hz"]');
+          if (kv && wOpen) {
+            const row = key === "tot" ? null : wOpen.allRows[Number(key)];
+            if (key === "tot" || row) { delete kv.dataset.lazyKv; kv.innerHTML = hzBuildCardKv(row, wOpen); }
+          }
+        });
+      }
+    }
     if (d) d.textContent = RP.d > 0 ? "▲" : "▼";
     const so = document.getElementById("hzs"), fzs = document.getElementById("fzs"), hp = document.getElementById("hzp");
     if (so) so.value = String(RP.k);
@@ -453,14 +498,13 @@ ${hzPhaseBar(w.v, w.rows, w.allRows, w.earnSummary, w.earn)}
   document.addEventListener("change", e => {
     const t = e.target;
     if (t && t.id === "hzs") { RP.k = Number(t.value); hzRefresh(); }
-    else if (t && t.id === "hzz") { RP.z = Number(t.value); hzRefresh(); }
     else if (t && t.id === "hzp") { RP.ph = t.value; hzRefresh(); }
     else if (t && t.id === "fzs") { hzQueueNormalFit(); }
   });
   document.addEventListener("click", e => {
     const t = e.target;
     if (!t.closest) return;
-    if (t.closest("#rp-max")) { hzQueueNormalFit(); return; }
+    if (t.closest("#rp-max")) { if (document.getElementById("hz-rows")) hzQueueNormalFit(); return; }
     if (t.closest("#hzd")) { RP.d = -RP.d; hzRefresh(); return; }
     const h = t.closest("[data-hzk]");
     if (h) { const i = Number(h.dataset.hzk); if (Number(RP.k) === i) RP.d = -RP.d; else { RP.k = i; RP.d = 1; } hzRefresh(); return; }
@@ -492,7 +536,8 @@ ${hzPhaseBar(w.v, w.rows, w.allRows, w.earnSummary, w.earn)}
     kv.innerHTML = hzBuildCardKv(row, w);
   }, true);
   if (typeof window !== "undefined" && window.addEventListener) {
-    window.addEventListener("resize", () => {
+    const hzOnResize = () => {
+      hzResizeRaf = 0;
       const hzRows = typeof document !== "undefined" && document.getElementById ? document.getElementById("hz-rows") : null;
       if (!hzRows) return;
       const wide = hzIsDesktopWide(), isMax = hzIsMaximized();
@@ -505,12 +550,17 @@ ${hzPhaseBar(w.v, w.rows, w.allRows, w.earnSummary, w.earn)}
       if ((wide || isMax) && !hasTbl) window.hzHydratePart("table");
       else if (!wide && !isMax && !hasRc) window.hzHydratePart("rc");
       if (wide && !isMax) hzQueueNormalFit();
+    };
+    window.addEventListener("resize", () => {
+      if (typeof requestAnimationFrame === "function") {
+        if (!hzResizeRaf) hzResizeRaf = requestAnimationFrame(hzOnResize);
+      } else hzOnResize();
     });
   }
   document.addEventListener("keydown", e => { const x = e.target; if ((e.key === "Enter" || e.key === " ") && x && x.matches && x.matches("#hz-rows tr[data-hzr]")) { e.preventDefault(); x.click(); } });
   function hzRepaint() { const sec = document.querySelector(".hz-sec"); if (sec) sec.innerHTML = window.hzReport(); hzQueueNormalFit(); }
   function hzSetHide(list) {
-    RP.hide = list; RP.k = -1; RP.d = 1;
+    RP.hide = list; RP.hideKey = hzKey(); RP.k = -1; RP.d = 1;
     try { localStorage.setItem(hzKey(), JSON.stringify(list)); } catch (e) { /* storage unavailable: the choice lasts until reload */ }
     hzRepaint();
   }
@@ -541,8 +591,21 @@ ${hzPhaseBar(w.v, w.rows, w.allRows, w.earnSummary, w.earn)}
     const b = document.querySelector("[data-hzcb]"); if (b) b.focus();
   }, true);
   function hzCSV() {
-    const w = hzView(), q = x => '"' + String(x).replace(/"/g, '""') + '"';
-    return [w.flat.map(c => q(c.label)).join(",")].concat(w.rows.map(r => w.flat.map(c => c.txt ? q(c.get(r)) : Math.round(c.get(r))).join(","))).join("\n");
+    const w = hzView();
+    if (!w) return "";
+    const q = x => {
+      let s = x === null || x === undefined ? "" : String(x);
+      if (HZ_FORMULA_RE.test(s)) s = "'" + s;
+      return '"' + s.replace(/"/g, '""') + '"';
+    };
+    const numCell = x => {
+      if (x === null || x === undefined || x === "") return "";
+      const n = Number(x);
+      return Number.isFinite(n) ? Math.round(n) : "";
+    };
+    return [w.flat.map(c => q(c.label)).join(",")]
+      .concat(w.rows.map(r => w.flat.map(c => (c.txt || c.status) ? q(c.get(r)) : numCell(c.get(r))).join(",")))
+      .join("\n");
   }
   document.addEventListener("click", e => {
     const b = e.target.closest && e.target.closest("#hzcsv,[data-hz-go]");

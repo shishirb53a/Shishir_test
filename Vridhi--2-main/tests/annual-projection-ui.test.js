@@ -39,7 +39,7 @@ test('index.html wires annual-projection.js after annual-helpers.js and annual-p
   const iProjJs = html.indexOf('modules/reports/annual-projection.js?v=');
   const iFinCss = html.indexOf('modules/reports/financial-statement.css?v=1');
   const iProjCss = html.indexOf('modules/reports/annual-projection.css?v=');
-  const iMaxCss = html.indexOf('modules/report-maximize/report-maximize.css?v=2');
+  const iMaxCss = html.indexOf('modules/report-maximize/report-maximize.css?v=4');
 
   assert.ok(iHelpers > -1 && iProjJs > iHelpers, 'annual-projection.js loads after annual-helpers.js');
   assert.ok(iProjCss > iFinCss && iProjCss < iMaxCss, 'annual-projection.css loads after financial-statement.css and before report-maximize.css');
