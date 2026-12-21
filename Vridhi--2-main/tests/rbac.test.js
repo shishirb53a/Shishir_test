@@ -125,6 +125,36 @@ assert.ok(users.includes("action:'assign'") && users.includes("'create_role'"),
   ]) {
     assert.strictEqual(ctx.allowReadOnlyControl(makeMatch({ isButton: true, attrs }), 'click'), false, `Read-only click must block ${label}`);
   }
+
+  // POL-H02: Policy read-only schedule/group/share/filter/csv controls allowed; mutations blocked
+  for (const [label, opts] of [
+    ['[data-vp="sched"]', { isButton: true, attrs: { 'data-vp': 'sched' } }],
+    ['[data-vp="premsch"]', { isButton: true, attrs: { 'data-vp': 'premsch' } }],
+    ['[data-vp="gtog"]', { isButton: true, attrs: { 'data-vp': 'gtog' } }],
+    ['[data-vp="pick"]', { isButton: true, attrs: { 'data-vp': 'pick' } }],
+    ['[data-vp="sf"][aria-pressed]', { isButton: true, attrs: { 'data-vp': 'sf', 'aria-pressed': 'true' } }],
+    ['[data-vp="csv"]', { isButton: true, attrs: { 'data-vp': 'csv' } }]
+  ]) {
+    assert.strictEqual(ctx.allowReadOnlyControl(makeMatch(opts), 'click'), true, `Read-only click should allow ${label}`);
+  }
+  for (const [label, attrs] of [
+    ['[data-vp="add"]', { 'data-vp': 'add' }],
+    ['[data-vp="edit"]', { 'data-vp': 'edit' }],
+    ['[data-vp="del"]', { 'data-vp': 'del' }],
+    ['[data-vp="paid"]', { 'data-vp': 'paid' }],
+    ['[data-vp="paidall"]', { 'data-vp': 'paidall' }],
+    ['[data-vpc="add"]', { 'data-vpc': 'add' }],
+    ['[data-vpc="rename"]', { 'data-vpc': 'rename' }],
+    ['[data-vpc="delete"]', { 'data-vpc': 'delete' }]
+  ]) {
+    assert.strictEqual(ctx.allowReadOnlyControl(makeMatch({ isButton: true, attrs }), 'click'), false, `Read-only click must block ${label}`);
+  }
+  const policyUi = fs.readFileSync(path.join(root, 'modules/policy/policy-ui.js'), 'utf8');
+  assert.ok(
+    /case 'paid':[\s\S]*?write_data[\s\S]*?This account has read-only access\./.test(policyUi) &&
+    /case 'paidall':[\s\S]*?write_data[\s\S]*?This account has read-only access\./.test(policyUi),
+    'Premiums dialog guards paid and paidall mutations for read-only accounts'
+  );
 }
 
 console.log('RBAC roles, database policies, privileged actions, and UI gates are wired');

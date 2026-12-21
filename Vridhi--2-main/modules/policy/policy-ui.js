@@ -41,7 +41,13 @@
   var safeCls = function (s) { return String(s || '').replace(/[^a-zA-Z0-9_-]/g, ''); };
   var chip = function (s) { return '<span class="vp-chip ' + safeCls(s) + '">' + esc(V.STATUS[s] || s) + '</span>'; };
   var sorted = function () { return V.list().map(function (x, i) { return { x: x, i: i }; }).sort(function (a, b) { return a.x.start < b.x.start ? -1 : a.x.start > b.x.start ? 1 : a.i - b.i; }); };
-  var csvq = function (v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; };
+  var csvq = function (v) {
+    if (v === null || v === undefined) return '';
+    if (typeof v === 'number') return Number.isFinite(v) ? String(v) : '';
+    var s = String(v);
+    if (/^[=+\-@\t\r]/.test(s) && !/^-?\d+(?:\.\d+)?$/.test(s)) s = "'" + s;
+    return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  };
   var toCsv = function (rows) { return rows.map(function (r) { return r.map(csvq).join(','); }).join('\n'); };
   /* a plain-English line describing the payouts of a policy */
   function line(x) {
@@ -770,8 +776,8 @@
       case 'sf': ST.sf = b.dataset.v; refresh(); break;
       case 'pick': ST.pk[b.dataset.w] = !ST.pk[b.dataset.w]; refresh(); break;
       case 'gtog': ST.gc[b.dataset.g] = !ST.gc[b.dataset.g]; listRefresh(); { var gVal = String(b.dataset.g || ''); var gEsc = typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape(gVal) : gVal.replace(/[^a-zA-Z0-9_-]/g, '\\$&'); var nb = document.querySelector('[data-vp="gtog"][data-g="' + gEsc + '"]'); if (nb) nb.focus(); } break;
-      case 'paid': if (V.setPaid(i, b.dataset.d, b.dataset.v === '1')) { refresh(); redrawPremDlg(); } break;
-      case 'paidall': { var n = V.markPaidUpTo(i, today()); toast(n ? plural(n, 'premium') + ' marked as paid' : 'Nothing to mark'); refresh(); redrawPremDlg(); break; }
+      case 'paid': if (window.VR_PROD && window.VRSB && window.VR_ACCESS && !window.VR_ACCESS.error && (window.VR_ACCESS.permissions || []).indexOf('write_data') < 0) { toast('This account has read-only access.'); break; } if (V.setPaid(i, b.dataset.d, b.dataset.v === '1')) { refresh(); redrawPremDlg(); } break;
+      case 'paidall': { if (window.VR_PROD && window.VRSB && window.VR_ACCESS && !window.VR_ACCESS.error && (window.VR_ACCESS.permissions || []).indexOf('write_data') < 0) { toast('This account has read-only access.'); break; } var n = V.markPaidUpTo(i, today()); toast(n ? plural(n, 'premium') + ' marked as paid' : 'Nothing to mark'); refresh(); redrawPremDlg(); break; }
       case 'rtype': if (ST.rep !== b.dataset.t) { ST.rq = ''; ST.rf = 'all'; ST.sel = null; } ST.rep = b.dataset.t; refresh(); break;
       case 'csv': text(REPS.filter(function (k) { return k[0] === ST.rep; })[0][1] + ' CSV', repCsv()); break;
     }

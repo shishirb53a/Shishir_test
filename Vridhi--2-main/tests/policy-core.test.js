@@ -249,4 +249,39 @@ t('Policy client lists use planner APIs when client profiles are initialized laz
   delete win.gppClientList;
   delete win.fhpClientList;
 });
+t('policy CSV export neutralizes formula prefixes while preserving finite negative numbers and RFC 4180 quoting', () => {
+  const csvStart = policyUI.indexOf('var csvq = function (v) {');
+  const csvEnd = policyUI.indexOf('\n  /* a plain-English line', csvStart);
+  assert.ok(csvStart >= 0 && csvEnd > csvStart, 'Policy CSV helpers exist');
+  const { csvq, toCsv } = vm.runInContext('(function(){' + policyUI.slice(csvStart, csvEnd) + ';return {csvq:csvq,toCsv:toCsv};})()', win);
+
+  assert.strictEqual(csvq('=CMD|"/C calc"!A0'), '"\'=CMD|""/C calc""!A0"');
+  assert.strictEqual(csvq('+SUM(1,1)'), '"\'+SUM(1,1)"');
+  assert.strictEqual(csvq('-HYPERLINK("http://x")'), '"\'-HYPERLINK(""http://x"")"');
+  assert.strictEqual(csvq('@EVIL'), "'@EVIL");
+  assert.strictEqual(csvq('\t=1+1'), "'\t=1+1");
+  assert.strictEqual(csvq('\r=1+1'), '"\'\r=1+1"');
+
+  assert.strictEqual(csvq(null), '');
+  assert.strictEqual(csvq(undefined), '');
+  assert.strictEqual(csvq(NaN), '');
+  assert.strictEqual(csvq(Infinity), '');
+  assert.strictEqual(csvq(-Infinity), '');
+
+  assert.strictEqual(csvq(-50000), '-50000');
+  assert.strictEqual(csvq(0), '0');
+  assert.strictEqual(csvq(12345.5), '12345.5');
+  assert.strictEqual(csvq('-50000'), '-50000');
+  assert.strictEqual(csvq('LIC, Jeevan'), '"LIC, Jeevan"');
+  assert.strictEqual(csvq('Safe Header'), 'Safe Header');
+
+  const csv = toCsv([
+    ['Policy', 'Insurer', 'Policy no.', 'Net'],
+    ['=CMD|"/C calc"!A0', '+EVIL', '@123', -50000]
+  ]);
+  assert.strictEqual(
+    csv,
+    'Policy,Insurer,Policy no.,Net\n"\'=CMD|""/C calc""!A0",\'\x2bEVIL,\'@123,-50000'
+  );
+});
 console.log('\n' + n + ' checks passed' + (process.exitCode ? ' (some FAILED)' : ''));
