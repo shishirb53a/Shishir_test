@@ -119,9 +119,18 @@ html body .sx .sx-key{margin:0 0 2px;font-size:11px;color:var(--mu)}
       const col = FHE.collegeCost(v, c), wed = FHE.weddingCost(v, c), ew = eduWhen(v, c, year), wy = FHE.weddingYear(v, c, year);
       const fy = Number(v["feeYears" + c]), todayEdu = Number(v["annualFee" + c]) * fy, edF = Number(v["educationFund" + c]), wdF = Number(v["weddingFund" + c]);
       const cls = (set, need) => set >= need - 0.5 ? "sx-hi" : "sx-lo";
-      const wAge = FHE.weddingAgeOf(v, c), sub = (FHE.isBlank(v["childAge" + c]) ? `${Number(v["stage" + c]) > 0 ? "College year " + v["stage" + c] : "Class " + v["classToday" + c]}` : `Age ${v["childAge" + c]} \u00b7 ${Number(v["stage" + c]) > 0 ? "College year " + v["stage" + c] : "Class " + v["classToday" + c]}`) + (wAge === null ? "" : ` \u00b7 Wedding at ${wAge}`);
+      const isNa = FHE.isNA(v, c);
+      const stageText = isNa
+        ? "No school/college planned"
+        : Number(v["stage" + c]) > 0
+          ? "College year " + v["stage" + c]
+          : (FHE.isBlank(v["classToday" + c]) ? "School" : "Class " + v["classToday" + c]);
+      const wAge = FHE.weddingAgeOf(v, c), sub = (FHE.isBlank(v["childAge" + c]) ? stageText : `Age ${v["childAge" + c]} \u00b7 ${stageText}`) + (wAge === null ? "" : ` \u00b7 Wedding at ${wAge}`);
+      const eduSub = isNa || fy === 0
+        ? `<small>${isNa ? "No school/college planned" : "No fee years left"}</small>`
+        : `<small>${M(todayEdu)} today</small><small>${fy} yr${fy === 1 ? "" : "s"} \u00b7 till ${esc(ew.year)}</small>`;
       kidsH += `<h4>Child ${c}<small>${esc(sub)}</small></h4><div class="sx-tw"><table class="sx-t"><thead><tr><th scope="col">Goal</th><th scope="col">Inflated</th><th scope="col">Need now</th><th scope="col">Set aside</th></tr></thead><tbody>
-<tr><td>Education<small>${fy === 0 ? "No fee years left" : `${M(todayEdu)} today</small><small>${fy} yr${fy === 1 ? "" : "s"} \u00b7 till ${esc(ew.year)}`}</small></td><td title="${X(col.future)}">${M(col.future)}</td><td title="${X(col.present)}">${M(col.present)}</td><td class="${cls(edF, col.present)}" title="${X(edF)}">${M(edF)}</td></tr>
+<tr><td>Education${eduSub}</td><td title="${X(col.future)}">${M(col.future)}</td><td title="${X(col.present)}">${M(col.present)}</td><td class="${cls(edF, col.present)}" title="${X(edF)}">${M(edF)}</td></tr>
 <tr><td>Wedding<small>${M(Number(v["weddingCost" + c]))} today</small>${wy === null ? "" : `<small>in ${wy}${wAge === null ? "" : ` \u00b7 age ${wAge}`}</small>`}</td><td title="${X(wed.future)}">${M(wed.future)}</td><td title="${X(wed.present)}">${M(wed.present)}</td><td class="${cls(wdF, wed.present)}" title="${X(wdF)}">${M(wdF)}</td></tr></tbody></table></div>`;
     }
 
@@ -134,11 +143,12 @@ html body .sx .sx-key{margin:0 0 2px;font-size:11px;color:var(--mu)}
       const k = reduceAge + 1 - age;
       if (cut > 0 && k > 1 && k < years && sch[k]) st.push([`After age ${reduceAge}`, age + k, sch[k].house / 12, `spending drops ${cut}%`]);
       if (years > 1 && sch[years]) st.push(["Final year", until, sch[years].house / 12, String(year + years)]);
-      const pol = (() => { try { return FHE.policyNow(); } catch (e) { return 0; } })(), inc = (Number(v.income) || 0) + pol, resv = Number(v.buffer) * Number(v.bufferRoi) / 100 / 12, net = Number(v.monthly) - inc / 12;
+      const otherInc = (() => { try { return FHE.incomeSummary(v).nowAnnual || 0; } catch (e) { return 0; } })();
+      const pol = (() => { try { return FHE.policyNow(); } catch (e) { return 0; } })(), inc = otherInc + pol, resv = Number(v.buffer) * Number(v.bufferRoi) / 100 / 12, net = Number(v.monthly) - inc / 12;
       cash = `<div class="sx-tw"><table class="sx-t"><thead><tr><th scope="col">Spending stage</th><th scope="col">Age</th><th scope="col">Per month</th></tr></thead><tbody>` +
         st.map(x => `<tr><td>${esc(x[0])}<small>${esc(x[3])}</small></td><td>${x[1]}</td><td title="${X(x[2])}">${M(x[2])}</td></tr>`).join("") +
         `</tbody></table></div><div class="sx-tw"><table class="sx-t"><thead><tr><th scope="col">Other monthly money</th><th scope="col">Per month</th></tr></thead><tbody>` +
-        `<tr><td>Other income<small>today's prices</small></td><td>${(Number(v.income) || 0) > 0 ? mo(Number(v.income) || 0) : "None"}</td></tr>` +
+        `<tr><td>Other income<small>today's prices</small></td><td>${otherInc > 0 ? mo(otherInc) : "None"}</td></tr>` +
         (pol > 0 ? `<tr><td>Policy payouts<small>due next year, fixed rupees</small></td><td>${mo(pol)}</td></tr>` : "") +
         `<tr><td>Emergency-reserve interest<small>at ${Number(v.bufferRoi)}% a year</small></td><td>${mo(Number(v.buffer) * Number(v.bufferRoi) / 100)}</td></tr>` +
         `<tr><td>${net >= 0 ? "Net spend" : "Net surplus"}<small>spending minus other income</small></td><td class="${net >= 0 ? "" : "sx-hi"}">${M(Math.abs(net))}</td></tr></tbody></table></div>`;
@@ -336,7 +346,7 @@ html body .sx table.sx-t th{white-space:normal}html body .sx table.sx-t td:not(:
 thead{display:table-header-group}tr,.sx-b,.sx-hero,.sx-pill,.pt,.sx-as,.sx-tl li{break-inside:avoid;page-break-inside:avoid}
 h3,h4{break-after:avoid;page-break-after:avoid}
 }
-</style></head><body><main><div class="rp-h"><div><h1>Retirement plan summary${who ? " for " + esc(who) : ""}</h1><p class="d">Vriddhi \u00b7 ${esc(when)} \u00b7 Estimates only, not financial advice. Returns and inflation rates are assumptions, not guarantees.</p></div><button type="button" class="rp-pr" onclick="window.print()">Print / Save as PDF</button></div>
+</style></head><body><main><div class="rp-h"><div><h1>Retirement plan summary${who ? " for " + esc(who) : ""}</h1><p class="d">Vriddhi \u00b7 ${esc(when)} \u00b7 Estimates only, not financial advice. Returns and inflation rates are assumptions, not guarantees.</p></div><span class="rp-pr" role="note">Press Ctrl+P / Cmd+P to print or save as PDF</span></div>
 <div class="sx"><div class="rp-top"><div class="rp-l">${P.hero}${P.pills}${P.pt}${P.oi}</div><div class="rp-r">${sec("Corpus buckets", P.buckets)}${P.foot}</div></div>${sec("Children goals", P.kids)}${sec("Monthly cashflow", P.cash)}</div></main></body></html>`;
   }
 
@@ -378,7 +388,7 @@ body{background:#fff;padding:0;font-size:12px}main{max-width:none;padding:0;bord
 .sx-b,.sx-tl li{break-inside:avoid;page-break-inside:avoid}
 h3,h4{break-after:avoid;page-break-after:avoid}
 }
-</style></head><body><main><div class="rp-h"><div><h1>Retirement milestones${who ? " for " + esc(who) : ""}</h1><p class="d">${bits.join(" \u00b7 ")} \u00b7 Vriddhi \u00b7 ${esc(when)} \u00b7 Estimates only, not financial advice.</p></div><button type="button" class="rp-pr" onclick="window.print()">Print / Save as PDF</button></div>
+</style></head><body><main><div class="rp-h"><div><h1>Retirement milestones${who ? " for " + esc(who) : ""}</h1><p class="d">${bits.join(" \u00b7 ")} \u00b7 Vriddhi \u00b7 ${esc(when)} \u00b7 Estimates only, not financial advice.</p></div><span class="rp-pr" role="note">Press Ctrl+P / Cmd+P to print or save as PDF</span></div>
 ${msMarkup(v, r)}</main></body></html>`;
   }
 

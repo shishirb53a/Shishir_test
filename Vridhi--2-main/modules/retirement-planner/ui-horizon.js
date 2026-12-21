@@ -595,7 +595,8 @@ ${hzPhaseBar(w.v, w.rows, w.allRows, w.earnSummary, w.earn)}
 <div class="rp2-ms"><span>${sh(r.available)} corpus</span><span>${sh(r.needed)} needed</span></div></section>`;
 
     const monthly = Number(v.monthly), sch = FHE.schedule(v, b.until), endHouse = sch.length > 1 ? sch[sch.length - 1].house / 12 : monthly;
-    const passive = (Number(v.income) || 0) / 12 + Number(v.buffer) * Number(v.bufferRoi) / 100 / 12;
+    const otherInc = (() => { try { return FHE.incomeSummary(v).nowAnnual || 0; } catch (e) { return 0; } })();
+    const passive = otherInc / 12 + Number(v.buffer) * Number(v.bufferRoi) / 100 / 12;
     const kr = r.rows.filter(x => x.name.indexOf("Child") === 0), kSet = kr.reduce((t, x) => t + x.setAside, 0), kNeed = kr.reduce((t, x) => t + x.needed, 0);
     const tile = (open, label, val, sub, cls) => `<button type="button" class="rp2-tile" data-rp2-open="${open}"><small>${label}</small><b class="${cls || ""}">${val}</b><small>${sub}</small></button>`;
     const tiles = `<section class="rp2-grid" aria-label="Key numbers">` +

@@ -109,4 +109,40 @@ const appCore = fs.readFileSync(path.join(root, 'modules', 'app-core', 'app.js')
 assert.ok(appCore.includes("m.tab==='Stress Test'") && appCore.includes("UI.tab==='Stress Test'" || appCore.includes("tab==='Stress Test'")), 'Stress Test wired in top Modules dropdown');
 const stSrc = fs.readFileSync(path.join(root, 'modules', 'stress-test', 'ui.js'), 'utf8');
 assert.ok(stSrc.includes('VRMODULES') && stSrc.includes('tab: "Stress Test"'), 'Stress Test registers as a top-level module');
+{
+  const isoDom = new JSDOM('<div id="iso"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
+  const iw = isoDom.window;
+  const nextYr = new Date().getFullYear() + 1;
+  const baseIsoInp = Object.assign(FH.defaults(), { age: 48, children: 0, until: 74, corpus: 30000000, roi: 8.05, preOn: '0', houseFund: 28500000, buffer: 1500000, bufferRoi: 6, monthly: 112000, houseInflation: 4, reduceAge: 60, reducePercent: 0, incomeOn: '0', lumpCount: '0' });
+  iw.S = {
+    fhp: { active: 'a', profiles: { a: { name: 'Client A', v: Object.assign({}, baseIsoInp) }, b: { name: 'Client B', v: Object.assign({}, baseIsoInp) } } },
+    polClients: {
+      active: 'pol-a',
+      profiles: {
+        'pol-a': {
+          name: 'Policies A',
+          share: { goal: [], retirement: ['a'] },
+          enabled: { goal: false, retirement: true },
+          policies: [{ id: 'p1', name: 'Annuity A', amt: 300000, freq: 'yearly', start: `${nextYr}-06-01`, yrs: 10, lump: 0 }]
+        }
+      }
+    },
+    policies: []
+  };
+  iw.persist = () => {};
+  for (const f of ['retirement-planner/engine.js', 'stress-test/engine.js', 'policy/policy-core.js', 'stress-test/ui.js']) {
+    iw.eval(fs.readFileSync(path.join(root, 'modules', f), 'utf8'));
+  }
+  const isoHost = iw.document.getElementById('iso');
+  iw.StressTestUI.mount(isoHost);
+  const survA = isoHost.querySelector('.st-main .st-t tbody tr').textContent;
+  const sel = isoHost.querySelector('[data-st="client"]');
+  sel.value = 'b';
+  sel.dispatchEvent(new iw.Event('change', { bubbles: true }));
+  const survB = isoHost.querySelector('.st-main .st-t tbody tr').textContent;
+  assert.strictEqual(iw.S.fhp.active, 'a', 'StressTestUI must restore S.fhp.active after switching dropdown to Client B');
+  assert.notStrictEqual(survA, survB, 'Client B survival must differ from Client A when only Client A has a linked policy');
+  const otherCellB = isoHost.querySelector('.st-main .st-t tbody tr').textContent;
+  assert.ok(!otherCellB.includes('3,00,000'), 'Client B Base Case must not display Client A ₹3,00,000 policy payout');
+}
 console.log('stress-test-ui: all checks passed');

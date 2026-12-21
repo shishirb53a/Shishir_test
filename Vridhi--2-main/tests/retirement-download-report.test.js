@@ -455,5 +455,46 @@ function parseHTMLFragment(html, ownerDoc, rootParent) {
   assert.strictEqual(downloads.length, 3, 'Clicking #fh-dl triggers a file download');
   assert.ok(toasts.includes('Report downloaded') && toasts.includes('Milestones report downloaded'), 'User receives download confirmation toast');
 
+  // RP-H04: standalone exported HTML must be CSP-safe (no inline onclick)
+  const summaryHtml = String(blobs[0].parts[0]);
+  const milestonesHtml = String(blobs[1].parts[0]);
+  assert.ok(!/\bonclick\s*=/i.test(summaryHtml), 'Summary report must not contain inline onclick handlers (RP-H04)');
+  assert.ok(!/\bonclick\s*=/i.test(milestonesHtml), 'Milestones report must not contain inline onclick handlers (RP-H04)');
+  assert.ok(summaryHtml.includes('Ctrl+P / Cmd+P') && milestonesHtml.includes('Ctrl+P / Cmd+P'), 'Standalone reports include CSP-safe print guidance');
+
+  // RP-H03: STAGE_NA must not print "College year 5" or emit malformed nested <small> tags
+  assert.ok(!/<small>(?:(?!<\/small>).)*<small>/i.test(summaryHtml), 'Summary education cell must not contain nested <small> tags (RP-H03)');
+  const naPlan = Object.assign({}, validPlan, {
+    stage1: '5',
+    classToday1: '',
+    feeYears1: '0',
+    annualFee1: '0',
+    educationFund1: '0',
+    incomeOn: '1',
+    incomeCount: '1',
+    incName1: 'Rental',
+    incAmt1: '600000',
+    incGrowth1: '0',
+    incFrom1: String(new Date().getFullYear()),
+    incTo1: String(new Date().getFullYear() + 10)
+  });
+  ctx.S.fh.v = naPlan;
+  ctx.S.fh.t = Date.now() + 1000;
+  ctx.S.fhp.profiles.shishir.v = naPlan;
+  ctx.S.fhp.profiles.shishir.t = ctx.S.fh.t;
+  dg.close();
+  ctx.fhOpen('status');
+  dg.querySelector('#fh-finish').click();
+  const sumTab = dg.querySelector('[data-fh-top="summary"]');
+  if (sumTab) sumTab.click();
+  dg.querySelector('#fh-sx-dl').click();
+  await new Promise(r => setImmediate(r));
+  const naSummaryHtml = String(blobs[3].parts[0]);
+  assert.ok(!naSummaryHtml.includes('College year 5'), 'STAGE_NA child must never display "College year 5" (RP-H03)');
+  assert.ok(naSummaryHtml.includes('No school/college planned'), 'STAGE_NA child displays neutral no-school/college text (RP-H03)');
+  // RP-H01: recurring income stream appears in Monthly Cashflow Other income row (₹50,000/mo, not "None")
+  assert.ok(!/<td>Other income<small>today's prices<\/small><\/td><td>None<\/td>/.test(naSummaryHtml), 'Monthly Cashflow must not show None when recurring income stream is active (RP-H01)');
+  assert.ok(/<td>Other income<small>today's prices<\/small><\/td><td>[^<]*0\.01 Cr<\/td>/.test(naSummaryHtml), 'Monthly Cashflow displays active recurring income stream monthly amount (RP-H01)');
+
   console.log('  ok   Retirement Planner Edit Inputs -> Final Page -> Download Report works for Summary, Milestones, and footer button');
 })();

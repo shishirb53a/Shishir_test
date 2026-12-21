@@ -54,7 +54,7 @@ console.log('Running Vriddhi Visual Wealth Report tests...');
 
 test('index.html loads visual-report.js and visual-report.css in correct cascade order', () => {
   const iSt = html.indexOf('modules/stress-test/ui.js');
-  const iVwJs = html.indexOf('modules/visual-report/visual-report.js?v=1');
+  const iVwJs = html.indexOf('modules/visual-report/visual-report.js?v=2');
   const iFs = html.indexOf('modules/reports/financial-statement.css');
   const iVwCss = html.indexOf('modules/visual-report/visual-report.css?v=1');
   const iMax = html.indexOf('modules/report-maximize/report-maximize.css');
@@ -208,6 +208,97 @@ test('places Visual wealth report under Retirement Planner right below Year by y
   assert.ok(drawerJs.includes('crumbs: ["Retirement Planner", "Visual wealth report"]'), 'vw:report breadcrumbs must use Retirement Planner');
   assert.ok(appJs.includes("tab==='Visual Wealth Report')return'access_retirement_planner'"), 'Permission must match Retirement Planner');
   assert.ok(appJs.includes("m.tab!=='Stress Test'&&m.tab!=='Visual Wealth Report'"), 'Top bar must not show a duplicate standalone button');
+});
+
+test('isolates per-client linked policies, Cashflow Bridge, and cache invalidation across clients (RP-C01)', () => {
+  const polCore = fs.readFileSync(path.join(ROOT, 'modules/policy/policy-core.js'), 'utf8');
+  const baseInp = {
+    age: 48, retire: 60, until: 75, corpus: 25000000, monthly: 100000,
+    children: 0, houseFund: 23500000, buffer: 1500000, bufferRoi: 6,
+    roi: 8, houseInflation: 5, educationInflation: 8, weddingInflation: 7,
+    reduceAge: 65, reducePercent: 0, preOn: '0', preEarn: 0, preRoi: 6, incomeOn: '0', lumpCount: '0'
+  };
+  const nextYr = new Date().getFullYear() + 1;
+  const ctx = {
+    window: null, globalThis: null,
+    S: {
+      fhp: {
+        active: 'client-a',
+        profiles: {
+          'client-a': { name: 'Client A', v: Object.assign({}, baseInp) },
+          'client-b': { name: 'Client B', v: Object.assign({}, baseInp) }
+        }
+      },
+      polClients: {
+        active: 'pol-a',
+        profiles: {
+          'pol-a': {
+            name: 'Policies A',
+            share: { goal: [], retirement: ['client-a'] },
+            enabled: { goal: false, retirement: true },
+            policies: [
+              { id: 'p1', name: 'Annuity A', amt: 200000, freq: 'yearly', start: `${nextYr}-06-01`, yrs: 10, lump: 0 }
+            ]
+          }
+        }
+      },
+      policies: []
+    },
+    persist: () => {},
+    Date, Math, Number, String, Array, Object, JSON, RegExp, isFinite, parseInt, parseFloat, console, setTimeout, clearTimeout
+  };
+  ctx.window = ctx;
+  ctx.globalThis = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(fhEngine, ctx);
+  vm.runInContext(stEngine, ctx);
+  vm.runInContext(polCore, ctx);
+  vm.runInContext(js, ctx);
+
+  // Client A gets linked policy payouts; Client B gets zero despite Client A staying active in S.fhp.active & S.polClients.active
+  const modelA = ctx.VisualWealthReport.buildModel(null, 'client-a');
+  const modelB = ctx.VisualWealthReport.buildModel(null, 'client-b');
+
+  assert.strictEqual(ctx.S.fhp.active, 'client-a', 'S.fhp.active must be restored after building non-active client model');
+  assert.strictEqual(modelA.pol.sum.count, 1, 'Client A should see its 1 linked policy');
+  assert.strictEqual(modelB.pol.sum.count, 0, 'Client B must not inherit Client A policy count');
+  assert.strictEqual(modelB.pol.events.length, 0, 'Client B must not inherit Client A policy events');
+
+  const polSumA = modelA.rpSim.rows.reduce((t, r) => t + (r.policy || 0), 0);
+  const polSumB = modelB.rpSim.rows.reduce((t, r) => t + (r.policy || 0), 0);
+  assert.ok(polSumA > 0, 'Client A simulation must include its linked ₹2L/yr policy payouts');
+  assert.strictEqual(polSumB, 0, 'Client B simulation must have zero policy payouts');
+  assert.ok(modelA.base.other.some(x => x > 0), 'Client A stress base must include policy payouts');
+  assert.ok(modelB.base.other.every(x => x === 0), 'Client B stress base must not include Client A policy payouts');
+
+  // Cashflow bridge must not pull global/other-client m.pol.byFy fallback when rpPol === 0
+  const host = makeHost();
+  const inst = ctx.VisualWealthReport.mount(host, {
+    clients: () => [{ id: 'client-b', name: 'Client B' }],
+    activeId: () => 'client-b',
+    inputs: () => Object.assign({}, ctx.FreedomHorizon.defaults(), baseInp),
+    stressSettings: () => null,
+    portfolioCalc: () => null,
+    policyData: () => ({
+      sum: { count: 1, payLump: 0, payRegular: 200000 },
+      byFy: [{ fy: nextYr, payout: 200000, lump: 0 }],
+      events: []
+    }),
+    go: () => {}
+  });
+  assert.ok(inst.state.lastCfData && inst.state.lastCfData.every(d => d.polIn === 0),
+    'Cashflow bridge must not inject polByYr fallback when client simulation has zero policy payouts');
+  inst.destroy();
+
+  // Cache invalidation: moving policy link from Client A to Client B without changing active policy totals must bust cache
+  ctx.S.polClients.profiles['pol-a'].share.retirement = ['client-b'];
+  const modelB2 = ctx.VisualWealthReport.buildModel(null, 'client-b');
+  const modelA2 = ctx.VisualWealthReport.buildModel(null, 'client-a');
+  assert.strictEqual(modelB2.pol.sum.count, 1, 'Client B must immediately reflect newly linked policy');
+  assert.ok(modelB2.rpSim.rows.reduce((t, r) => t + (r.policy || 0), 0) > 0, 'Client B simulation cache must invalidate on share change');
+  assert.strictEqual(modelA2.pol.sum.count, 0, 'Client A must immediately drop unlinked policy');
+  assert.strictEqual(modelA2.rpSim.rows.reduce((t, r) => t + (r.policy || 0), 0), 0, 'Client A simulation cache must invalidate on unlink');
+  assert.strictEqual(ctx.S.fhp.active, 'client-a', 'S.fhp.active must remain untouched after rebuilds');
 });
 
 console.log(`All ${passed} Visual Wealth Report tests passed.`);

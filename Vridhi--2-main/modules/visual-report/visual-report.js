@@ -117,6 +117,63 @@
   /* ---- Data Adapter + Cache (reuses existing engines without duplicating math) ---- */
   const dataCache = { sig: "", model: null };
 
+  function policySig() {
+    try {
+      if (typeof S === "undefined" || !S) return "";
+      if (S.polFh === false) return "off";
+      if (!S.polClients && (!S.policies || !S.policies.length)) return "";
+      return JSON.stringify(S.polClients || null) + "|" + JSON.stringify(S.policies || null);
+    } catch (e) { return ""; }
+  }
+
+  function withActivePlannerClient(clientId, fn) {
+    const P = (typeof S !== "undefined" && S && S.fhp && S.fhp.profiles) ? S.fhp : null;
+    const canSwap = !!(P && clientId && Object.prototype.hasOwnProperty.call(P.profiles, clientId));
+    const prevActive = canSwap ? P.active : null;
+    if (canSwap && prevActive !== clientId) P.active = clientId;
+    try {
+      return fn();
+    } finally {
+      if (canSwap && prevActive !== null && P.active !== prevActive) P.active = prevActive;
+    }
+  }
+
+  function linkedPolicyData(VP, clientId) {
+    const policies = withActivePlannerClient(clientId, () => VP.linkedPolicies("retirement"));
+    const today = typeof VP.todayISO === "function" ? VP.todayISO() : new Date().toISOString().slice(0, 10);
+    const fyMap = Object.create(null);
+    const events = [];
+    const sum = { count: policies.length, today, payRegular: 0, payLump: 0, payReceived: 0, payToCome: 0 };
+    policies.forEach(p => {
+      const sched = typeof VP.schedule === "function" ? VP.schedule(p) : [];
+      sched.forEach(e => {
+        const y = Number(String(e.date || "").slice(0, 4));
+        const mo = Number(String(e.date || "").slice(5, 7));
+        const fy = Number.isFinite(y) && Number.isFinite(mo) ? Math.floor(((y * 12 + mo - 1) - 3) / 12) : y;
+        const r = fyMap[fy] || (fyMap[fy] = {
+          fy,
+          label: typeof VP.fyLabel === "function" ? VP.fyLabel(fy) : ("FY " + fy + "-" + String(fy + 1).slice(2)),
+          payout: 0,
+          lump: 0
+        });
+        const amt = Number(e.amt) || 0;
+        if (e.kind === "lump" || e.kind === "maturity") {
+          sum.payLump += amt;
+          r.lump += amt;
+        } else {
+          sum.payRegular += amt;
+          r.payout += amt;
+        }
+        if (e.date <= today) sum.payReceived += amt;
+        else sum.payToCome += amt;
+        events.push({ kind: e.kind, date: e.date, amt, fy, name: p.name });
+      });
+    });
+    events.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+    const byFy = Object.keys(fyMap).map(Number).sort((a, b) => a - b).map(k => fyMap[k]);
+    return { sum, byFy, events };
+  }
+
   function defaultProvider() {
     const A = () => (typeof S !== "undefined" && S) || {};
     const profiles = () => (A().fhp && A().fhp.profiles) || {};
@@ -141,13 +198,20 @@
         } catch (e) { /* optional */ }
         return null;
       },
-      policyData() {
+      policyData(clientId) {
         try {
-          if (root.VRPolicy && typeof root.VRPolicy.summary === "function") {
+          const VP = root.VRPolicy;
+          if (!VP) return null;
+          const p = profiles();
+          const hasProfile = !!(clientId && Object.prototype.hasOwnProperty.call(p, clientId));
+          if (hasProfile && typeof VP.linkedPolicies === "function" && typeof VP.schedule === "function") {
+            return linkedPolicyData(VP, clientId);
+          }
+          if (typeof VP.summary === "function") {
             return {
-              sum: root.VRPolicy.summary(),
-              byFy: root.VRPolicy.byFinancialYear ? root.VRPolicy.byFinancialYear() : [],
-              events: root.VRPolicy.events ? root.VRPolicy.events() : []
+              sum: VP.summary(),
+              byFy: VP.byFinancialYear ? VP.byFinancialYear() : [],
+              events: VP.events ? VP.events() : []
             };
           }
         } catch (e) { /* optional */ }
@@ -176,13 +240,14 @@
     const inp = P.inputs(clientObj.id);
     const stSettings = P.stressSettings(clientObj.id);
     const port = P.portfolioCalc();
-    const pol = P.policyData();
+    const pol = P.policyData(clientObj.id);
 
     const sig = [
       clientObj.id,
       inp ? JSON.stringify(inp) : "",
       stSettings ? JSON.stringify(stSettings) : "",
       port && port.rows ? port.rows.length + ":" + Math.round((port.rows[port.rows.length - 1] || {}).tot || 0) : "",
+      policySig(),
       pol && pol.sum ? pol.sum.count + ":" + Math.round(pol.sum.payLump || 0) + ":" + Math.round(pol.sum.payRegular || 0) : ""
     ].join("||");
 
@@ -191,14 +256,16 @@
     let rpSim = null, rpIssues = null, stress = null, base = null;
     if (inp && root.FreedomHorizon && typeof root.FreedomHorizon.validateAll === "function") {
       try {
-        rpIssues = root.FreedomHorizon.validateAll(inp);
-        if (!rpIssues.length) {
-          rpSim = root.FreedomHorizon.simulate(inp);
-          if (root.StressTest && typeof root.StressTest.fromPlanner === "function") {
-            base = root.StressTest.fromPlanner(inp, root.FreedomHorizon);
-            if (base && base.ok) stress = root.StressTest.run(base, stSettings || undefined);
+        withActivePlannerClient(clientObj.id, () => {
+          rpIssues = root.FreedomHorizon.validateAll(inp);
+          if (!rpIssues.length) {
+            rpSim = root.FreedomHorizon.simulate(inp);
+            if (root.StressTest && typeof root.StressTest.fromPlanner === "function") {
+              base = root.StressTest.fromPlanner(inp, root.FreedomHorizon);
+              if (base && base.ok) stress = root.StressTest.run(base, stSettings || undefined);
+            }
           }
-        }
+        });
       } catch (e) {
         rpIssues = [{ message: e && e.message ? e.message : "Could not read retirement plan." }];
       }
@@ -459,19 +526,13 @@
     }
     if (!slice.length) return null;
 
-    // Optional policy lookup by calendar year
-    const polByYr = Object.create(null);
     const baseYr = new Date().getFullYear();
-    if (m.pol && Array.isArray(m.pol.byFy)) {
-      m.pol.byFy.forEach(r => { polByYr[r.fy] = (r.payout || 0) + (r.lump || 0); });
-    }
-
     const barsData = slice.map(r => {
       const age = r.age != null ? r.age : (startAge + (r.y || 1));
       const calYr = baseYr + (age - startAge);
       const rpPol = Math.max(0, Number(r.policy || 0));
       const inc = Math.max(0, Number(r.income || 0) - rpPol + Number(r.lumpReceived || 0));
-      const polIn = rpPol > 0 ? rpPol : Math.max(0, Number(polByYr[calYr] || 0));
+      const polIn = rpPol;
       const house = Math.max(0, Number(r.house || 0));
       const kids = Math.max(0, (Array.isArray(r.fee) ? r.fee.reduce((t, x) => t + x, 0) : 0) + (Array.isArray(r.wed) ? r.wed.reduce((t, x) => t + x, 0) : 0));
       const net = (inc + polIn) - (house + kids);

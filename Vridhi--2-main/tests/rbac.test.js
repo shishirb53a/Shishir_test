@@ -59,4 +59,72 @@ assert.ok(app.includes('function sectionPermission(tab)') &&
 assert.ok(users.includes("action:'assign'") && users.includes("'create_role'"),
   'The Users screen supports role assignment and custom role creation');
 
+// RP-H02: execute allowReadOnlyControl directly against allowed & blocked Retirement Planner controls
+{
+  const vm = require('vm');
+  const start = app.indexOf('function allowReadOnlyControl(');
+  const end = app.indexOf('function positionHoldingMenu(');
+  assert.ok(start > -1 && end > start, 'allowReadOnlyControl function located in app.js');
+  const fnSrc = app.slice(start, end);
+  const ctx = {};
+  vm.createContext(ctx);
+  vm.runInContext(fnSrc, ctx);
+  const makeMatch = (opts = {}) => {
+    const attrs = opts.attrs || {};
+    const id = opts.id || '';
+    const el = {
+      id,
+      type: opts.type || '',
+      hasAttribute: k => Object.prototype.hasOwnProperty.call(attrs, k),
+      closest: sel => (sel === 'button' ? (opts.isButton ? el : null) : null),
+      matches: sel => sel.split(',').some(raw => {
+        const s = raw.trim();
+        if (s.startsWith('#')) return id === s.slice(1);
+        const eq = /^\[([a-z0-9_-]+)="([^"]*)"\]$/i.exec(s);
+        if (eq) return attrs[eq[1]] === eq[2];
+        const pf = /^\[([a-z0-9_-]+)\^="([^"]*)"\]$/i.exec(s);
+        if (pf) return typeof attrs[pf[1]] === 'string' && attrs[pf[1]].startsWith(pf[2]);
+        const bare = /^\[([a-z0-9_-]+)\]$/i.exec(s);
+        if (bare) return Object.prototype.hasOwnProperty.call(attrs, bare[1]);
+        return false;
+      })
+    };
+    return el;
+  };
+  for (const [label, opts] of [
+    ['#hzd', { isButton: true, id: 'hzd' }],
+    ['[data-hzcb]', { isButton: true, attrs: { 'data-hzcb': '' } }],
+    ['[data-hzca]', { isButton: true, attrs: { 'data-hzca': 'all' } }],
+    ['[data-rp2-open]', { isButton: true, attrs: { 'data-rp2-open': 'yy' } }],
+    ['[data-fh-open="milestones"]', { isButton: true, attrs: { 'data-fh-open': 'milestones' } }],
+    ['[data-fh-open="summary"]', { isButton: true, attrs: { 'data-fh-open': 'summary' } }],
+    ['#fh-um', { isButton: true, id: 'fh-um' }],
+    ['#fh-up', { isButton: true, id: 'fh-up' }],
+    ['[data-fhp^="det:"]', { isButton: true, attrs: { 'data-fhp': 'det:c1' } }],
+    ['[data-fhp="compare"]', { isButton: true, attrs: { 'data-fhp': 'compare' } }],
+    ['[data-fhp="cmpback"]', { isButton: true, attrs: { 'data-fhp': 'cmpback' } }],
+    ['[data-fhp="cmpclear"]', { isButton: true, attrs: { 'data-fhp': 'cmpclear' } }],
+    ['[data-fhp="mflt"]', { isButton: true, attrs: { 'data-fhp': 'mflt' } }]
+  ]) {
+    assert.strictEqual(ctx.allowReadOnlyControl(makeMatch(opts), 'click'), true, `Read-only click should allow ${label}`);
+  }
+  assert.strictEqual(ctx.allowReadOnlyControl(makeMatch({ id: 'fh-ua' }), 'input'), true, 'Read-only input should allow #fh-ua');
+  for (const [label, attrs] of [
+    ['[data-hzg]', { 'data-hzg': 'Cashflow' }],
+    ['[data-fhp-sel]', { 'data-fhp-sel': 'c1' }],
+    ['[data-fhp-sel-all]', { 'data-fhp-sel-all': '' }]
+  ]) {
+    assert.strictEqual(ctx.allowReadOnlyControl(makeMatch({ attrs }), 'change'), true, `Read-only change should allow ${label}`);
+  }
+  for (const [label, attrs] of [
+    ['[data-fhp="add"]', { 'data-fhp': 'add' }],
+    ['[data-fhp="del:c1"]', { 'data-fhp': 'del:c1' }],
+    ['[data-fhp="ren:c1"]', { 'data-fhp': 'ren:c1' }],
+    ['[data-fhp="dup:c1"]', { 'data-fhp': 'dup:c1' }],
+    ['[data-fh-open="status"]', { 'data-fh-open': 'status' }]
+  ]) {
+    assert.strictEqual(ctx.allowReadOnlyControl(makeMatch({ isButton: true, attrs }), 'click'), false, `Read-only click must block ${label}`);
+  }
+}
+
 console.log('RBAC roles, database policies, privileged actions, and UI gates are wired');

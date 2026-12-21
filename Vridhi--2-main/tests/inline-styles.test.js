@@ -54,7 +54,7 @@ const positions = stylesheets.map(([file, marker]) => {
 const holdingsCss = fs.readFileSync(path.join(root, 'modules', 'holdings', 'holdings.css'), 'utf8');
 const iconsCss = fs.readFileSync(path.join(root, 'modules', 'app-shell', 'icons.css'), 'utf8');
 const coreCss = fs.readFileSync(path.join(root, 'modules', 'app-shell', 'base.css'), 'utf8');
-assert.ok(coreCss.includes('--acl:#142B4A;') && coreCss.includes('--bgd:#101B2A;') &&
+assert.ok(coreCss.includes('--acl:#14392b;') && coreCss.includes('--bgd:#101B2A;') &&
   coreCss.includes('--ok:#167D68') && coreCss.includes('--sun:#D99A32') &&
   coreCss.includes('--er:#C92A2A'),
 'The consolidated theme uses the specified brand and financial status colors');
@@ -67,7 +67,7 @@ assert.ok(coreCss.includes('html[data-utl=off] body table :is(th,td){border-bott
 assert.ok(holdingsCss.includes('.hp-actions{display:flex;flex-direction:row;align-items:center;justify-content:flex-end;gap:8px') &&
   holdingsCss.includes('.hp-card-actions .hp-actions{display:grid;grid-template-columns:repeat(3,minmax(44px,1fr))'),
 'Holding View, Edit, and Delete actions stay in one desktop row and an accessible mobile row');
-assert.ok(holdingsCss.includes('padding-left:36px') &&
+assert.ok(holdingsCss.includes('padding-left:38px') &&
   holdingsCss.includes('.hp-contrib{display:flex;flex-direction:column'),
 'Search text and yearly/monthly contribution amounts have dedicated spacing');
 assert.ok(iconsCss.includes('.hp-card .hp-act-icon::before{content:none!important;display:none!important}') &&

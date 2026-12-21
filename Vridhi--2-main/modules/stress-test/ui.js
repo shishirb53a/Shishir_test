@@ -309,8 +309,19 @@
       ).map(csvCell).join(","));
       return [head].concat(body).join("\r\n");
     }
+    function withActivePlannerClient(clientId, fn) {
+      const fhp = (typeof S !== "undefined" && S && S.fhp && S.fhp.profiles) ? S.fhp : null;
+      const canSwap = !!(fhp && clientId && Object.prototype.hasOwnProperty.call(fhp.profiles, clientId));
+      const prevActive = canSwap ? fhp.active : null;
+      if (canSwap && prevActive !== clientId) fhp.active = clientId;
+      try {
+        return fn();
+      } finally {
+        if (canSwap && prevActive !== null && fhp.active !== prevActive) fhp.active = prevActive;
+      }
+    }
     function compute() {
-      const b = ST.fromPlanner(P.inputs(st.client));
+      const b = withActivePlannerClient(st.client, () => ST.fromPlanner(P.inputs(st.client)));
       st.issues = b.ok ? null : b.issues;
       st.result = b.ok ? ST.run(b, P.settings(st.client)) : null;
       if (st.result) {
