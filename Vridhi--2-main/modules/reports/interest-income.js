@@ -130,7 +130,7 @@ const card=function(l,v,sub){return'<div class="rpk-c"><div class="rpk-l">'+l+'<
 return'<div class="rpk" role="group" aria-label="Interest summary">'+card('First-year interest ('+rows[0].fy+')',rf(cs[0].intr),'Monthly income: '+rf(cs[0].mi))
 +card('Monthly income at retirement ('+rr.year+')',rf(inc/12),'Yearly: '+rf(inc)+' · Age: '+rr.age.join(' / '))
 +card('Total interest till '+last.year,rf(tot),'Avg monthly income: '+rf(tot/12/rows.length))+'</div>'};
-window.intCSV=function(){const q=function(v){return'"'+String(v).replace(/"/g,'""')+'"'},A=S.assets,idx=repSel().idx,visIdx=idx.filter(function(i){return !/pf\s*-?\s*post|pf\s*post\s*office/i.test(A[i].name)}),md=intData();
+window.intCSV=function(){const q=typeof window!=='undefined'&&window.vrCsvCellQuoted?window.vrCsvCellQuoted:function(v){if(v===null||v===undefined)return'""';if(typeof v==='number')return Number.isFinite(v)?'"'+String(v)+'"':'""';const s=String(v),safe=/^[=+\-@\t\r]/.test(s)&&!/^-?\d+(?:\.\d+)?$/.test(s)?"'"+s:s;return'"'+safe.replace(/"/g,'""')+'"'},A=S.assets,idx=repSel().idx,visIdx=idx.filter(function(i){return !/pf\s*-?\s*post|pf\s*post\s*office/i.test(A[i].name)}),md=intData();
 const h=['S.No','Financial year','Age (start)','Opening','Additions'].concat(visIdx.map(function(i){return A[i].name+' interest'}),['Interest earned','Monthly income','Yield on opening %','Year end balance']).map(q).join(',');
 return[h].concat(md.rows.map(function(r){const m=intCalc(r,idx);return[r.a,q(r.fy),q(r.age.join(' / ')),Math.round(m.open),Math.round(m.add)].concat(visIdx.map(function(i){return Math.round(r.it[i])}),[Math.round(m.intr),Math.round(m.mi),m.yl==null?'':(m.yl*100).toFixed(2),Math.round(m.close)]).join(',')})).join('\n')};
 })();

@@ -9,11 +9,17 @@
   const vm = t => mIx(t) != null ? t : '';
   const FYM = m => m >= 4 ? m - 4 : m + 8;
 
+  function isRealDate(y, mo, d) {
+    if (!Number.isInteger(y) || !Number.isInteger(mo) || !Number.isInteger(d)) return false;
+    const dt = new Date(Date.UTC(y, mo - 1, d));
+    return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d;
+  }
+
   function entry(x, s) {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(x.edate || '');
     let y = s.start, mo = 4, d = 1;
     if (m) { y = +m[1]; mo = +m[2]; d = +m[3]; }
-    if (mo < 1 || mo > 12 || d < 1 || d > 31 || Date.UTC(y, mo - 1, d) < Date.UTC(s.start, 3, 1)) {
+    if (!isRealDate(y, mo, d) || Date.UTC(y, mo - 1, d) < Date.UTC(s.start, 3, 1)) {
       y = s.start; mo = 4; d = 1;
     }
     const fy = mo >= 4 ? y : y - 1;
@@ -34,7 +40,8 @@
   }
 
   function fyInfo(x, s, a) {
-    const mt = matOf(x, s), e = entry(x, s), first = a === e.a0, act = a >= e.a0 && a <= x.yrs;
+    const yrs = x.type === 'gratuity' ? x.yrs : yrsOf(x, s);
+    const mt = matOf(x, s), e = entry(x, s), first = a === e.a0, act = a >= e.a0 && a <= yrs;
     const f0 = mIx(x.mfrom), t0 = mIx(x.mto), fyy = s.start + a - 2, ms = [];
     for (let k = 0; k < 12; k++) {
       const ix = (k <= 8 ? fyy : fyy + 1) * 12 + (k + 3) % 12;
@@ -94,12 +101,13 @@
     const matKm = new Int32Array(nA);
     for (let i = 0; i < nA; i++) {
       const x = assets[i];
-      if (x.type !== 'gratuity') x.yrs = yearsOf(x, s);
+      const yrs = x.type !== 'gratuity' ? yearsOf(x, s) : x.yrs;
       const e = x.type === 'gratuity' ? null : entry(x, s);
       const mt = x.type === 'gratuity' ? null : matOf(x, s);
       matRow[i] = mt ? mt.row : 0;
       matKm[i] = mt ? mt.km : -1;
       meta[i] = {
+        yrs: yrs,
         e: e, mt: mt,
         ek: e ? FYM(e.mo) : -1,
         f0: x.type === 'gratuity' ? null : mIx(x.mfrom),
@@ -133,7 +141,7 @@
           val = x.value;
         } else {
           const o = p.v[i], e = md.e, mt = md.mt;
-          const first = a === e.a0, act = a >= e.a0 && a <= x.yrs;
+          const first = a === e.a0, act = a >= e.a0 && a <= md.yrs;
           const ek = md.ek, f0 = md.f0, t0 = md.t0;
           const needMs = x.cmp === 'monthly' || (mt && a === mt.row && x.icr);
           const ms = needMs ? new Array(12) : null;
@@ -221,7 +229,8 @@
     }
     policy.applyToRows(s, rows);
     const cl = n => Math.min(N, Math.max(1, n));
-    const ri = cl(s.ret - s.members[0].age + 1) - 1, hi = ri;
+    const a0 = (s.members && s.members[0] && Number.isFinite(+s.members[0].age)) ? +s.members[0].age : 0;
+    const ri = cl(s.ret - a0 + 1) - 1, hi = ri;
     const inc = assets.map((x, i) => {
       const mt = meta[i].mt;
       return rows[ri].v[i] * (mt && ri + 1 >= mt.row ? 0 : x.ret);
@@ -309,7 +318,7 @@
   }
 
   root.VRCalcCore = {
-    mIx: mIx, vm: vm, FYM: FYM, entry: entry, matOf: matOf, fyInfo: fyInfo, mcm: mcm,
+    mIx: mIx, vm: vm, FYM: FYM, isRealDate: isRealDate, entry: entry, matOf: matOf, fyInfo: fyInfo, mcm: mcm,
     yrsOf: yrsOf, gratuity: gratuity, calculate: calculate,
     expectedPlanRoi: expectedPlanRoi, additionalInvestmentRequired: additionalInvestmentRequired
   };

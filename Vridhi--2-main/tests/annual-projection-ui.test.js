@@ -134,4 +134,169 @@ test('repAnnualPage() dynamically renders desktop dashboard and mobile milestone
   assert.ok(out.includes('data-ap-csv') && out.includes('data-ap-pdf'), 'Renders export CSV and PDF triggers');
 });
 
+test('GP-H04: subset SIP yearly interest in mobile cards and retirement KPI matches repSelCSV() and intCalc() within ₹1', () => {
+  const engineJs = read('modules/portfolio-calculations/engine.js');
+  const selJs = read('modules/reports/report-selection.js');
+  const intJs = read('modules/reports/interest-income.js');
+  const sipState = {
+    start: 2026,
+    end: 2029,
+    ret: 41,
+    goal: 1000000,
+    members: [{ id: 1, name: 'Asha', role: 'Self', age: 40 }],
+    assets: [
+      { id: 1, name: 'Monthly SIP', cat: 'Equity', value: 100000, add: 0, madd: 10000, amon: 4, ret: 0.12, yrs: 4, cmp: 'monthly', kind: 'monthly', edate: '', mfrom: '2026-04', mto: '2029-03', yfrom: '', yto: '' },
+      { id: 2, name: 'Bank Cash', cat: 'Cash', value: 500000, add: 0, madd: 0, amon: 4, ret: 0.04, yrs: 4, cmp: 'annual', kind: 'yearly', edate: '', mfrom: '', mto: '', yfrom: '', yto: '' }
+    ]
+  };
+  const sipSandbox = {
+    window: {},
+    document: { addEventListener() {} },
+    localStorage: { getItem() { return null; }, setItem() {} },
+    S: sipState,
+    UI: { tab: 'Reports', rv: 'year', rq: '', rk: 'a', rd: 1, sel: null, rsel: ['1'] },
+    CATS: ['Equity', 'Cash'],
+    COL: ['#2563eb', '#16a34a'],
+    VRPolicy: { applyToRows() {}, hasPayouts: () => false },
+    RCOLS: { annualMonthlyIncome: (i, p, am) => (am ? null : ((i || 0) + (p || 0)) / 12) },
+    fyl: y => `FY ${y - 1}-${String(y).slice(-2)}`,
+    f: n => String(Math.round(n)),
+    rf: n => String(Math.round(n)),
+    cr: n => `₹ ${Math.round(n).toLocaleString('en-IN')}`,
+    hin: () => '',
+    rowRoiTxt: () => '',
+    polTiVal: i => i || 0,
+    esc: s => String(s),
+    escn: s => String(s),
+    repRows: () => '<table class="rt"></table>',
+    rsDrops: () => '',
+    rptInfo: () => '',
+    rptCsv: id => `<button type="button" id="${id}">CSV</button>`,
+    Math, Object, Array, String, Number, Date, JSON, Float64Array, Int32Array
+  };
+  sipSandbox.window = sipSandbox;
+  vm.createContext(sipSandbox);
+  vm.runInContext(engineJs, sipSandbox, { filename: 'engine.js' });
+  sipSandbox.fyInfo = sipSandbox.VRCalcCore.fyInfo;
+  sipSandbox.matOf = sipSandbox.VRCalcCore.matOf;
+  sipSandbox.calc = s => sipSandbox.VRCalcCore.calculate(s, { stage: () => '', policy: sipSandbox.VRPolicy, yearsOf: sipSandbox.VRCalcCore.yrsOf });
+  sipSandbox.allMat = () => false;
+  sipSandbox.matDone = () => false;
+  sipSandbox.depShow = () => 0;
+  sipSandbox.addInfo = () => ({ next: 120000, last: 2029, tot: 120000 });
+  sipSandbox.vrReportCalc = () => {
+    if (!sipSandbox.__vrReportCalcCache || sipSandbox.__vrReportCalcCache.state !== sipSandbox.S) {
+      sipSandbox.__vrReportCalcCache = { state: sipSandbox.S, value: sipSandbox.calc(sipSandbox.S) };
+    }
+    return sipSandbox.__vrReportCalcCache.value;
+  };
+  vm.runInContext(selJs, sipSandbox, { filename: 'report-selection.js' });
+  vm.runInContext(intJs, sipSandbox, { filename: 'interest-income.js' });
+  vm.runInContext(js, sipSandbox, { filename: 'annual-projection.js' });
+
+  const idRows = sipSandbox.intData().rows;
+  const intRow1 = sipSandbox.intCalc(idRows[0], [0]).intr;
+  const csvLines = sipSandbox.repSelCSV().trim().split('\n');
+  const csvRow2Cols = csvLines[2].split(',');
+  // S.No, As on, Monthly SIP, Year end balance, Blended ROI %, Amount deposited, Interest earned, Monthly income
+  const csvYear2Int = Number(csvRow2Cols[6]);
+  assert.ok(Math.abs(intRow1 - csvYear2Int) <= 1, `intCalc (${intRow1}) matches repSelCSV (${csvYear2Int})`);
+
+  const out = sipSandbox.repAnnualPage();
+  const retCardMatch = out.match(/id="milestone-retirement"[\s\S]*?Yearly Income<\/span><b>([^<]+)<\/b>/);
+  assert.ok(retCardMatch, 'Retirement milestone card renders Yearly Income');
+  const cardYear2Int = Number(retCardMatch[1].replace(/[^0-9-]/g, ''));
+  const cardYear2SubMatch = out.match(/id="milestone-retirement"[\s\S]*?class="ap-mc-ks">([^<]+)\/ yr<\/div>/);
+  assert.ok(cardYear2SubMatch, 'Retirement milestone card KPI subtitle renders yearly interest');
+  const cardKpiInt = Number(cardYear2SubMatch[1].replace(/[^0-9-]/g, ''));
+
+  assert.ok(Math.abs(cardYear2Int - intRow1) <= 1, `Mobile Yearly Income (${cardYear2Int}) matches intCalc (${intRow1}) within ₹1`);
+  assert.ok(Math.abs(cardKpiInt - csvYear2Int) <= 1, `Mobile retirement KPI (${cardKpiInt}) matches repSelCSV (${csvYear2Int}) within ₹1`);
+  const approxOverstated = Math.round(sipSandbox.vrReportCalc().rows[1].v[0] * 0.12 / 1.12);
+  assert.ok(Math.abs(cardYear2Int - approxOverstated) > 1000, `Exact SIP interest (${cardYear2Int}) avoids overstated ROI approximation (${approxOverstated})`);
+});
+
+test('GP-M05: repAnnualPage() invalidates cache on holding rename, category, language, and RCOLS changes, and vrClearFilterRrCache clears sav', () => {
+  const selJs = read('modules/reports/report-selection.js');
+  assert.ok(selJs.includes('delete __vrFilterRrLru.sav'), 'vrClearFilterRrCache clears __vrFilterRrLru.sav');
+
+  let rcolSig = 'default';
+  const S = {
+    start: 2026,
+    end: 2029,
+    ret: 42,
+    goal: 1000000,
+    lang: 'en',
+    members: [{ id: 1, name: 'Asha', role: 'Self', age: 40 }],
+    assets: [{ id: 1, name: 'Alpha Fund', cat: 'Equity', value: 100000, add: 0, madd: 0, ret: 0.1, yrs: 4 }]
+  };
+  const D = {
+    ri: 1, incT: 10000, payRet: 0,
+    rows: [
+      { a: 1, year: 2026, age: [40], st: [''], v: [100000], tot: 100000, add: 0, chg: 0, pay: 0 },
+      { a: 2, year: 2027, age: [41], st: [''], v: [110000], tot: 110000, add: 0, chg: 10000, pay: 0 }
+    ]
+  };
+  let repRowsCalls = 0;
+  const sandbox = {
+    window: {},
+    innerWidth: 1280,
+    document: { addEventListener() {} },
+    localStorage: { getItem() { return null; }, setItem() {} },
+    S,
+    UI: { tab: 'Reports', rv: 'year', rq: '', rk: 'a', rd: 1, sel: null },
+    vrStateSig: () => 'constant-math-sig',
+    calc: () => D,
+    vrReportCalc: () => D,
+    repSel: () => ({ all: true, min: false, none: false, idx: [0] }),
+    addInfo: () => ({ next: 0, last: 2027, tot: 0 }),
+    depShow: () => 0,
+    allMat: () => false,
+    fyl: y => `FY ${y - 1}-${String(y).slice(-2)}`,
+    f: n => String(n),
+    cr: n => '₹ ' + n,
+    hin: () => '',
+    rowRoiTxt: () => '10%',
+    polTiVal: i => i || 0,
+    esc: s => String(s),
+    escn: s => String(s),
+    RCOLS: { sig: () => rcolSig, annualMonthlyIncome: i => (i || 0) / 12 },
+    VRPolicy: { hasPayouts: () => false },
+    repRows: () => { repRowsCalls++; return `<table class="rt"><tr><th>${S.assets[0].name}|${S.assets[0].cat}|${S.lang}|${rcolSig}</th></tr></table>`; },
+    rsDrops: () => '',
+    rptInfo: () => '',
+    rptCsv: id => `<button id="${id}"></button>`
+  };
+  sandbox.window = sandbox;
+  vm.createContext(sandbox);
+  vm.runInContext(js, sandbox, { filename: 'annual-projection.js' });
+
+  const h1 = sandbox.repAnnualPage();
+  assert.ok(h1.includes('Alpha Fund|Equity|en|default'));
+  assert.strictEqual(repRowsCalls, 1);
+  // Same inputs hit cache
+  assert.strictEqual(sandbox.repAnnualPage(), h1);
+  assert.strictEqual(repRowsCalls, 1);
+  // Rename invalidates cache even when vrStateSig is unchanged
+  S.assets[0].name = 'Beta Fund';
+  const h2 = sandbox.repAnnualPage();
+  assert.ok(h2.includes('Beta Fund|Equity|en|default'));
+  assert.strictEqual(repRowsCalls, 2);
+  // Category change invalidates cache
+  S.assets[0].cat = 'Debt';
+  const h3 = sandbox.repAnnualPage();
+  assert.ok(h3.includes('Beta Fund|Debt|en|default'));
+  assert.strictEqual(repRowsCalls, 3);
+  // Language change invalidates cache
+  S.lang = 'hi';
+  const h4 = sandbox.repAnnualPage();
+  assert.ok(h4.includes('Beta Fund|Debt|hi|default'));
+  assert.strictEqual(repRowsCalls, 4);
+  // RCOLS change invalidates cache
+  rcolSig = 'hide:age';
+  const h5 = sandbox.repAnnualPage();
+  assert.ok(h5.includes('Beta Fund|Debt|hi|hide:age'));
+  assert.strictEqual(repRowsCalls, 5);
+});
+
 console.log(`All ${passed} Annual Portfolio Projection UI tests passed.`);

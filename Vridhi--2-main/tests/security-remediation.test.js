@@ -363,9 +363,205 @@ async function testApiAndBackupServiceSecurity() {
   await fs.promises.rm(testDir, { recursive: true, force: true });
 }
 
+async function testGoalPlannerCsvFormulaInjection() {
+  const appCode = read('modules/app-core/app.js');
+  const vrMatch = appCode.match(/window\.vrCsvCell=function\(v\)\{[^}]+\};\nwindow\.vrCsvCellQuoted=function\(v\)\{[^}]+\};/);
+  assert.ok(vrMatch, 'app.js exports shared window.vrCsvCell and window.vrCsvCellQuoted helpers');
+
+  const helperCtx = { window: null, Number, String };
+  helperCtx.window = helperCtx;
+  vm.createContext(helperCtx);
+  vm.runInContext(vrMatch[0], helperCtx);
+
+  const cell = helperCtx.vrCsvCell;
+  const qCell = helperCtx.vrCsvCellQuoted;
+  assert.strictEqual(cell('=SUM(1,1)'), '"\'=SUM(1,1)"', 'vrCsvCell neutralizes = formulas and RFC-4180 quotes commas');
+  assert.strictEqual(cell('+1'), "'+1", 'vrCsvCell neutralizes +1 text formula');
+  assert.strictEqual(cell('@x'), "'@x", 'vrCsvCell neutralizes @ formulas');
+  assert.strictEqual(cell('\tfoo'), "'\tfoo", 'vrCsvCell neutralizes leading tab');
+  assert.strictEqual(cell('\rbar'), '"\'\rbar"', 'vrCsvCell neutralizes leading CR and quotes it');
+  assert.strictEqual(cell(-12345), '-12345', 'vrCsvCell preserves negative finite numeric values');
+  assert.strictEqual(cell('-12345'), '-12345', 'vrCsvCell preserves plain negative numeric strings');
+  assert.strictEqual(cell('-SUM(1,1)'), '"\'-SUM(1,1)"', 'vrCsvCell neutralizes non-numeric strings starting with -');
+  assert.strictEqual(cell(NaN), '', 'vrCsvCell returns empty string for NaN');
+  assert.strictEqual(cell(Infinity), '', 'vrCsvCell returns empty string for Infinity');
+  assert.strictEqual(cell(null), '', 'vrCsvCell returns empty string for null');
+  assert.strictEqual(cell(undefined), '', 'vrCsvCell returns empty string for undefined');
+  assert.strictEqual(cell('a"b'), '"a""b"', 'vrCsvCell escapes embedded quotes per RFC 4180');
+  assert.strictEqual(cell('a,b'), '"a,b"', 'vrCsvCell quotes values containing commas');
+
+  assert.strictEqual(qCell('=SUM(1,1)'), '"\'=SUM(1,1)"', 'vrCsvCellQuoted neutralizes = formulas');
+  assert.strictEqual(qCell('+1'), '"\'+1"', 'vrCsvCellQuoted neutralizes +1');
+  assert.strictEqual(qCell('@x'), '"\'@x"', 'vrCsvCellQuoted neutralizes @x');
+  assert.strictEqual(qCell('\tfoo'), '"\'\tfoo"', 'vrCsvCellQuoted neutralizes leading tab');
+  assert.strictEqual(qCell(-12345), '"-12345"', 'vrCsvCellQuoted preserves negative finite numbers');
+  assert.strictEqual(qCell(NaN), '""', 'vrCsvCellQuoted returns empty quoted string for NaN');
+  assert.strictEqual(qCell(null), '""', 'vrCsvCellQuoted returns empty quoted string for null');
+  assert.strictEqual(qCell('a"b'), '"a""b"', 'vrCsvCellQuoted escapes quotes');
+
+  // Verify holdCSV() & #csv Annual export in app.js wire the hardened helpers
+  assert.ok(appCode.includes('const c=window.vrCsvCell(v);'), 'holdCSV() delegates to window.vrCsvCell');
+  assert.ok(appCode.includes('q=window.vrCsvCellQuoted'), 'Annual CSV (#csv) delegates to window.vrCsvCellQuoted');
+
+  // Shared malicious fixture for report CSV functions
+  const evilAssets = [
+    { id: 1, name: '=SUM(1,1)', cat: '+1', ret: 0.1, cmp: 'annual', add: 0, madd: 0, yrs: 1, type: '' },
+    { id: 2, name: '@x', cat: '\tfoo', ret: 0.08, cmp: 'annual', add: 0, madd: 0, yrs: 1, type: '' },
+  ];
+  const evilMembers = [{ id: 1, name: '+1', role: 'Self', age: 40 }, { id: 2, name: '@x', role: 'Child', age: 10 }];
+  const fakeCalc = {
+    ri: 0,
+    rows: [
+      { a: 1, year: 2026, age: [40, 10], st: ['', '\tfoo'], v: [1000, 500], tot: 1500, add: 0, chg: 0, pay: 0, dep: [true, true] },
+      { a: 2, year: 2027, age: [41, 11], st: ['', '=SUM(1,1)'], v: [900, 500], tot: 1400, add: 0, chg: -100, pay: 0, dep: [true, true] },
+    ],
+  };
+
+  // monthCSV
+  const monthCode = read('modules/reports/monthly-projection.js');
+  const mCtx = {
+    window: null,
+    document: { addEventListener() {} },
+    S: { assets: evilAssets, members: evilMembers, start: 2026, end: 2027 },
+    UI: { rv: 'month', rq: '', rk: 'a', rd: 1 },
+    VRPolicy: { hasPayouts: () => false },
+    VRCalcCore: {},
+    vrReportCalc: () => fakeCalc,
+    calc: () => fakeCalc,
+    matOf: () => null,
+    FYM: () => 0,
+    fyInfo: () => ({ act: false, yp: false, n: 0, ms: Array(12).fill(false), e: { a0: 2, mo: 4 } }),
+    rowRoiPct: () => '9.00',
+    polTiVal: (i, p) => (i || 0) + (p || 0),
+    hin: () => '=SUM(1,1)',
+    esc: (v) => String(v),
+    escn: (v) => String(v),
+    console, Math, Date, Number, String, Array, Object, JSON, isFinite, isNaN,
+  };
+  mCtx.window = mCtx;
+  mCtx.monthData = undefined;
+  vm.createContext(mCtx);
+  vm.runInContext(monthCode, mCtx);
+  const mCsv = mCtx.monthCSV();
+  assert.ok(mCsv.includes('"\'=SUM(1,1)"') && mCsv.includes('"\'@x"') && mCsv.includes('"\'@x Stage"') && mCsv.includes('"Age (+1)"'),
+    'monthCSV neutralizes leading formula characters in holding names, stage headers, stages, and text cells');
+  assert.ok(mCsv.includes(',-9,-9,'), 'monthCSV preserves finite negative numeric change');
+
+  // intCSV
+  const intCode = read('modules/reports/interest-income.js');
+  const iCtx = {
+    window: null,
+    document: { addEventListener() {} },
+    S: { assets: evilAssets, members: evilMembers, start: 2026, end: 2027 },
+    UI: { rv: 'int', rq: '', rk: 'a', rd: 1 },
+    repSel: () => ({ all: true, min: false, none: false, idx: [0, 1] }),
+    vrReportCalc: () => fakeCalc,
+    calc: () => fakeCalc,
+    fyInfo: () => ({ act: false, yp: false, n: 0 }),
+    escn: (v) => String(v),
+    console, Math, Number, String, Array, Object, JSON, isFinite, isNaN,
+  };
+  iCtx.window = iCtx;
+  vm.createContext(iCtx);
+  vm.runInContext(intCode, iCtx);
+  const iCsv = iCtx.intCSV();
+  assert.ok(iCsv.includes('"\'=SUM(1,1) interest"') && iCsv.includes('"\'@x interest"'),
+    'intCSV neutralizes formulas in asset header columns');
+  assert.ok(iCsv.includes(',-100,'), 'intCSV preserves negative finite interest values');
+
+  // repSelCSV
+  const rsCode = read('modules/reports/report-selection.js');
+  const rCtx = {
+    window: null,
+    document: { addEventListener() {} },
+    S: { assets: evilAssets, members: evilMembers, start: 2026, end: 2027 },
+    UI: { rv: 'year', rsel: ['1'], rq: '', rk: 'a', rd: 1 },
+    VRPolicy: { hasPayouts: () => false },
+    RCOLS: { annualMonthlyIncome: (i) => (i == null ? null : i / 12) },
+    vrReportCalc: () => fakeCalc,
+    calc: () => fakeCalc,
+    fyInfo: () => ({ act: false, yp: false, n: 0 }),
+    depShow: () => 0,
+    allMat: () => false,
+    escn: (v) => String(v),
+    esc: (v) => String(v),
+    console, Math, Number, String, Array, Object, JSON, isFinite, isNaN,
+  };
+  rCtx.window = rCtx;
+  vm.createContext(rCtx);
+  vm.runInContext(rsCode, rCtx);
+  const rsCsv = rCtx.repSelCSV();
+  assert.ok(rsCsv.includes('"\'=SUM(1,1)"'), 'repSelCSV neutralizes formula payload in selected holding header');
+  assert.ok(rsCsv.includes(',-100,'), 'repSelCSV preserves finite negative interest values');
+
+  // annual-savings (#savcsv)
+  const savCode = read('modules/annual-savings/annual-savings.js');
+  let savClickHandler = null;
+  let savCopied = '';
+  const savCtx = {
+    window: null,
+    document: {
+      addEventListener(type, fn) { if (type === 'click') savClickHandler = fn; },
+    },
+    navigator: { clipboard: { writeText: (t) => { savCopied = t; return Promise.resolve(); } } },
+    setTimeout: () => 0,
+    S: { assets: [{ id: 1, name: 'A', cat: '=SUM(1,1)', add: 100, madd: 0, type: '' }], members: [{ name: 'Self' }], start: 2026 },
+    CATS: ['=SUM(1,1)'],
+    UI: { tab: 'Reports', rv: 'sav', rq: '', rk: 'a', rd: 1, sel: null },
+    repSel: () => ({ all: true, none: false, idx: [0] }),
+    vrReportCalc: () => ({ ri: 0, rows: [{ a: 1, age: [40], add: 0 }, { a: 2, age: [41], add: 100 }] }),
+    fyInfo: () => ({ act: true, yp: true, n: 12 }),
+    f: (v) => String(v),
+    esc: (v) => String(v),
+    escn: (v) => String(v),
+    console, Math, Number, String, Array, Object, JSON, Promise, isFinite, isNaN,
+  };
+  savCtx.window = savCtx;
+  vm.createContext(savCtx);
+  vm.runInContext(savCode, savCtx);
+  assert.ok(savClickHandler, 'annual-savings registers #savcsv click listener');
+  const fakeSavBtn = { innerHTML: '', title: 'Copy as CSV' };
+  savClickHandler({ target: { closest: (sel) => (sel === '#savcsv' ? fakeSavBtn : null) } });
+  assert.ok(savCopied.includes('"\'=SUM(1,1)"'), '#savcsv neutralizes formula category header');
+
+  // holding-entry-register (#entcsv)
+  const entCode = read('modules/holding-entry-register/entry-register.js');
+  let entClickHandler = null;
+  let entCopied = '';
+  const entCtx = {
+    window: null,
+    document: {
+      addEventListener(type, fn) { if (type === 'click') entClickHandler = fn; },
+    },
+    navigator: { clipboard: { writeText: (t) => { entCopied = t; return Promise.resolve(); } } },
+    setTimeout: () => 0,
+    gppHoldingList: () => [{
+      id: 'c1',
+      name: '+1',
+      active: true,
+      items: [{ id: 'h1', name: '=SUM(1,1)', cat: '@x', val: -12345, ca: '2026-04-01T00:00:00Z', ma: '' }],
+    }],
+    ymdLoc: () => '2026-04-01',
+    fdd: (v) => String(v),
+    f: (v) => String(v),
+    esc: (v) => String(v),
+    console, Math, Date, Number, String, Array, Object, JSON, Promise, isFinite, isNaN,
+  };
+  entCtx.window = entCtx;
+  vm.createContext(entCtx);
+  vm.runInContext(entCode, entCtx);
+  assert.ok(entClickHandler, 'entry-register registers #entcsv click listener');
+  const fakeEntBtn = { id: 'entcsv', dataset: {}, innerHTML: '', title: 'Copy as CSV' };
+  entClickHandler({ target: { closest: () => fakeEntBtn } });
+  assert.ok(entCopied.includes("'+1") && entCopied.includes('"\'=SUM(1,1)"') && entCopied.includes("'@x"),
+    '#entcsv neutralizes formula client, holding name, and category');
+  assert.ok(entCopied.includes(',-12345,'), '#entcsv preserves negative finite numeric value');
+}
+
 (async function main() {
   await testAuthModuleSecurity();
   await testApiAndBackupServiceSecurity();
+  await testGoalPlannerCsvFormulaInjection();
   console.log('  ok   all security remediation checks and exploit PoCs passed');
 })().catch((err) => {
   console.error(err);

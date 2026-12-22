@@ -15,7 +15,7 @@ function data(){
  if(dc&&dc.D===D&&dc.selKey===selKey&&dc.nA===nA&&dc.catSig===catSig&&dc.none===SEL.none)return dc.value;
  var R=D.rows,cats=[],out=[];
  for(var a=2;a<=R.length;a++){
-  var y=S.start+a-2,by={},tot=0;
+  var y=S.start+a-2,by=Object.create(null),tot=0;
   SEL.idx.forEach(function(i){var x=A[i];if(x.type==='gratuity')return;var k=fyInfo(x,S,a),v=k.act?(k.yp?x.add:0)+(x.madd||0)*k.n:0;if(v>0){by[x.cat]=(by[x.cat]||0)+v;tot+=v;if(cats.indexOf(x.cat)<0)cats.push(x.cat)}});
   out.push({a:a,fy:fyLab(y),age:R[a-1].age.join(' / '),a0:R[a-1].age[0],by:by,tot:tot,ret:a-1===D.ri,chk:R[a-1].add}); /* age = age at the END of the financial year, same as Annual Portfolio Projection and the 'At retirement (age N)' figure */
  }
@@ -73,7 +73,7 @@ window.repSavRows=function(mode){
  if(!mode&&base.htmlKey===cacheKey&&base.htmlVal)return base.htmlVal;
  var all=d.all,ct=d.ct,tbl='',cards='';
  if(!skipTbl){
-  var th=function(k,t){return '<th class="'+(k!=='fy'?'rt-num':'')+'" aria-sort="'+(rk===k?(UI.rd>0?'ascending':'descending'):'none')+'"><button data-rk="'+k+'">'+t+(rk===k?(UI.rd>0?' ▲':' ▼'):'')+'</button></th>'};
+  var th=function(k,t){return '<th class="'+(k!=='fy'?'rt-num':'')+'" aria-sort="'+(rk===k?(UI.rd>0?'ascending':'descending'):'none')+'"><button data-rk="'+esc(k)+'">'+t+(rk===k?(UI.rd>0?' ▲':' ▼'):'')+'</button></th>'};
   var head='<tr>'+th('a','S.No')+th('fy','Financial year')+th('age','Age<br><span class="rt-sub">'+S.members.map(function(x){return escn(x.name)}).join(' / ')+'</span>')+cats.map(function(c){return th('c:'+c,escn(c))}).join('')+th('tot','Total saved<br>in the year')+'</tr>';
   var body=d.L.map(function(o){
    var rowNo=o.a-1,sel=UI.sel===rowNo;
@@ -153,7 +153,7 @@ if(typeof window!=='undefined'&&typeof window.addEventListener==='function'){
  });
 }
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#savcsv');if(!b)return;
- var d=view(),q=function(v){v=String(v==null?'':v);return /[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v},
+ var d=view(),q=typeof window!=='undefined'&&window.vrCsvCell?window.vrCsvCell:function(v){if(v===null||v===undefined)return'';if(typeof v==='number')return Number.isFinite(v)?String(v):'';var s=String(v);if(/^[=+\-@\t\r]/.test(s)&&!/^-?\d+(?:\.\d+)?$/.test(s))s="'"+s;return /[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s},
  lines=[['Financial year','Age'].concat(d.cats,['Total saved in the year']).map(q).join(',')].concat(d.L.map(function(o){return [o.fy,o.age].concat(d.cats.map(function(c){return Math.round(o.by[c]||0)}),[Math.round(o.tot)]).map(q).join(',')}));
  lines.push(['Total, all years',''].concat(d.cats.map(function(c){return Math.round(d.rows.reduce(function(s,o){return s+(o.by[c]||0)},0))}),[Math.round(d.rows.reduce(function(s,o){return s+o.tot},0))]).map(q).join(','));
  var txt=lines.join('\r\n'),done=function(){var prev=b.innerHTML,pt=b.title;b.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>';b.title='Copied';if(typeof toast==='function')toast('Copied as CSV');setTimeout(function(){b.innerHTML=prev;b.title=pt||'Copy as CSV'},1500)};

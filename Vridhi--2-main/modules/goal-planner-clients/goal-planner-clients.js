@@ -3,6 +3,7 @@
    The top-level fields of S stay the ACTIVE person's (a mirror), so every Goal Planner view and calculation is unchanged;
    save() copies them into the active profile and switching copies a profile back into S. */
 const MAXP=12,KEYS=GPP_KEYS;
+const hasProf=(P,id)=>!!(P&&P.profiles&&Object.prototype.hasOwnProperty.call(P.profiles,id));
 const slug=n=>String(n).toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,24)||'client';
 const nm=n=>String(n==null?'':n).replace(/\s+/g,' ').trim().slice(0,30);
 const displayName=n=>{const s=String(n==null?'':n).trim();if(!s)return'';if(/[_-]/.test(s)&&!/\s/.test(s))return s.split(/[_-]+/).filter(Boolean).map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' ');return s};
@@ -34,7 +35,7 @@ function ensure(createContainer){
   }
   return null;
 }
-window.gppSync=function(){const P=S&&S.gpp,pr=P&&P.profiles&&P.profiles[P.active];if(pr)pr.d=snap(S)};
+window.gppSync=function(){const P=S&&S.gpp;if(hasProf(P,P.active))P.profiles[P.active].d=snap(S)};
 const list=()=>{const P=ensure();return P?Object.keys(P.profiles).map(id=>Object.assign({id,active:id===P.active},P.profiles[id])):[]};
 window.gppClientList=()=>list().map(p=>({id:p.id,name:p.name}));
 const taken=(n,P,ex)=>Object.keys(P.profiles).some(id=>id!==ex&&P.profiles[id].name.toLowerCase()===n.toLowerCase());
@@ -67,12 +68,12 @@ const fresh=(n,opts)=>{
   const start=d.start,end=horizonEnd(start,age,ret);
   return{members:[MB(1,n,'Self',age)],start:start,end:end,ret:ret,retP:ret,hor:d.hor,goal:goal,link:false,grat:{basic:0,svc:0,rem:0,cap:0},policies:[],assets:[]};
 };
-function sw(id,tab){const P=ensure();if(!P||!Object.prototype.hasOwnProperty.call(P.profiles,id))return false;if(P.active&&P.active!==id&&P.profiles[P.active])window.gppSync();P.active=id;Object.assign(S,JSON.parse(JSON.stringify(P.profiles[id].d)));UI.q='';UI.cat='All';UI.sel=null;UI.hv=null;UI.hpMenu=null;UI.fq='';UI.frl='All';UI.rq='';UI.rsel=undefined;UI.rcl=undefined;if(tab)UI.tab=tab;if(typeof window.vrClearRrDomCache==='function')window.vrClearRrDomCache();if(isReadOnly()){window.__vrReportCalcCache=null}else{save()}render();return true}
-function add(name,opts){const P=ensure(true),n=nm(name);if(!P)return'Could not add the person.';if(isReadOnly())return'This account has read-only access.';if(!n)return'Enter a name.';if(Object.keys(P.profiles).length>=MAXP)return'You can keep up to '+MAXP+' people.';if(taken(n,P))return'A person with this name already exists.';const parsed=parseAddProfile(opts);if(!parsed.ok)return parsed.err;const id=uid(n,P);if(P.active&&P.profiles[P.active])window.gppSync();P.profiles[id]={name:n,d:fresh(n,parsed),created:Date.now()};P.active=id;sw(id,'Holdings');return''}
-function ren(id,name){const P=ensure(),n=nm(name);if(!P||!P.profiles[id])return'Could not rename.';if(isReadOnly())return'This account has read-only access.';if(!n)return'Enter a name.';if(taken(n,P,id))return'A person with this name already exists.';P.profiles[id].name=n;save();render();return''}
-function dup(id){if(isReadOnly()){toast('This account has read-only access.');return null}const P=ensure();if(!P||!P.profiles[id]||Object.keys(P.profiles).length>=MAXP)return null;window.gppSync();const src=P.profiles[id];let n=nm(src.name+' (copy)'),i=2;while(taken(n,P))n=nm(src.name).slice(0,24)+' (copy '+i+++')';P.profiles[uid(n,P)]={name:n,d:JSON.parse(JSON.stringify(src.d)),created:Date.now()};save();render();return n}
-function del(id){if(isReadOnly()){toast('This account has read-only access.');return null}const P=ensure();if(!P||!P.profiles[id]||Object.keys(P.profiles).length<2)return null;window.gppSync();const snapP=P.profiles[id],was=P.active===id;delete P.profiles[id];if(was)sw(Object.keys(P.profiles)[0]);else{save();render()}return{id,snap:snapP,was}}
-function restore(x){const P=ensure();if(!P||!x||P.profiles[x.id])return;P.profiles[x.id]=x.snap;if(x.was)sw(x.id);else{save();render()}}
+function sw(id,tab){const P=ensure();if(!hasProf(P,id))return false;if(P.active&&P.active!==id&&hasProf(P,P.active))window.gppSync();P.active=id;Object.assign(S,JSON.parse(JSON.stringify(P.profiles[id].d)));UI.q='';UI.cat='All';UI.sel=null;UI.hv=null;UI.hpMenu=null;UI.fq='';UI.frl='All';UI.rq='';UI.rsel=undefined;UI.rcl=undefined;if(tab)UI.tab=tab;if(typeof window.vrClearRrDomCache==='function')window.vrClearRrDomCache();if(isReadOnly()){window.__vrReportCalcCache=null}else{save()}render();return true}
+function add(name,opts){const P=ensure(true),n=nm(name);if(!P)return'Could not add the person.';if(isReadOnly())return'This account has read-only access.';if(!n)return'Enter a name.';if(Object.keys(P.profiles).length>=MAXP)return'You can keep up to '+MAXP+' people.';if(taken(n,P))return'A person with this name already exists.';const parsed=parseAddProfile(opts);if(!parsed.ok)return parsed.err;const id=uid(n,P);if(hasProf(P,P.active))window.gppSync();P.profiles[id]={name:n,d:fresh(n,parsed),created:Date.now()};P.active=id;sw(id,'Holdings');return''}
+function ren(id,name){const P=ensure(),n=nm(name);if(!hasProf(P,id))return'Could not rename.';if(isReadOnly())return'This account has read-only access.';if(!n)return'Enter a name.';if(taken(n,P,id))return'A person with this name already exists.';P.profiles[id].name=n;save();render();return''}
+function dup(id){if(isReadOnly()){toast('This account has read-only access.');return null}const P=ensure();if(!hasProf(P,id)||Object.keys(P.profiles).length>=MAXP)return null;window.gppSync();const src=P.profiles[id];let n=nm(src.name+' (copy)'),i=2;while(taken(n,P))n=nm(src.name).slice(0,24)+' (copy '+i+++')';P.profiles[uid(n,P)]={name:n,d:JSON.parse(JSON.stringify(src.d)),created:Date.now()};save();render();return n}
+function del(id){if(isReadOnly()){toast('This account has read-only access.');return null}const P=ensure();if(!hasProf(P,id)||Object.keys(P.profiles).length<2)return null;window.gppSync();const snapP=P.profiles[id],was=P.active===id;delete P.profiles[id];if(was)sw(Object.keys(P.profiles)[0]);else{save();render()}return{id,snap:snapP,was}}
+function restore(x){const P=ensure();if(!P||!x||hasProf(P,x.id))return;P.profiles[x.id]=x.snap;if(x.was)sw(x.id);else{save();render()}}
 
 const METRICS_CACHE=new Map();
 function currentPolSig(){
@@ -247,7 +248,7 @@ function syncGoalDialogHint(){
   if(g&&h)h.textContent=goalHintText(g.value);
 }
 function nameDialog(mode,id){
-  const P=ensure(),cur=mode==='ren'&&P&&P.profiles[id]?P.profiles[id].name:'';
+  const P=ensure(),cur=mode==='ren'&&hasProf(P,id)?P.profiles[id].name:'';
   dg.className='';
   if(mode==='ren'){
     dg.innerHTML='<h2>'+esc(translate('Rename'))+'</h2><form id="gpp-f" novalidate data-mode="ren" data-id="'+esc(id||'')+'"><p class="fh-note">'+esc(translate('Change the name shown in the client list.'))+'</p><label for="gpp-n">'+esc(translate('Name'))+'</label><input id="gpp-n" maxlength="30" autocomplete="off" placeholder="e.g. Deepak" value="'+esc(cur)+'"><div class="fh-err" id="gpp-e" role="alert"></div><div class="tb"><button type="button" id="gpp-x">'+esc(translate('Cancel'))+'</button><button type="submit" class="p">'+esc(translate('Save'))+'</button></div></form>';
@@ -353,10 +354,10 @@ document.addEventListener('click',e=>{
       if(portal)portal.__gppHtml=null;
     }else{redrawDrawer()}
   }
-  else if(act==='ren'){if(isReadOnly()){toast('This account has read-only access.');return}gppAddReturnFocus='gpp-sel';drawerOpen=false;closeDrawer(false,true);nameDialog('ren',id)}
+  else if(act==='ren'){if(isReadOnly()){toast('This account has read-only access.');return}if(!hasProf(P,id))return;gppAddReturnFocus='gpp-sel';drawerOpen=false;closeDrawer(false,true);nameDialog('ren',id)}
   else if(act==='switch'){switchAndClose(id)}
   else if(act==='dup'){const n=dup(id);if(n)toast('Duplicated as '+n)}
-  else if(act==='del'){if(isReadOnly()){toast('This account has read-only access.');return}if(Object.keys(P.profiles).length<2){toast('Keep at least one person');return}
+  else if(act==='del'){if(isReadOnly()){toast('This account has read-only access.');return}if(!hasProf(P,id))return;if(Object.keys(P.profiles).length<2){toast('Keep at least one person');return}
     confirmBox('Delete \u201c'+displayName(P.profiles[id].name)+'\u201d and their saved holdings? This cannot be undone.',()=>{const x=del(id);if(x)toast('Deleted '+displayName(x.snap.name),()=>restore(x))})}});
 function redrawDrawer(){const portal=document.getElementById('gpp-drawer-portal');if(!portal)return;const list0=portal.querySelector('[data-gpp-client-list]'),top=list0?list0.scrollTop:0;const html=window.gppDrawerHTML();portal.__gppHtml=html;portal.innerHTML=html;const l=portal.querySelector('[data-gpp-client-list]');if(l)l.scrollTop=top;applyFilter()}
 function updateSelectionUI(){

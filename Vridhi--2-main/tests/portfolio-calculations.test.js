@@ -14,7 +14,7 @@ const appCorePath = path.join(root, 'modules', 'app-core', 'app.js');
 const appCoreSource = fs.readFileSync(appCorePath, 'utf8');
 const coreStart = appCoreSource.indexOf('//CALC-START');
 const coreEnd = appCoreSource.indexOf('//CALC-END', coreStart);
-const engineTag = html.indexOf('<script src="modules/portfolio-calculations/engine.js?v=136"></script>');
+const engineTag = html.indexOf('<script src="modules/portfolio-calculations/engine.js?v=139"></script>');
 const appCoreTag = html.indexOf('<script src="modules/app-core/app.js?v=173"></script>');
 assert.ok(coreStart >= 0 && coreEnd > coreStart, 'Goal Planner core block remains clearly bounded');
 assert.ok(engineTag >= 0 && appCoreTag > engineTag, 'Calculation engine loads before app calculation adapters');
@@ -91,5 +91,49 @@ assert.deepStrictEqual(JSON.parse(JSON.stringify(core.entry({ edate: '2026-10-07
 }, 'Entry dates retain the correct financial-year index');
 assert.strictEqual(core.mIx('2026-13'), null, 'Invalid contribution months are rejected');
 assert.strictEqual(core.mIx('2026-04'), 24315, 'Valid contribution months use the established month index');
+
+// GP-M03 regression: calculate() must not mutate caller's s.assets[i].yrs in place
+const frozenAsset = Object.freeze({
+  id: 99, name: 'Immutable Fund', cat: 'Equity', type: 'fund', value: 100000,
+  add: 0, ret: 0.1, yrs: 99, madd: 0, amon: 4, edate: '2026-04-01',
+  icr: false, mfrom: '', mto: '', cmp: 'annual', yfrom: '', yto: '', mat: 0
+});
+const frozenState = {
+  start: 2026, end: 2029, ret: 42,
+  members: [{ id: 1, name: 'Self', role: 'Self', age: 40 }],
+  grat: { basic: 0, svc: 0, rem: 0, cap: 0 },
+  policies: [],
+  assets: [frozenAsset]
+};
+const frozenRes = core.calculate(frozenState, { stage: () => '', policy, yearsOf: core.yrsOf });
+assert.strictEqual(frozenState.assets[0].yrs, 99, 'VRCalcCore.calculate() leaves caller asset.yrs unchanged');
+assert.strictEqual(frozenRes.rows[1].add, 0, 'Computed yrs=0 prevents unexpected additions without mutating input');
+
+// GP-M04 regression: calculate() must not throw on an empty members array
+const emptyMembersState = {
+  start: 2026, end: 2029, ret: 58,
+  members: [],
+  grat: { basic: 0, svc: 0, rem: 0, cap: 0 },
+  policies: [],
+  assets: [frozenAsset]
+};
+const emptyMembersRes = core.calculate(emptyMembersState, { stage: () => '', policy, yearsOf: core.yrsOf });
+assert.strictEqual(emptyMembersRes.rows.length, 4, 'VRCalcCore.calculate() returns all forecast rows when members is empty');
+assert.strictEqual(emptyMembersRes.ri, 3, 'Retirement row clamps safely within bounds when members is empty');
+
+// GP-M06 regression: strict calendar round-trip rejects nonexistent dates and accepts leap day 2024-02-29
+assert.strictEqual(core.isRealDate(2026, 2, 31), false, 'Rejects nonexistent 2026-02-31');
+assert.strictEqual(core.isRealDate(2027, 2, 31), false, 'Rejects nonexistent 2027-02-31');
+assert.strictEqual(core.isRealDate(2025, 2, 29), false, 'Rejects non-leap 2025-02-29');
+assert.strictEqual(core.isRealDate(2024, 2, 29), true, 'Accepts leap day 2024-02-29');
+assert.deepStrictEqual(JSON.parse(JSON.stringify(core.entry({ edate: '2027-02-31' }, { start: 2026 }))), {
+  y: 2026, mo: 4, d: 1, fy: 2026, a0: 2
+}, 'entry() falls back to plan start on nonexistent 2027-02-31');
+assert.deepStrictEqual(JSON.parse(JSON.stringify(core.entry({ edate: '2024-02-29' }, { start: 2023 }))), {
+  y: 2024, mo: 2, d: 29, fy: 2023, a0: 2
+}, 'entry() accepts valid leap day 2024-02-29');
+assert.strictEqual(vm.runInContext("vd('2026-02-31')", context), '', 'vd rejects 2026-02-31');
+assert.strictEqual(vm.runInContext("vd('2027-02-31')", context), '', 'vd rejects 2027-02-31');
+assert.strictEqual(vm.runInContext("vd('2024-02-29')", context), '2024-02-29', 'vd accepts 2024-02-29');
 
 console.log('  ok   Goal Planner engine preserves forecast and PPF contribution calculations');

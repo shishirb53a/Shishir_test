@@ -187,4 +187,13 @@ assert.strictEqual(dialogMarkup, beforeMax, 'Member limit prevents opening an ad
 assert.deepStrictEqual(messages[3], ['Maximum 12 family members'],
 'Member limit is explicitly reported');
 
+// GP-M07 regression: remove() passes raw name so confirmBox() escapes exactly once
+state.members[1] = { id: 99, name: "A & B O'Connor", role: 'Spouse', age: 35, cls: 1, college: 4 };
+editContext.escapeName = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+editContext.confirmation = undefined;
+familyModule.remove(1, editContext);
+assert.strictEqual(editContext.confirmation.message, "Remove “A & B O'Connor” from the family?", 'remove() passes unescaped member name into confirmBox');
+const renderedConfirmHtml = editContext.escapeName(editContext.confirmation.message);
+assert.ok(renderedConfirmHtml.includes('A &amp; B O&#39;Connor') && !renderedConfirmHtml.includes('&amp;amp;') && !renderedConfirmHtml.includes('&amp;#39;'), 'confirmBox escapes special characters exactly once');
+
 console.log('Family management module preserves rendering, validation, and member actions');

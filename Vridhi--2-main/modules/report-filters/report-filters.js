@@ -33,15 +33,16 @@ const chev='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="
 window.rsDrops=function(){
   const st=computeDropStats(),A=st.A;if(!st.n)return'';
   const dd=function(k,title,val,body){const o=UI.msd===k;return'<div class="msd" data-msd="'+k+'"><span class="msd-t">'+title+'</span><button type="button" class="msd-b" data-msdb="'+k+'" aria-haspopup="true" aria-expanded="'+o+'"><b>'+val+'</b>'+chev+'</button><div class="msd-p"'+(o?'':' hidden')+' role="group" aria-label="'+title+'"><div class="msd-a"><button type="button" data-msda="'+k+':all">Select all</button><button type="button" data-msda="'+k+':none">Clear</button></div><div class="msd-l">'+body+'</div></div></div>'};
+  const catCol=c=>(CC&&Object.prototype.hasOwnProperty.call(CC,c)&&CC[c])||'var(--mu)';
   const cbParts=new Array(st.cs.length);
   for(let i=0;i<st.cs.length;i++){
     const c=st.cs[i],on=st.catOn[c]===st.catTot[c];
-    cbParts[i]='<label class="msd-i"><input type="checkbox" data-rcls="'+esc(c)+'"'+(on?' checked':'')+'><i style="background:'+(CC[c]||'var(--mu)')+'"></i><span>'+esc(c)+'</span><em>'+st.catTot[c]+'</em></label>';
+    cbParts[i]='<label class="msd-i"><input type="checkbox" data-rcls="'+esc(c)+'"'+(on?' checked':'')+'><i style="background:'+catCol(c)+'"></i><span>'+esc(c)+'</span><em>'+st.catTot[c]+'</em></label>';
   }
   const hbParts=new Array(st.n);
   for(let i=0;i<st.n;i++){
     const x=A[i],id=String(x.id);
-    hbParts[i]='<label class="msd-i"><input type="checkbox" data-rh="'+esc(id)+'"'+(st.sMap[id]?' checked':'')+'><i style="background:'+(CC[x.cat]||'var(--mu)')+'"></i><span>'+escn(x.name)+'</span><em>'+esc(x.cat)+'</em></label>';
+    hbParts[i]='<label class="msd-i"><input type="checkbox" data-rh="'+esc(id)+'"'+(st.sMap[id]?' checked':'')+'><i style="background:'+catCol(x.cat)+'"></i><span>'+escn(x.name)+'</span><em>'+esc(x.cat)+'</em></label>';
   }
   const clsVal=st.con.length===st.cs.length?'All asset classes':st.con.length===0?'None selected':st.con.length===1?esc(st.con[0]):st.con.length+' of '+st.cs.length+' selected';
   const holdVal=st.selCount===st.n?'All holdings':st.selCount===0?'None selected':st.selCount===1?escn(st.firstSelName):st.selCount+' of '+st.n+' selected';

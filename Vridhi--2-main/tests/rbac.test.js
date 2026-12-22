@@ -155,6 +155,33 @@ assert.ok(users.includes("action:'assign'") && users.includes("'create_role'"),
     /case 'paidall':[\s\S]*?write_data[\s\S]*?This account has read-only access\./.test(policyUi),
     'Premiums dialog guards paid and paidall mutations for read-only accounts'
   );
+
+  // GP-H03: Goal Planner read-only report filter checkboxes, column reset, and Holdings CSV export allowed; mutations blocked
+  for (const [label, opts] of [
+    ['#hcsv', { isButton: true, id: 'hcsv' }],
+    ['[data-rcreset]', { isButton: true, attrs: { 'data-rcreset': 'year' } }]
+  ]) {
+    assert.strictEqual(ctx.allowReadOnlyControl(makeMatch(opts), 'click'), true, `Read-only click should allow ${label}`);
+  }
+  for (const [label, attrs] of [
+    ['input[data-rcls]', { 'data-rcls': 'Equity' }],
+    ['input[data-rh]', { 'data-rh': '1' }]
+  ]) {
+    assert.strictEqual(ctx.allowReadOnlyControl(makeMatch({ attrs }), 'change'), true, `Read-only change should allow ${label}`);
+  }
+  for (const [label, opts] of [
+    ['#add', { isButton: true, id: 'add' }],
+    ['[data-gp]', { isButton: true, attrs: { 'data-gp': '5', 'aria-pressed': 'false' } }],
+    ['#fadd', { isButton: true, id: 'fadd' }],
+    ['[data-me]', { isButton: true, attrs: { 'data-me': '1' } }],
+    ['[data-mx]', { isButton: true, attrs: { 'data-mx': '1' } }],
+    ['#mcat', { isButton: true, id: 'mcat' }],
+    ['[data-sn="save"]', { isButton: true, attrs: { 'data-sn': 'save' } }],
+    ['[data-sn="restore"]', { isButton: true, attrs: { 'data-sn': 'restore' } }],
+    ['[data-sn="del"]', { isButton: true, attrs: { 'data-sn': 'del' } }]
+  ]) {
+    assert.strictEqual(ctx.allowReadOnlyControl(makeMatch(opts), 'click'), false, `Read-only click must block ${label}`);
+  }
 }
 
 console.log('RBAC roles, database policies, privileged actions, and UI gates are wired');

@@ -127,11 +127,22 @@
     var yearlyIntOf = function (r, preTot, preRoi, preAllMat) {
       if (!r || r.a <= 1 || SEL.none) return null;
       if (SEL.all) return (r.chg || 0) - (r.add || 0);
-      var t = preTot !== undefined ? preTot : totOf(r);
-      var roi = preRoi !== undefined ? preRoi : roiOf(r, t);
-      if (roi == null) return 0;
       var allMatured = preAllMat !== undefined ? preAllMat : (typeof allMat === 'function' ? allMat(idx, r, false) : false);
-      return allMatured ? 0 : Math.round(t * roi / (1 + roi));
+      if (allMatured) return 0;
+      var prev = rows[r.a - 2];
+      if (!prev || prev.a !== r.a - 1) return null;
+      if (mt && mt.fyAdd && mt.fyAdd[r.a]) {
+        var fa = mt.fyAdd[r.a], t1 = 0, any1 = false, t0 = 0, any0 = false, dep = 0;
+        for (var k = 0; k < nIdx; k++) {
+          var i = idx[k], v1 = r.v[i], v0 = prev.v[i];
+          if (v1 != null) { any1 = true; t1 += v1; }
+          if (v0 != null) { any0 = true; t0 += v0; }
+          dep += fa[i] || 0;
+        }
+        return any1 && any0 ? t1 - t0 - dep : null;
+      }
+      if (typeof window.selDI === 'function') return window.selDI(r, false, idx, rows)[1];
+      return null;
     };
     var monthlyIntOf = function (r, preYInt, preAllMat) {
       if (!r || r.a <= 1 || SEL.none) return null;
@@ -503,8 +514,18 @@
     try { maxActive = localStorage.getItem('vr-rep-max') !== '0'; } catch (e) {}
     var activeClient = typeof window.gppActiveName === 'function' ? window.gppActiveName() : '';
     var mobKey = isMob ? computeMobKey(prefs) : '';
+    var colSig = (typeof RCOLS !== 'undefined' && RCOLS && typeof RCOLS.sig === 'function') ? RCOLS.sig('year') : '';
+    var sAssets = S.assets || [];
+    var labelParts = new Array(sAssets.length);
+    for (var li = 0; li < sAssets.length; li++) {
+      var ax = sAssets[li];
+      labelParts[li] = ax ? (ax.name + '\u001f' + ax.cat) : '';
+    }
     var key = [
       typeof vrStateSig === 'function' ? vrStateSig(S) : JSON.stringify(S),
+      labelParts.join('\u001e'),
+      (S && S.lang) || 'en',
+      colSig,
       activeClient,
       UI.rq || '',
       UI.rk || 'a',

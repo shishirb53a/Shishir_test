@@ -229,10 +229,10 @@ if(rc0&&rc0.minLru){
   if(rc0.minLru.length>8)rc0.minLru.shift();
 }
 return outHtml};
-window.repSelCSV=function(){const yl=function(r){return'1 Apr '+r.year};const q=function(v){return'"'+String(v).replace(/"/g,'""')+'"'},mon=UI.rv==='month',A=S.assets,idx=repSel().idx,multi=idx.length>0,D0=mon?monthData():(window.vrReportCalc?window.vrReportCalc():calc(S)),rows=D0.rows,hasPol=!mon&&VRPolicy.hasPayouts('goal');
+window.repSelCSV=function(){const yl=function(r){return'1 Apr '+r.year};const q=typeof window!=='undefined'&&window.vrCsvCellQuoted?window.vrCsvCellQuoted:function(v){if(v===null||v===undefined)return'""';if(typeof v==='number')return Number.isFinite(v)?'"'+String(v)+'"':'""';const s=String(v),safe=/^[=+\-@\t\r]/.test(s)&&!/^-?\d+(?:\.\d+)?$/.test(s)?"'"+s:s;return'"'+safe.replace(/"/g,'""')+'"'},mon=UI.rv==='month',A=S.assets,idx=repSel().idx,multi=idx.length>0,D0=mon?monthData():(window.vrReportCalc?window.vrReportCalc():calc(S)),rows=D0.rows,hasPol=!mon&&VRPolicy.hasPayouts('goal');
 const st=function(r){var any=false,t=0;for(let k=0;k<idx.length;k++){const v=r.v[idx[k]];if(v!=null){any=true;t+=v}}return any?t:null};
 const rate=function(r,t){if(!(t>0))return'';let rs=0;for(let k=0;k<idx.length;k++)rs+=r.v[idx[k]]*A[idx[k]].ret;return(rs/t*100).toFixed(2)};
-return[['S.No',mon?'Month':'As on'].concat(idx.map(function(i){return A[i].name}),(multi?[mon?'Month end balance':'Year end balance','Blended ROI %','Amount deposited','Interest earned'].concat(mon?[]:['Monthly income']):(mon?[]:['Yearly income','Monthly income']),hasPol?['Policy payouts','Total income']:[])).map(q).join(',')].concat(rows.map(function(r){const di=window.selDI(r,mon,idx,rows),si=di[1],mi=mon?null:RCOLS.annualMonthlyIncome(si,r.pay,allMat(idx,r,false)),stV=st(r),base=[r.a,mon?q(r.label):q(yl(r))].concat(idx.map(function(i){return r.v[i]==null?'—':Math.round(r.v[i])}),multi?[stV==null?'—':Math.round(stV),stV==null?'—':rate(r,stV),Math.round(mon?di[0]:depShow(r.a,idx,rows.length)),si==null?'—':Math.round(si)].concat(mon?[]:[mi==null?(si==null?'—':'-'):Math.round(mi)]):(mon?[]:[si==null?'—':Math.round(si),mi==null?(si==null?'—':'-'):Math.round(mi)]));if(hasPol)base.push(Math.round(r.pay||0),Math.round(polTiVal(si,r.pay)));return base.join(',')})).join('\n')};
+return[['S.No',mon?'Month':'As on'].concat(idx.map(function(i){return A[i].name}),(multi?[mon?'Month end balance':'Year end balance','Blended ROI %','Amount deposited','Interest earned'].concat(mon?[]:['Monthly income']):(mon?[]:['Yearly income','Monthly income']),hasPol?['Policy payouts','Total income']:[])).map(q).join(',')].concat(rows.map(function(r){const di=window.selDI(r,mon,idx,rows),si=di[1],mi=mon?null:RCOLS.annualMonthlyIncome(si,r.pay,allMat(idx,r,false)),stV=st(r),base=[r.a,mon?q(r.label):q(yl(r))].concat(idx.map(function(i){return r.v[i]==null?'—':Math.round(r.v[i])}),multi?[stV==null?'—':Math.round(stV),stV==null?'—':rate(r,stV),Math.round(mon?di[0]:depShow(r.a,idx,rows.length)),si==null?'—':Math.round(si)].concat(mon?[]:[mi==null?(si==null?'—':q('-')):Math.round(mi)]):(mon?[]:[si==null?'—':Math.round(si),mi==null?(si==null?'—':q('-')):Math.round(mi)]));if(hasPol)base.push(Math.round(r.pay||0),Math.round(polTiVal(si,r.pay)));return base.join(',')})).join('\n')};
 const __vrFilterRrLru=Object.create(null);
 function filterDomKey(rv){
   if(typeof UI==='undefined')return '';
@@ -308,7 +308,7 @@ function restoreFilterRr(rr,rv,key){
 window.vrFilterDomKey=filterDomKey;
 window.vrStashFilterRr=stashFilterRr;
 window.vrRestoreFilterRr=restoreFilterRr;
-window.vrClearFilterRrCache=function(){delete __vrFilterRrLru.year;delete __vrFilterRrLru.month;delete __vrFilterRrLru.int};
+window.vrClearFilterRrCache=function(){delete __vrFilterRrLru.year;delete __vrFilterRrLru.month;delete __vrFilterRrLru.int;delete __vrFilterRrLru.sav};
 /* Surgical in-place filter update for Monthly Projection, Interest & Income, Annual Savings Schedule, and Value on Date (avoids full page re-render) */
 window.vrUpdateReportFilters=function(focusAttr,focusVal){
   if(typeof UI==='undefined'||UI.tab!=='Reports'||(UI.rv!=='month'&&UI.rv!=='int'&&UI.rv!=='sav'&&UI.rv!=='vdate'))return false;

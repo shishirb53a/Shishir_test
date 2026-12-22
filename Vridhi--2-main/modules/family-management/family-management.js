@@ -201,7 +201,7 @@
   function remove(index, ctx) {
     var member = ctx.state.members[index];
     if (!member || index === 0) return;
-    ctx.confirm('Remove “' + ctx.escapeName(member.name) + '” from the family?', function () {
+    ctx.confirm('Remove “' + member.name + '” from the family?', function () {
       var undo = ctx.undo();
       ctx.state.members.splice(index, 1);
       ctx.save();

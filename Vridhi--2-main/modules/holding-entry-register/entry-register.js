@@ -133,7 +133,7 @@ document.addEventListener('click',function(e){
  if(t){
   if(t.id==='entd'){ST.d=-ST.d;updateInPlace();return}
   if(t.dataset&&t.dataset.ek){var k=t.dataset.ek;if(ST.k===k)ST.d=-ST.d;else{ST.k=k;ST.d=(k==='ca'||k==='val'||k==='ma')?-1:1}updateInPlace();return}
-  if(t.id==='entcsv'){var p=pick(),q=function(v){v=String(v==null?'':v);return/[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v},
+  if(t.id==='entcsv'){var p=pick(),q=typeof window!=='undefined'&&window.vrCsvCell?window.vrCsvCell:function(v){if(v===null||v===undefined)return'';if(typeof v==='number')return Number.isFinite(v)?String(v):'';var s=String(v);if(/^[=+\-@\t\r]/.test(s)&&!/^-?\d+(?:\.\d+)?$/.test(s))s="'"+s;return/[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s},
    lines=[['Entry date','Client','Holding','Category','Current value','Last edited'].map(q).join(',')].concat(p.L.map(function(o){return[o.t==null?'':ymdLoc(o.ca),o.client,o.name,o.cat,Math.round(o.val),o.tm==null?'':ymdLoc(o.ma)].map(q).join(',')})),
    txt=lines.join('\r\n'),done=function(){var prev=t.innerHTML,pt=t.title;t.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>';t.title='Copied';if(typeof toast==='function')toast('Copied as CSV');setTimeout(function(){t.innerHTML=prev;t.title=pt||'Copy as CSV'},1500)};
    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(done,function(){fb()});else fb();

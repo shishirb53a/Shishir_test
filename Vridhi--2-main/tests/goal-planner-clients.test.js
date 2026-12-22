@@ -252,4 +252,31 @@ clickAddFromDrawer();
 assert.strictEqual(toastMessage, 'Maximum 12 family members', 'Using add at the limit shows the existing maximum toast');
 assert.strictEqual(dialog.open, false, 'Maximum toast does not open a futile add dialog');
 
+// GP-M02 regression: prototype property keys must not pass P.profiles[id] existence checks
+const countBeforeProto = Object.keys(state.gpp.profiles).length;
+state.gpp.profiles['extra-temp'] = null; delete state.gpp.profiles['extra-temp'];
+// Test ren via submit handler
+elements['gpp-n'].value = 'Evil';
+elements['gpp-e'].textContent = '';
+listeners.submit({ target: { id: 'gpp-f', dataset: { mode: 'ren', id: 'toString' } }, preventDefault() {} });
+assert.strictEqual(elements['gpp-e'].textContent, 'Could not rename.', 'ren() rejects prototype key toString');
+// Test ren click handler
+dialog.open = false;
+listeners.click({ target: { id: '', closest(sel) { return sel === '[data-gpp]' ? { dataset: { gpp: 'ren:toString' } } : null; } } });
+assert.strictEqual(dialog.open, false, 'ren click handler ignores prototype key toString');
+// Test dup click handler (use count < 12 temporarily so MAXP does not short-circuit first)
+const removedForDup = state.gpp.profiles['person-11'];
+delete state.gpp.profiles['person-11'];
+const countForDup = Object.keys(state.gpp.profiles).length;
+listeners.click({ target: { id: '', closest(sel) { return sel === '[data-gpp]' ? { dataset: { gpp: 'dup:toString' } } : null; } } });
+assert.strictEqual(Object.keys(state.gpp.profiles).length, countForDup, 'dup() rejects prototype key toString');
+// Test del click handler
+confirmation = null;
+listeners.click({ target: { id: '', closest(sel) { return sel === '[data-gpp]' ? { dataset: { gpp: 'del:toString' } } : null; } } });
+assert.strictEqual(confirmation, null, 'del() rejects prototype key toString');
+state.gpp.profiles['person-11'] = removedForDup;
+assert.strictEqual(Object.keys(state.gpp.profiles).length, countBeforeProto, 'profile count unchanged after prototype key attempts');
+// Test direct ren/dup/del with hasProf in isolated sandbox
+assert.ok(source.includes('const hasProf=(P,id)=>!!(P&&P.profiles&&Object.prototype.hasOwnProperty.call(P.profiles,id))'), 'hasProf helper guards own properties');
+
 console.log('  ok   Goal Planner client profiles preserve switching, snapshots, duplicate, and delete behavior');

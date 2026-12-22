@@ -2,8 +2,8 @@
 let names=[],editing=null,fromForm=false,created=null,pend=null;
 function safeHex(v,fb){var s=String(v||'').trim();return /^#[0-9a-f]{6}$/i.test(s)?s:(fb||'#7c3aed')}
 window.syncCats=function(){if(typeof S==='undefined'||!S)return;S.cats=cleanCats(S.cats);S.hide=cleanHide(S.hide);applyCats(S.cats,S.hide);
-names.forEach(function(n){delete CC[n]});names=[];
-S.cats.forEach(function(c){c.c=safeHex(c.c,'#7c3aed');CC[c.n]=c.c;names.push(c.n)})};
+names.forEach(function(n){if(Object.prototype.hasOwnProperty.call(CC,n))delete CC[n]});names=[];
+S.cats.forEach(function(c){c.c=safeHex(c.c,'#7c3aed');if((c.n in Object.prototype)||c.n==='__proto__')return;CC[c.n]=c.c;names.push(c.n)})};
 const used=function(n){return S.assets.filter(function(x){return x.cat===n}).length};
 function dlg(){let d=document.getElementById('catdlg');if(d)return d;
 d=document.createElement('dialog');d.id='catdlg';d.className='cdlg';document.body.appendChild(d);
@@ -26,6 +26,7 @@ function err(t){const e=document.getElementById('cerr');if(e)e.textContent=t}
 function save1(){const n=document.getElementById('cin').value.trim().replace(/\s+/g,' '),col=safeHex(document.getElementById('cic').value,'#7c3aed');
 if(!n)return err('Please enter a category name.');
 if(n.length>24)return err('Category name can have at most 24 characters.');
+if((n in Object.prototype)||n==='__proto__')return err('This category name is reserved. Please choose another.');
 const hid=(S.hide||[]).find(function(h){return h.toLowerCase()===n.toLowerCase()});
 if(hid&&!editing){S.hide=S.hide.filter(function(h){return h!==hid});created=hid;toast('Category restored');save();syncCats();draw();return}
 const dup=CATS.some(function(c){return c.toLowerCase()===n.toLowerCase()&&c!==editing})||(editing&&CATS0.some(function(c){return c.toLowerCase()===n.toLowerCase()}));
@@ -49,7 +50,7 @@ d.innerHTML='<h2>Manage categories</h2><p class="mu">Delete any category except 
 +'<ul class="cl">'+CATS0.slice(0,-1).map(function(n){return row(n,'b')}).join('')+S.cats.map(function(c){return row(c.n,'c')}).join('')+row('Other','o')+'</ul>'
 +'<h3>'+(ed?'Edit category':'Add a category')+'</h3><div class="ccf"><input id="cin" maxlength="24" placeholder="Category name, e.g. Real estate" aria-label="Category name" value="'+esc(ed?ed.n:'')+'"><input id="cic" type="color" value="'+safeHex(ed?ed.c:nextCol,nextCol)+'" aria-label="Colour"></div>'
 +'<div id="cerr" class="er" role="alert"></div><div class="tb"><button type="button" class="p" id="cadd">'+(ed?'Save changes':'Add category')+'</button>'+(ed?'<button type="button" id="ccancel">Cancel edit</button>':'')+'<button type="button" id="cclose">Done</button></div>'}
-function row(n,kind){const k=used(n),h=kind==='b'&&(S.hide||[]).indexOf(n)>-1,cnt=k+' holding'+(k===1?'':'s'),dotCol=safeHex(CC[n],'#7c3aed');
+function row(n,kind){const k=used(n),h=kind==='b'&&(S.hide||[]).indexOf(n)>-1,cnt=k+' holding'+(k===1?'':'s'),dotCol=safeHex(CC&&Object.prototype.hasOwnProperty.call(CC,n)?CC[n]:'','#7c3aed');
 if(h)return'<li><span class="cdot" style="background:'+dotCol+';opacity:.4" aria-hidden="true"></span><b style="opacity:.55;text-decoration:line-through">'+esc(n)+'</b><span class="mu">deleted</span><span class="ca"><button type="button" class="vr-ib vr-ib-restore" data-cr="'+esc(n)+'" title="Restore" aria-label="Restore '+esc(n)+'"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button></span></li>';
 return'<li><span class="cdot" style="background:'+dotCol+'" aria-hidden="true"></span><b>'+esc(n)+'</b><span class="mu">'+(kind==='o'?'built-in · '+cnt:cnt)+'</span>'+(kind==='o'?'':'<span class="ca">'+(kind==='c'?'<button type="button" data-cx="'+esc(n)+'">Edit</button>':'')+'<button type="button" class="cdb" data-cd="'+esc(n)+'" aria-label="Delete '+esc(n)+'">Delete</button></span>')+'</li>'}
 function openCats(ff){fromForm=!!ff;created=null;editing=null;pend=null;draw();const d=dlg();if(!d.open)d.showModal();const i=document.getElementById('cin');if(i)i.focus()}
