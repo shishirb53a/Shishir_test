@@ -300,8 +300,9 @@
     const maxHorizon = Math.min(rows[0].series.length, Math.max(20, (untilAge - age0) + 10, 35));
 
     const baseRow = rows[0];
-    const worstRow = rows[12] || rows.reduce((a, b) => (a.survival < b.survival ? a : b));
-    const bestRow = rows[13] || rows.reduce((a, b) => (a.survival > b.survival ? a : b));
+    const minRow = rows.reduce((a, b) => (b.survival < a.survival ? b : a));
+    const worstRow = rows[12] || minRow;
+    const bestRow = rows[13] || rows.reduce((a, b) => (b.survival > a.survival ? b : a));
     const bearRow = rows[4] || baseRow;
     const inflRow = rows[6] || baseRow;
 
@@ -309,12 +310,14 @@
     if (st.mode === "base") {
       seriesList = [{ idx: 0, label: "Base Case", color: PALETTE.navy, width: 2.6, dash: "", vals: baseRow.series.slice(0, maxHorizon) }];
     } else if (st.mode === "compare") {
-      const rA = rows[st.cmpA] || baseRow;
-      const rB = rows[st.cmpB] || worstRow;
-      seriesList = [
-        { idx: st.cmpA, label: shortScen(rA.name), color: PALETTE.navy, width: 2.6, dash: "", vals: rA.series.slice(0, maxHorizon) },
-        { idx: st.cmpB, label: shortScen(rB.name), color: PALETTE.rose, width: 2.4, dash: "5,3", vals: rB.series.slice(0, maxHorizon) }
-      ];
+      const idxA = rows[st.cmpA] ? st.cmpA : 0;
+      const idxB = rows[st.cmpB] ? st.cmpB : 12;
+      const rA = rows[idxA] || baseRow;
+      const rB = rows[idxB] || worstRow;
+      seriesList = [{ idx: idxA, label: shortScen(rA.name), color: PALETTE.navy, width: 2.6, dash: "", vals: rA.series.slice(0, maxHorizon) }];
+      if (idxB !== idxA) {
+        seriesList.push({ idx: idxB, label: shortScen(rB.name), color: PALETTE.rose, width: 2.4, dash: "5,3", vals: rB.series.slice(0, maxHorizon) });
+      }
     } else {
       seriesList = [
         { idx: 13, label: "Best Case", color: PALETTE.teal, width: 2.0, dash: "", vals: bestRow.series.slice(0, maxHorizon) },
@@ -326,7 +329,7 @@
     }
 
     const selIdx = st.selectedScen;
-    if (selIdx != null && rows[selIdx] && !seriesList.some(s => s.idx === selIdx)) {
+    if (st.mode === "all" && selIdx != null && rows[selIdx] && !seriesList.some(s => s.idx === selIdx)) {
       seriesList.push({
         idx: selIdx,
         label: shortScen(rows[selIdx].name),
@@ -337,10 +340,30 @@
       });
     }
 
+    // True per-year envelope across all 14 scenarios so no curve exits or inverts the band
+    let envUpper = null, envLower = null;
+    if (st.mode === "all") {
+      envUpper = new Array(maxHorizon);
+      envLower = new Array(maxHorizon);
+      for (let i = 0; i < maxHorizon; i++) {
+        let hi = -Infinity, lo = Infinity;
+        for (let r = 0; r < rows.length; r++) {
+          const val = rows[r].series[i];
+          if (Number.isFinite(val)) {
+            if (val > hi) hi = val;
+            if (val < lo) lo = val;
+          }
+        }
+        envUpper[i] = hi === -Infinity ? 0 : hi;
+        envLower[i] = lo === Infinity ? 0 : lo;
+      }
+    }
+
     // Clamp extremely negative depleted balances visually at 0 for clean readability
     const clip = v => Math.max(0, v);
     let maxVal = 0;
     seriesList.forEach(s => s.vals.forEach(v => { if (clip(v) > maxVal) maxVal = clip(v); }));
+    if (envUpper) envUpper.forEach(v => { if (clip(v) > maxVal) maxVal = clip(v); });
     if (maxVal <= 0) maxVal = Math.max(1e6, m.base.corpus || 1e6);
     const ticks = niceTicks(0, maxVal * 1.06, 5);
     const yMax = ticks[ticks.length - 1];
@@ -360,11 +383,11 @@
       out += `<text x="${PL - 8}" y="${(+y + 4).toFixed(1)}" text-anchor="end" class="vw-axis-txt">${esc(fmtAxis(tv))}</text>`;
     });
 
-    // Shaded confidence envelope (All 14 mode only)
-    if (st.mode === "all") {
-      const upper = bestRow.series.slice(0, maxHorizon).map((v, i) => `${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`);
-      const lower = worstRow.series.slice(0, maxHorizon).map((v, i) => `${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`).reverse();
-      out += `<polygon points="${upper.concat(lower).join(" ")}" fill="var(--vw-teal)" fill-opacity="0.10" stroke="none"/>`;
+    // Shaded confidence envelope across all 14 scenarios (All 14 mode only)
+    if (envUpper && envLower) {
+      const upper = envUpper.map((v, i) => `${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`);
+      const lower = envLower.map((v, i) => `${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`).reverse();
+      out += `<polygon points="${upper.concat(lower).join(" ")}" fill="var(--vw-teal)" fill-opacity="0.10" stroke="none" data-vw-fan-env/>`;
     }
 
     // Soft area under Base curve
@@ -375,9 +398,9 @@
       out += `<polygon points="${pts.join(" ")} ${baseLine}" fill="${baseTarget.color}" fill-opacity="0.10"/>`;
     }
 
-    // Vertical retirement age marker
+    // Vertical retirement age marker (only when pre-retirement earning phase is active)
     const retIdx = retAge - (age0 + 1);
-    if (retIdx >= 0 && retIdx < maxHorizon) {
+    if (m.base.earnYears > 0 && retIdx >= 0 && retIdx < maxHorizon) {
       const rx = xOf(retIdx).toFixed(1);
       out += `<line x1="${rx}" y1="${PT}" x2="${rx}" y2="${PT + ih}" stroke="${PALETTE.slate}" stroke-width="1.2" stroke-dasharray="4,3"/>`;
       out += `<text x="${rx}" y="${PT - 3}" text-anchor="middle" class="vw-lbl-mu">Retire ${retAge}</text>`;
@@ -391,12 +414,18 @@
       out += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${sw}" stroke-opacity="${dim ? 0.35 : 1}"${s.dash ? ` stroke-dasharray="${s.dash}"` : ""} stroke-linejoin="round" stroke-linecap="round"/>`;
     });
 
-    // X ticks (ages)
+    // X ticks (ages) with minimum horizontal spacing to prevent overlapping edge labels
     const xStep = maxHorizon > 40 ? 10 : 5;
+    const lastIdx = maxHorizon - 1;
+    const endX = xOf(lastIdx);
+    let lastTickX = -Infinity;
     for (let i = 0; i < maxHorizon; i++) {
       const age = age0 + 1 + i;
-      if (i === 0 || i === maxHorizon - 1 || age % xStep === 0) {
-        out += `<text x="${xOf(i).toFixed(1)}" y="${H - 12}" text-anchor="middle" class="vw-axis-txt">${age}</text>`;
+      const x = xOf(i);
+      const isEdge = i === 0 || i === lastIdx;
+      if (isEdge || (age % xStep === 0 && x - lastTickX >= 28 && endX - x >= 28)) {
+        out += `<text x="${x.toFixed(1)}" y="${H - 12}" text-anchor="middle" class="vw-axis-txt">${age}</text>`;
+        lastTickX = x;
       }
     }
 
@@ -411,11 +440,17 @@
     ).join("");
 
     const baseEnd = baseRow.series[Math.min(m.base.planYears - 1, baseRow.series.length - 1)];
+    const minAgeTxt = minRow.never ? `Age ${age0 + 70}+` : `Age ${Math.round(minRow.runsAtAge)}`;
+    const minLabel = esc(shortScen(minRow.name));
     const insight = st.mode === "compare"
-      ? `<strong>${esc(seriesList[0].label)}</strong> vs <strong>${esc(seriesList[1].label)}</strong> over ages ${age0 + 1}\u2013${age0 + maxHorizon}. Hover for exact yearly gap.`
+      ? (seriesList.length < 2
+          ? `Showing <strong>${esc(seriesList[0].label)}</strong>. Pick two different scenarios to compare their gap.`
+          : `<strong>${esc(seriesList[0].label)}</strong> vs <strong>${esc(seriesList[1].label)}</strong> over ages ${age0 + 1}\u2013${age0 + maxHorizon}. Hover for exact yearly gap.`)
       : baseEnd >= 0
-        ? `At plan end (age ${untilAge}), Base Case holds <strong class="vw-num">${esc(fmtInr(baseEnd, 2))}</strong>; Worst Case survives to <strong>${worstRow.never ? "Age " + (age0 + 70) + "+" : "Age " + Math.round(worstRow.runsAtAge)}</strong>.`
-        : `Base Case runs short before age ${untilAge}; Worst Case depletes around <strong>Age ${Math.round(worstRow.runsAtAge || age0)}</strong>. Click a bar in Stress Ranking to highlight it.`;
+        ? `At plan end (age ${untilAge}), Base Case holds <strong class="vw-num">${esc(fmtInr(baseEnd, 2))}</strong>; shortest survival (${minLabel}) lasts to <strong>${minAgeTxt}</strong>.`
+        : minRow.never
+          ? `Base Case runs short before age ${untilAge}; ${minLabel} survives to <strong>${minAgeTxt}</strong>. Click a bar in Stress Ranking to highlight it.`
+          : `Base Case runs short before age ${untilAge}; shortest survival (${minLabel}) depletes around <strong>${minAgeTxt}</strong>. Click a bar in Stress Ranking to highlight it.`;
 
     return {
       html: `<div class="vw-legend">${legend}</div><div class="vw-chart-wrap">${out}<div class="vw-tip" data-vw-tip hidden></div></div>`,
@@ -859,7 +894,7 @@
       const polSum = m.pol && m.pol.sum;
       const planEndAge = hasRp ? (m.base.age + m.base.planYears) : null;
       const baseRow = hasRp ? m.stress.rows[0] : null;
-      const worstRow = hasRp ? (m.stress.rows[12] || m.stress.rows.reduce((a, b) => a.survival < b.survival ? a : b)) : null;
+      const worstRow = hasRp ? m.stress.rows.reduce((a, b) => (b.survival < a.survival ? b : a)) : null;
 
       let statusText = "No plan", statusCls = "", statusSub = "Add retirement inputs";
       if (hasRp) {
@@ -879,7 +914,7 @@
       const runwayTxt = hasRp ? (baseRow.never ? `Age ${m.base.age + 70}+` : `Age ${Math.round(baseRow.runsAtAge)}`) : "\u2014";
       const runwaySub = hasRp ? `Target plan end: age ${planEndAge}` : "Needs saved plan";
       const worstTxt = hasRp ? (worstRow.never ? `Age ${m.base.age + 70}+` : `Age ${Math.round(worstRow.runsAtAge)}`) : "\u2014";
-      const worstSub = hasRp ? `Scenario 13 (high exp + bear)` : "Needs saved plan";
+      const worstSub = hasRp ? shortScen(worstRow.name) : "Needs saved plan";
       const polTxt = polSum && polSum.count > 0 ? fmtInr((polSum.payLump || 0) + (polSum.payRegular || 0), 1) : "None";
       const polSub = polSum && polSum.count > 0 ? `${polSum.count} ${polSum.count === 1 ? "policy" : "policies"} tracked` : "No policies added yet";
 
@@ -1016,7 +1051,9 @@
         document.body.appendChild(pa);
       }
       pa.innerHTML = "";
-      pa.appendChild(rootEl.cloneNode(true));
+      const printClone = rootEl.cloneNode(true);
+      if (printClone.classList) printClone.classList.remove("vw-max");
+      pa.appendChild(printClone);
       document.documentElement.classList.add("vw-printing");
       const cleanup = () => {
         document.documentElement.classList.remove("vw-printing");
@@ -1113,6 +1150,7 @@
     function onPointerMove(e) {
       const fanHit = e.target && e.target.closest && e.target.closest("[data-vw-fan-hit]");
       if (fanHit && st.lastFanMeta) {
+        onPointerLeave();
         const meta = st.lastFanMeta;
         const svg = fanHit.ownerSVGElement;
         const wrap = svg && svg.parentElement;
@@ -1143,6 +1181,7 @@
 
       const cfHit = e.target && e.target.closest && e.target.closest("[data-vw-cf-idx]");
       if (cfHit && st.lastCfData) {
+        onPointerLeave();
         const idx = Number(cfHit.getAttribute("data-vw-cf-idx"));
         const d = st.lastCfData[idx];
         const svg = cfHit.ownerSVGElement;
@@ -1159,7 +1198,10 @@
         const leftPct = Math.min(Math.max(((e.clientX - rect.left) / Math.max(1, rect.width)) * 100, 10), 64);
         tip.style.left = leftPct.toFixed(1) + "%";
         tip.style.top = "8px";
+        return;
       }
+
+      onPointerLeave();
     }
 
     function onPointerLeave() {

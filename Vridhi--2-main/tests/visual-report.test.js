@@ -54,7 +54,7 @@ console.log('Running Vriddhi Visual Wealth Report tests...');
 
 test('index.html loads visual-report.js and visual-report.css in correct cascade order', () => {
   const iSt = html.indexOf('modules/stress-test/ui.js');
-  const iVwJs = html.indexOf('modules/visual-report/visual-report.js?v=2');
+  const iVwJs = html.indexOf('modules/visual-report/visual-report.js?v=3');
   const iFs = html.indexOf('modules/reports/financial-statement.css');
   const iVwCss = html.indexOf('modules/visual-report/visual-report.css?v=1');
   const iMax = html.indexOf('modules/report-maximize/report-maximize.css');
@@ -299,6 +299,100 @@ test('isolates per-client linked policies, Cashflow Bridge, and cache invalidati
   assert.strictEqual(modelA2.pol.sum.count, 0, 'Client A must immediately drop unlinked policy');
   assert.strictEqual(modelA2.rpSim.rows.reduce((t, r) => t + (r.policy || 0), 0), 0, 'Client A simulation cache must invalidate on unlink');
   assert.strictEqual(ctx.S.fhp.active, 'client-a', 'S.fhp.active must remain untouched after rebuilds');
+});
+
+test('fan chart fixes envelope inversion, worst/never text, compare overlay, tick spacing, Retire guard, hover cleanup, and print clone', () => {
+  const ctx = {
+    window: null, globalThis: null,
+    Date, Math, Number, String, Array, Object, JSON, RegExp, isFinite, parseInt, parseFloat, console, setTimeout, clearTimeout
+  };
+  ctx.window = ctx;
+  ctx.globalThis = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(fhEngine, ctx);
+  vm.runInContext(stEngine, ctx);
+  vm.runInContext(js, ctx);
+
+  // 1. Custom settings where Medical shock (11) is worse than Worst Case (12) and Belt (2) beats Best (13)
+  const invInp = Object.assign({}, ctx.FreedomHorizon.defaults(), {
+    age: 48, retire: 60, until: 85, corpus: 25000000, monthly: 100000,
+    children: 0, houseFund: 22000000, buffer: 3000000, bufferRoi: 6,
+    roi: 8, houseInflation: 6, reduceAge: 70, reducePercent: 0, preOn: '0', preEarn: 0, preRoi: 6
+  });
+  const invSet = { bear: 0, expUp: 0, highInfl: 0.04, shock: 12000000, belt: 0.70, lean: 0.05, bull: 0, freelance: 0 };
+  const host = makeHost();
+  const inst = ctx.VisualWealthReport.mount(host, {
+    clients: () => [{ id: 'c1', name: 'Inv' }],
+    activeId: () => 'c1',
+    inputs: () => invInp,
+    stressSettings: () => invSet,
+    portfolioCalc: () => null,
+    policyData: () => null,
+    go: () => {}
+  });
+
+  assert.ok(host.innerHTML.includes('data-vw-fan-env'), 'Shaded 14-scenario envelope polygon rendered');
+  assert.ok(host.innerHTML.includes('Medical/emergency shock') && host.innerHTML.includes('Age 58'),
+    'KPI and fan insight report true shortest-survival scenario instead of hardcoded Scenario 13');
+  assert.ok(!host.innerHTML.includes('Retire 60'), 'Retire marker hidden when preOn === "0"');
+
+  // Verify X-axis tick spacing >= 28px (no 49/50 overlap)
+  const xTicks = [...host.innerHTML.matchAll(/<text x="([\d.]+)" y="256" text-anchor="middle" class="vw-axis-txt">(\d+)<\/text>/g)]
+    .map(m => ({ x: Number(m[1]), age: Number(m[2]) }));
+  for (let i = 1; i < xTicks.length; i++) {
+    assert.ok(xTicks[i].x - xTicks[i - 1].x >= 28, `X-axis ticks collided: ${xTicks[i - 1].age} and ${xTicks[i].age}`);
+  }
+
+  // 2. Compare mode ignores selectedScen overlay and deduplicates identical A/B
+  host.fire('click', { target: { closest: s => s === '[data-vw-scen]' ? { getAttribute: () => '4' } : null } });
+  host.fire('click', { target: { closest: s => s === '[data-vw-mode]' ? { getAttribute: () => 'compare' } : null } });
+  assert.strictEqual(inst.state.lastFanMeta.seriesList.length, 2, 'Compare mode shows only 2 curves even with selectedScen set');
+  host.fire('change', { target: { matches: s => s === '[data-vw-cmp]', getAttribute: () => 'b', value: '0' } });
+  assert.strictEqual(inst.state.lastFanMeta.seriesList.length, 1, 'Compare mode deduplicates identical Scenario A and B');
+  assert.ok(host.innerHTML.includes('Pick two different scenarios'), 'Compare mode explains single-scenario selection');
+  inst.destroy();
+
+  // 3. Base runs short while minRow never depletes (must show Age 118+, never Age 48)
+  const neverInp = Object.assign({}, ctx.FreedomHorizon.defaults(), {
+    age: 48, retire: 60, until: 85, corpus: 25000000, monthly: 100000,
+    children: 0, houseFund: 22000000, buffer: 3000000, bufferRoi: 6,
+    roi: 8, houseInflation: 12, reduceAge: 70, reducePercent: 0, preOn: '0', preEarn: 0, preRoi: 6
+  });
+  const host2 = makeHost();
+  const inst2 = ctx.VisualWealthReport.mount(host2, {
+    clients: () => [{ id: 'c2', name: 'Never' }],
+    activeId: () => 'c2',
+    inputs: () => neverInp,
+    stressSettings: () => ({ bear: 0, expUp: 0, highInfl: 0.01 }),
+    portfolioCalc: () => null,
+    policyData: () => null,
+    go: () => {}
+  });
+  assert.ok(!host2.innerHTML.includes('depletes around <strong>Age 48</strong>'), 'Never-depleting scenario must not fall back to age0');
+  inst2.destroy();
+
+  // 4. Hover cleanup hides tip/crosshair when pointer moves off hit rect; print clone strips vw-max
+  let tipHidden = false, xhairVis = 'visible';
+  const tipEl = { hidden: false, style: {}, innerHTML: '' };
+  const xhEl = { setAttribute(k, v) { if (k === 'visibility') xhairVis = v; } };
+  const h3 = makeHost();
+  h3.querySelectorAll = sel => sel === '[data-vw-tip]' ? [tipEl] : [];
+  h3.querySelector = sel => sel === '[data-vw-xhair]' ? xhEl : null;
+  const i3 = ctx.VisualWealthReport.mount(h3, {
+    clients: () => [{ id: 'c1', name: 'Hover' }],
+    activeId: () => 'c1',
+    inputs: () => invInp,
+    stressSettings: () => null,
+    portfolioCalc: () => null,
+    policyData: () => null,
+    go: () => {}
+  });
+  h3.fire('pointermove', { target: { closest: () => null } });
+  tipHidden = tipEl.hidden;
+  assert.strictEqual(tipHidden, true, 'pointermove outside hit rect hides tooltips');
+  assert.strictEqual(xhairVis, 'hidden', 'pointermove outside hit rect hides crosshair');
+  assert.ok(js.includes('printClone.classList.remove("vw-max")'), 'printReport strips vw-max from cloned print root');
+  i3.destroy();
 });
 
 console.log(`All ${passed} Visual Wealth Report tests passed.`);
