@@ -61,4 +61,33 @@ assert.strictEqual(V.linkedPolicies('retirement').length, 1, 'a premium-only pol
 assert.strictEqual(win.__vrExtraStreams(2026).length, 0, 'a premium-only policy has no payout stream');
 assert.ok(/linkedPolicies/.test(allUi), 'planner lists linked policies');
 delete win.fhpClientList;
+
+/* 4. POL-M01: receivedByDate() must depend on Goal Planner links, not whichever Policy client is currently active */
+{
+  const sCross = {
+    start: 2024, polGp: false, polFh: false, policies: [],
+    gpp: { active: 'g1', profiles: { g1: { name: 'Goal Client 1' } } },
+    polClients: {
+      active: 'pB',
+      profiles: {
+        pA: {
+          name: 'Client A (shared)',
+          enabled: { goal: true, retirement: false },
+          share: { goal: ['g1'], retirement: [] },
+          policies: V.clean([{ id: 'pa1', name: 'A Policy', start: '2024-05-15', amt: 100000, freq: 'yearly', yrs: 3 }])
+        },
+        pB: {
+          name: 'Client B (NOT shared)',
+          enabled: { goal: false, retirement: false },
+          share: { goal: [], retirement: [] },
+          policies: []
+        }
+      }
+    }
+  };
+  win.__setS(sCross);
+  assert.strictEqual(V.receivedByDate(sCross, '2025-01-01'), 100000, 'receivedByDate keeps counting linked Goal client payouts even when an unshared Policy client is active');
+  sCross.polClients.active = 'pA';
+  assert.strictEqual(V.receivedByDate(sCross, '2025-01-01'), 100000, 'receivedByDate returns the same total regardless of active Policy client');
+}
 console.log('Policies and the Retirement Planner hand over clients and payouts correctly');

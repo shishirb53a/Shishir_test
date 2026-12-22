@@ -121,7 +121,7 @@
   }
   function renameClient(id, name) {
     var P = policyStore(), nm = clientName(name);
-    if (!P || !P.profiles[id]) return { ok: false, error: 'That policy client no longer exists.' };
+    if (!P || !Object.prototype.hasOwnProperty.call(P.profiles, id)) return { ok: false, error: 'That policy client no longer exists.' };
     if (!nm) return { ok: false, error: 'Enter a client name.' };
     if (Object.keys(P.profiles).some(function (key) { return key !== id && P.profiles[key].name.toLowerCase() === nm.toLowerCase(); })) return { ok: false, error: 'A policy client with this name already exists.' };
     P.profiles[id].name = nm; persist(); return { ok: true };
@@ -140,9 +140,9 @@
   function setClients(who, ids) {
     var P = policyStore(), p = activeClient(), available = plannerClients(who);
     if (!P || !p || (who !== 'goal' && who !== 'retirement')) return false;
-    var valid = {};
+    var valid = Object.create(null);
     available.forEach(function (c) { valid[c.id] = true; });
-    p.share[who] = Array.from(new Set((Array.isArray(ids) ? ids : []).map(String))).filter(function (id) { return valid[id]; });
+    p.share[who] = Array.from(new Set((Array.isArray(ids) ? ids : []).map(String))).filter(function (id) { return !!valid[id]; });
     persist(); return true;
   }
 
@@ -151,7 +151,7 @@
   function schedule(p) {
     var out = [], st = p && pDate(p.start);
     if (st && PFREQ[p.freq]) {
-      var yrs = Math.round(+p.yrs) || 0, n = PFREQ[p.freq] * yrs, step = PSTEP[p.freq];
+      var yrs = Math.min(60, Math.max(0, Math.round(+p.yrs) || 0)), n = PFREQ[p.freq] * yrs, step = PSTEP[p.freq];
       if (p.amt > 0) for (var k = 0; k < n; k++) { var t = pAt(st, k * step); out.push({ n: k + 1, ix: t.ix, date: t.date, amt: +p.amt, kind: 'payout' }); }
       if (p.lump > 0 && yrs > 0) { var u = pAt(st, yrs * 12); out.push({ n: n + 1, ix: u.ix, date: u.date, amt: +p.lump, kind: 'lump' }); }
     }
@@ -170,12 +170,12 @@
     var st = pDate(q.start); if (!st) return out;
     if (q.freq === 'single') { var t0 = pAt(st, 0); out.push({ n: 1, ix: t0.ix, date: t0.date, amt: +q.amt, kind: 'premium' }); return out; }
     if (!PFREQ[q.freq]) return out;
-    var yrs = Math.round(+q.yrs) || 0, n = PFREQ[q.freq] * yrs, step = PSTEP[q.freq];
+    var yrs = Math.min(60, Math.max(0, Math.round(+q.yrs) || 0)), n = PFREQ[q.freq] * yrs, step = PSTEP[q.freq];
     for (var k = 0; k < n; k++) { var t = pAt(st, k * step); out.push({ n: k + 1, ix: t.ix, date: t.date, amt: +q.amt, kind: 'premium' }); }
     return out;
   }
-  function totals(p) {
-    var L = schedule(p);
+  function totals(p, preSchedule) {
+    var L = preSchedule || schedule(p);
     return {
       count: L.filter(function (e) { return e.kind === 'payout'; }).length,
       pay: L.reduce(function (q, e) { return q + (e.kind === 'payout' ? e.amt : 0); }, 0),
@@ -183,8 +183,8 @@
       first: L.length ? L[0].date : '', last: L.length ? L[L.length - 1].date : ''
     };
   }
-  function premTotals(p) {
-    var L = premSchedule(p), today = todayISO(), paid = 0, due = 0, total = 0, next = null, overdue = 0;
+  function premTotals(p, prePremSchedule) {
+    var L = prePremSchedule || premSchedule(p), today = todayISO(), paid = 0, due = 0, total = 0, next = null, overdue = 0;
     L.forEach(function (e) {
       total += e.amt;
       if (p.paid && p.paid[e.date]) paid += e.amt;
@@ -194,10 +194,10 @@
     return { count: L.length, total: total, paid: paid, due: due, overdue: overdue, remaining: total - paid, next: next, first: L.length ? L[0].date : '', last: L.length ? L[L.length - 1].date : '' };
   }
   /* maturity: the end of the regular term or the last individually dated maturity benefit */
-  function maturity(p) {
+  function maturity(p, preSchedule, prePremSchedule) {
     var st = p && pDate(p.start); if (!st) return null;
     var yrs = Math.round(+p.yrs) || 0; if (yrs < 1) return null;
-    var T = totals(p), P = premTotals(p), custom = Array.isArray(p.maturities) ? p.maturities : [];
+    var T = totals(p, preSchedule), P = premTotals(p, prePremSchedule), custom = Array.isArray(p.maturities) ? p.maturities : [];
     var t = pAt(st, yrs * 12), amount = +p.lump || 0;
     if (custom.length && !(p.amt > 0 || p.lump > 0)) {
       var first = custom.map(function (m) { return pDate(m.date); }).filter(Boolean).sort(function (a, b) { return a.y * 12 + a.mo - b.y * 12 - b.mo || a.d - b.d; })[0];
@@ -213,11 +213,11 @@
              benefit: T.pay + T.lump, net: T.pay + T.lump - P.total, hasPremium: P.count > 0 };
   }
   /* where the policy stands today */
-  function status(p, today) {
+  function status(p, today, preMat, preSchedule, prePremSchedule) {
     today = today || todayISO();
-    var m = maturity(p); if (m && m.date <= today) return 'matured';
-    var T = totals(p); if (T.first && T.first <= today) return 'payout';
-    var P = premTotals(p); if (P.first && P.first <= today) return 'paying';
+    var m = preMat === undefined ? maturity(p, preSchedule, prePremSchedule) : preMat; if (m && m.date <= today) return 'matured';
+    var T = totals(p, preSchedule); if (T.first && T.first <= today) return 'payout';
+    var P = premTotals(p, prePremSchedule); if (P.first && P.first <= today) return 'paying';
     return 'upcoming';
   }
   var STATUS = { upcoming: 'Not started', paying: 'Paying premium', payout: 'Payout phase', matured: 'Matured' };
@@ -238,7 +238,7 @@
   }
   /* true when the policies should show up in the Goal Planner (there is something to pay out and the module is switched on) */
   function hasPayouts(who, s) {
-    return policiesFor(who || 'goal', s).some(function (p) { return p.amt > 0 || p.lump > 0 || (Array.isArray(p.maturities) && p.maturities.length > 0); });
+    return policiesFor(who || 'goal', s).some(function (p) { return p.amt > 0 || p.lump > 0 || (Array.isArray(p.maturities) && p.maturities.some(function (m) { return m && +m.amt > 0 && pDate(m.date); })); });
   }
 
   /* ---------- API for the Goal Planner: payouts by plan row (row 1 = today carries none; a row is a financial year from 1 April) ---------- */
@@ -267,7 +267,7 @@
     return t;
   }
   function receivedByDate(s, date) {
-    if (!usedBy('goal', s) || !/^\d{4}-\d{2}-\d{2}$/.test(date || '')) return 0;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) return 0;
     return listOf(s).reduce(function (total, p) {
       return total + schedule(p).reduce(function (sum, e) { return sum + (e.date <= date ? e.amt : 0); }, 0);
     }, 0);
@@ -314,28 +314,46 @@
   }
   /* headline numbers for the dashboard */
   function summary() {
-    var today = todayISO(), P = all(), ev = events(), o = {
+    var today = todayISO(), P = all(), o = {
       count: P.length, today: today,
       payRegular: 0, payLump: 0, payReceived: 0, payToCome: 0, nextPayout: null, nextMaturity: null,
       premTotal: 0, premPaid: 0, premOverdue: 0, premOverdueCount: 0, premRemaining: 0, nextPremium: null, annualPremium: 0,
       byStatus: { upcoming: 0, paying: 0, payout: 0, matured: 0 }
     };
-    ev.forEach(function (e) {
-      if (e.kind === 'premium') {
-        o.premTotal += e.amt;
-        if (e.paid) o.premPaid += e.amt; else if (e.date <= today) { o.premOverdue += e.amt; o.premOverdueCount++; } else if (!o.nextPremium) o.nextPremium = e;
-      } else {
+    P.forEach(function (p, index) {
+      var L = schedule(p), ps = premSchedule(p), m = maturity(p, L, ps), pickedPay = false, pickedPrem = false;
+      for (var i = 0; i < L.length; i++) {
+        var e = L[i];
         if (e.kind === 'lump' || e.kind === 'maturity') o.payLump += e.amt; else o.payRegular += e.amt;
-        if (e.date <= today) o.payReceived += e.amt; else { o.payToCome += e.amt; if (!o.nextPayout) o.nextPayout = e; }
+        if (e.date <= today) o.payReceived += e.amt;
+        else {
+          o.payToCome += e.amt;
+          if (!pickedPay) {
+            pickedPay = true;
+            if (!o.nextPayout || e.date < o.nextPayout.date) {
+              o.nextPayout = { policy: p, index: index, id: p.id, name: p.name, date: e.date, ix: e.ix, fy: fyStart(e.ix), amt: e.amt, kind: e.kind, n: e.n, paid: undefined };
+            }
+          }
+        }
       }
-    });
-    o.premRemaining = o.premTotal - o.premPaid;
-    P.forEach(function (p) {
-      o.byStatus[status(p, today)]++;
-      var m = maturity(p); if (m && m.date > today && (!o.nextMaturity || m.date < o.nextMaturity.date)) o.nextMaturity = { date: m.date, name: p.name, amount: m.amount, policy: p };
-      var q = p.prem, ps = premSchedule(p);
+      for (var j = 0; j < ps.length; j++) {
+        var ep = ps[j], isPaid = !!(p.paid && p.paid[ep.date]);
+        o.premTotal += ep.amt;
+        if (isPaid) o.premPaid += ep.amt;
+        else if (ep.date <= today) { o.premOverdue += ep.amt; o.premOverdueCount++; }
+        else if (!pickedPrem) {
+          pickedPrem = true;
+          if (!o.nextPremium || ep.date < o.nextPremium.date) {
+            o.nextPremium = { policy: p, index: index, id: p.id, name: p.name, date: ep.date, ix: ep.ix, fy: fyStart(ep.ix), amt: ep.amt, kind: ep.kind, n: ep.n, paid: false };
+          }
+        }
+      }
+      o.byStatus[status(p, today, m, L, ps)]++;
+      if (m && m.date > today && (!o.nextMaturity || m.date < o.nextMaturity.date)) o.nextMaturity = { date: m.date, name: p.name, amount: m.amount, policy: p };
+      var q = p.prem;
       if (q && q.freq !== 'single' && ps.length && ps[0].date <= today && ps[ps.length - 1].date >= today) o.annualPremium += q.amt * PFREQ[q.freq];
     });
+    o.premRemaining = o.premTotal - o.premPaid;
     return o;
   }
   /* by financial year: premiums due / paid, regular payouts, maturity lump sums */
@@ -350,15 +368,46 @@
   }
   /* calendar-year payout matrix (one column per policy): the "Policy Payout Details" report */
   function payoutMatrix() {
-    var P = all(), names = [], ev = [];
-    P.forEach(function (p) { var n = p.name || 'Policy', L = schedule(p); if (!L.length) return; if (names.indexOf(n) < 0) names.push(n); L.forEach(function (e) { ev.push({ policy: n, year: +e.date.slice(0, 4), amount: +e.amt || 0 }); }); });   /* policies with no payout (premium only) have no column */
-    var now = new Date().getFullYear(), ys = ev.map(function (e) { return e.year; }), maxY = ys.length ? Math.max(now, Math.max.apply(null, ys)) : now, rows = [];
+    var P = all(), entries = [], nameCounts = Object.create(null);
+    P.forEach(function (p) {
+      var L = schedule(p); if (!L.length) return;
+      var base = p.name || 'Policy';
+      nameCounts[base] = (nameCounts[base] || 0) + 1;
+      entries.push({ p: p, base: base, L: L });
+    });
+    var usedLabels = Object.create(null), cols = [], ev = [];
+    entries.forEach(function (entry, colIdx) {
+      var base = entry.base, label = base;
+      if (nameCounts[base] > 1) {
+        var no = entry.p.no ? String(entry.p.no).trim() : '';
+        var withNo = no ? base + ' (' + no + ')' : '';
+        if (withNo && !usedLabels[withNo] && !nameCounts[withNo]) {
+          label = withNo;
+        } else if (usedLabels[base]) {
+          var n = 2;
+          do { label = base + ' (' + n++ + ')'; } while (usedLabels[label] || nameCounts[label]);
+        }
+      }
+      usedLabels[label] = true;
+      cols.push(label);
+      entry.L.forEach(function (e) { ev.push({ colIdx: colIdx, year: +e.date.slice(0, 4), amount: +e.amt || 0 }); });
+    });
+    var now = new Date().getFullYear(), maxY = now;
+    for (var i = 0; i < ev.length; i++) if (ev[i].year > maxY) maxY = ev[i].year;
+    var rows = [];
     for (var y = now; y <= maxY; y++) {
-      var vals = {}; names.forEach(function (n) { vals[n] = 0; });
-      ev.forEach(function (e) { if (e.year === y) vals[e.policy] = (vals[e.policy] || 0) + e.amount; });
-      rows.push({ year: y, vals: vals, total: names.reduce(function (t, n) { return t + vals[n]; }, 0) });
+      var sums = cols.map(function () { return 0; }), total = 0;
+      for (var j = 0; j < ev.length; j++) {
+        if (ev[j].year === y) {
+          sums[ev[j].colIdx] += ev[j].amount;
+          total += ev[j].amount;
+        }
+      }
+      var vals = Object.create(null);
+      for (var k = 0; k < cols.length; k++) vals[cols[k]] = sums[k];
+      rows.push({ year: y, vals: vals, total: total });
     }
-    return { names: names, rows: rows };
+    return { names: cols, rows: rows };
   }
 
   /* ---------- cleaning: the only gate through which policy data enters the plan ---------- */
@@ -375,7 +424,11 @@
       var name = String(x.name == null ? '' : x.name).replace(/\s+/g, ' ').trim().slice(0, 40); if (!name) return;
       var prem = cleanPrem(x.prem);
       var startS = x.start, yrsIn = x.yrs;                          /* policies without regular payouts borrow their dates from a maturity or premium plan */
-      if (!pDate(startS) && Array.isArray(x.maturities) && x.maturities.length) startS = x.maturities[0].date;
+      if (!pDate(startS) && Array.isArray(x.maturities) && x.maturities.length) {
+        var firstMat = x.maturities.find(function (m) { return m && pDate(m.date) && +m.amt > 0; })
+          || x.maturities.find(function (m) { return m && pDate(m.date); });
+        if (firstMat) startS = firstMat.date;
+      }
       if (!pDate(startS) && prem) { startS = prem.start; yrsIn = prem.yrs; }
       if (!pDate(startS)) return;
       var frq = PFREQ[x.freq] ? x.freq : 'yearly';
@@ -417,7 +470,7 @@
     s.polGp = !o || o.polGp !== false;
   }
   function cleanClients(raw, source, s) {
-    var out = {}, goalIds = {}, retirementIds = {}, names = {};
+    var out = {}, goalIds = Object.create(null), retirementIds = Object.create(null), names = Object.create(null);
     plannerClients('goal', s).forEach(function (c) { goalIds[c.id] = true; });
     plannerClients('retirement', s).forEach(function (c) { retirementIds[c.id] = true; });
     function cleanIds(ids, valid, preserveUninitialized) {
@@ -484,7 +537,7 @@
     var active = raw && Object.prototype.hasOwnProperty.call(out, raw.active) ? raw.active : Object.keys(out)[0];
     s.polClients = { active: active, profiles: out };
     s.policies = [];
-    if (s.gpp) Object.keys(s.gpp.profiles).forEach(function (id) { if (s.gpp.profiles[id].d) s.gpp.profiles[id].d.policies = []; });
+    if (s.gpp && s.gpp.profiles) Object.keys(s.gpp.profiles).forEach(function (id) { if (s.gpp.profiles[id].d) s.gpp.profiles[id].d.policies = []; });
   }
 
   /* ---------- changing the data (always through here) ---------- */

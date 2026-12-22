@@ -147,7 +147,7 @@
       + box('<path d="M5 21V4M5 4h12l-2 4 2 4H5"/>', 'mt', 'Next maturity', nm ? V.fmtDate(nm.date) : '\u2014', nm ? EN(nm.name) + (nm.amount > 0 ? ' \u00b7 ' + f(nm.amount) : '') : 'No upcoming maturity') + '</div>';
     var tools = '<div class="vp-tools"><input type="search" id="vp-q" placeholder="Search" aria-label="Search policies" value="' + esc(ST.q) + '"><div class="vp-chips" role="group" aria-label="Filter by status">'
       + chips.map(function (c) { return '<button type="button" class="vp-chipb" data-vp="sf" data-v="' + c[0] + '" aria-pressed="' + (ST.sf === c[0]) + '">' + c[1] + ' <small>' + c[2] + '</small></button>'; }).join('') + '</div></div>';
-    var S0 = V.summary(), hd = head('Policies', plural(P.length, 'policy', 'policies') + ' \u00b7 ' + f(S0.payRegular) + ' regular payouts' + (S0.payLump ? ' + ' + f(S0.payLump) + ' maturity' : ''), addBtn());
+    var hd = head('Policies', plural(P.length, 'policy', 'policies') + ' \u00b7 ' + f(s.payRegular) + ' regular payouts' + (s.payLump ? ' + ' + f(s.payLump) + ' maturity' : ''), addBtn());
     return hd + stats + tools + '<div id="vp-list">' + listBody(L, P.length) + '</div>' + sharing();
   }
   function listBody(L, all) {
@@ -171,7 +171,7 @@
     };
     /* one card per policy: status, total, a Pay -> Get -> Mature timeline, one main button and a menu */
     var dn = function (d) { var q = V.pDate(d); return q ? Date.UTC(q.y, q.mo - 1, q.d) / 864e5 : null; };
-    var dy = function (d, n) { var q = V.pDate(d); return q ? Date.UTC(q.y + n, q.mo - 1, q.d) / 864e5 : null; };
+    var dy = function (d, n) { var q = V.pDate(d); if (!q) return null; var dim = new Date(Date.UTC(q.y + n, q.mo, 0)).getUTCDate(); return Date.UTC(q.y + n, q.mo - 1, Math.min(q.d, dim)) / 864e5; };
     var yr = function (d) { return String(d).slice(0, 4); };
     var timeline = function (x, m) {
       var q = x.prem, pS = q ? dn(q.start) : null, pE = q ? (q.freq === 'single' ? pS : dy(q.start, q.yrs)) : null;
@@ -210,7 +210,7 @@
   /* ---------- REPORTS ---------- */
   var REPS = [['payout', 'Policy Payout Details'], ['fy', 'Premiums & Payouts by Year'], ['mat', 'Maturity Report'], ['sum', 'Policy Summary']];
   var REP_INFO = {
-    payout: 'Annual scheduled policy payouts by calendar year. Blank cells indicate no payout is scheduled for that policy in that year. Click a column heading to sort · click or press Enter on any row to highlight it · hover amounts for exact details.',
+    payout: 'Annual scheduled policy payouts from the current calendar year onward. Blank cells indicate no payout is scheduled for that policy in that year. Click a column heading to sort · click or press Enter on any row to highlight it · hover amounts for exact details.',
     fy: 'Financial-year (Apr–Mar) policy cashflows for the active client. Net = Regular payouts + Maturity − Premiums due. Click a column heading to sort · click or press Enter on any row to highlight it · hover amounts for exact details.',
     mat: 'Maturity dates, lump-sum benefits, regular payouts, total benefits, tracked premiums, and net gain per policy. Total benefit = Maturity amount + Regular payouts · Net gain = Total benefit − Premiums. Click a column heading to sort · click any row to highlight it.',
     sum: 'Portfolio summary across all tracked policies: sum assured, lifecycle status, premium terms, payout schedule, maturity date, premiums paid, and total expected payout. Filter by status · click a column heading to sort · click any row to highlight it.'
@@ -223,12 +223,15 @@
   };
   function repSig() {
     var aid = typeof V.activeClient === 'function' ? V.activeClient() : '';
-    var L = V.list(), t = today(), parts = [aid, t, L.length];
+    var L = V.list(), t = today(), out = [aid, t, L.length];
     for (var i = 0; i < L.length; i++) {
-      var x = L[i], pc = x.paid ? Object.keys(x.paid).length : 0, mc = Array.isArray(x.maturities) ? x.maturities.length : 0;
-      parts.push((x.id || i) + ':' + (x.ma || x.ca || '') + ':' + x.name + ':' + (x.insurer || '') + ':' + (x.no || '') + ':' + (x.sa || 0) + ':' + x.start + ':' + x.yrs + ':' + (x.amt || 0) + ':' + (x.lump || 0) + ':' + mc + ':' + (x.prem ? x.prem.amt + '/' + x.prem.yrs + '/' + x.prem.freq + '/' + x.prem.start : '') + ':' + pc);
+      var x = L[i];
+      var mats = Array.isArray(x.maturities) ? x.maturities.map(function (m) { return [m && m.date || '', +(m && m.amt) || 0]; }) : [];
+      var paid = x.paid && typeof x.paid === 'object' ? Object.keys(x.paid).filter(function (k) { return x.paid[k]; }).sort() : [];
+      var pr = x.prem ? [x.prem.amt, x.prem.yrs, x.prem.freq, x.prem.start] : null;
+      out.push([x.id || i, x.ma || x.ca || '', x.name, x.insurer || '', x.no || '', x.sa || 0, x.start, x.yrs, x.freq || '', x.amt || 0, x.lump || 0, mats, pr, paid]);
     }
-    return parts.join('|');
+    return JSON.stringify(out);
   }
   function getRepDataset(mode) {
     var sig = repSig();
@@ -748,9 +751,9 @@
     var safeMode = mode === 'rename' ? 'rename' : 'add';
     var active = V.clients().filter(function (c) { return c.active; })[0], name = safeMode === 'rename' && active ? active.name : '';
     open('<form id="vpc-form" novalidate data-mode="' + safeMode + '"><h2>' + (safeMode === 'rename' ? 'Rename policy client' : 'Add policy client') + '</h2>'
-      + '<p class="mu">' + (mode === 'rename' ? 'Change the name shown in the Policy client list.' : 'Create a separate policy portfolio for this client.') + '</p>'
+      + '<p class="mu">' + (safeMode === 'rename' ? 'Change the name shown in the Policy client list.' : 'Create a separate policy portfolio for this client.') + '</p>'
       + '<label for="vpc-name">Client name</label><input id="vpc-name" type="text" maxlength="30" autocomplete="off" value="' + esc(name) + '" placeholder="e.g. Meera">'
-      + '<div class="er" id="vpc-err" role="alert"></div><div class="tb"><button type="button" id="vpc-cancel">Cancel</button><button type="submit" class="p">' + (mode === 'rename' ? 'Save name' : 'Add client') + '</button></div></form>');
+      + '<div class="er" id="vpc-err" role="alert"></div><div class="tb"><button type="button" id="vpc-cancel">Cancel</button><button type="submit" class="p">' + (safeMode === 'rename' ? 'Save name' : 'Add client') + '</button></div></form>');
     dg.classList.remove('hf', 'vp-sch');
     $$('vpc-cancel').onclick = function () { dg.close(); };
     $$('vpc-name').focus(); $$('vpc-name').select();
@@ -773,7 +776,7 @@
       case 'premsch': premsch(i); break;
       case 'del': { var x = V.get(i); if (!x) return; confirmBox('Delete policy \u201c' + x.name + '\u201d? Its premiums, payouts and maturity will be removed from every report and forecast.', function () { var u = undoer(); V.remove(i); refresh(); toast('Policy deleted', u); }); break; }
       case 'grp': ST.grp = !ST.grp; refresh(); break;
-      case 'sf': ST.sf = b.dataset.v; refresh(); break;
+      case 'sf': ST.sf = b.dataset.v; if ($$('vp-list')) { Array.prototype.forEach.call(document.querySelectorAll('#vp-pg [data-vp="sf"]'), function (chipBtn) { chipBtn.setAttribute('aria-pressed', String(chipBtn.dataset.v === ST.sf)); }); listRefresh(); } else refresh(); break;
       case 'pick': ST.pk[b.dataset.w] = !ST.pk[b.dataset.w]; refresh(); break;
       case 'gtog': ST.gc[b.dataset.g] = !ST.gc[b.dataset.g]; listRefresh(); { var gVal = String(b.dataset.g || ''); var gEsc = typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape(gVal) : gVal.replace(/[^a-zA-Z0-9_-]/g, '\\$&'); var nb = document.querySelector('[data-vp="gtog"][data-g="' + gEsc + '"]'); if (nb) nb.focus(); } break;
       case 'paid': if (window.VR_PROD && window.VRSB && window.VR_ACCESS && !window.VR_ACCESS.error && (window.VR_ACCESS.permissions || []).indexOf('write_data') < 0) { toast('This account has read-only access.'); break; } if (V.setPaid(i, b.dataset.d, b.dataset.v === '1')) { refresh(); redrawPremDlg(); } break;
@@ -873,7 +876,7 @@
         fit();
       });
     };
-    var attach = function () { var m = document.getElementById('m'); if (m && window.MutationObserver) new MutationObserver(run).observe(m, { childList: true }); run(); };
+    var attach = function () { var m = document.getElementById('m'); if (m && window.MutationObserver) new MutationObserver(function () { if ($$('vp-pg')) run(); }).observe(m, { childList: true }); run(); };
     window.addEventListener('resize', run); window.addEventListener('orientationchange', run);
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', attach); else attach();
   })();

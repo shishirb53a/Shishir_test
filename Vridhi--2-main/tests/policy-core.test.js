@@ -284,4 +284,114 @@ t('policy CSV export neutralizes formula prefixes while preserving finite negati
     'Policy,Insurer,Policy no.,Net\n"\'=CMD|""/C calc""!A0",\'\x2bEVIL,\'@123,-50000'
   );
 });
+t('payoutMatrix keeps duplicate-named policies in separate columns and uses null-prototype vals', () => {
+  const yr = new Date().getFullYear() + 1;
+  win.__setS({
+    policies: [
+      mk({ id: 'dup1', name: 'LIC Jeevan', amt: 50000, freq: 'yearly', start: yr + '-06-01', yrs: 2, lump: 0 }),
+      mk({ id: 'dup2', name: 'LIC Jeevan', amt: 70000, freq: 'yearly', start: yr + '-09-01', yrs: 2, lump: 0 }),
+      mk({ id: 'dup3', name: 'toString', amt: 15000, freq: 'yearly', start: yr + '-05-01', yrs: 1, lump: 0 })
+    ],
+    polFh: true,
+    polGp: true,
+    start: yr
+  });
+  const mNo = V.payoutMatrix();
+  assert.strictEqual(mNo.names.length, 3);
+  assert.notStrictEqual(mNo.names[0], mNo.names[1]);
+  const rowNo = mNo.rows.find(r => r.year === yr);
+  assert.strictEqual(Object.getPrototypeOf(rowNo.vals), null);
+  assert.strictEqual(rowNo.vals[mNo.names[0]], 50000);
+  assert.strictEqual(rowNo.vals[mNo.names[1]], 70000);
+  assert.strictEqual(rowNo.vals.toString, 15000);
+  assert.strictEqual(rowNo.total, 135000);
+
+  win.__setS({
+    policies: [
+      mk({ id: 'n1', name: 'LIC Jeevan', no: '101', amt: 50000, freq: 'yearly', start: yr + '-06-01', yrs: 1, lump: 0 }),
+      mk({ id: 'n2', name: 'LIC Jeevan', no: '202', amt: 70000, freq: 'yearly', start: yr + '-09-01', yrs: 1, lump: 0 })
+    ],
+    polFh: true,
+    polGp: true,
+    start: yr
+  });
+  const mWithNo = V.payoutMatrix();
+  same(mWithNo.names, ['LIC Jeevan (101)', 'LIC Jeevan (202)']);
+  const rowWithNo = mWithNo.rows.find(r => r.year === yr);
+  assert.strictEqual(rowWithNo.vals['LIC Jeevan (101)'], 50000);
+  assert.strictEqual(rowWithNo.vals['LIC Jeevan (202)'], 70000);
+  assert.strictEqual(rowWithNo.total, 120000);
+});
+t('POL-M03: renameClient, setClients, and cleanClients guard prototype keys and null gpp.profiles', () => {
+  win.__setS({
+    policies: [], polGp: true, polFh: true,
+    gpp: { active: 'g1', profiles: { g1: { name: 'Goal 1' } } },
+    polClients: {
+      active: 'p1',
+      profiles: { p1: { name: 'One', enabled: { goal: true, retirement: false }, share: { goal: ['g1'], retirement: [] }, policies: [] } }
+    }
+  });
+  assert.strictEqual(V.renameClient('toString', 'Hacked').ok, false);
+  assert.strictEqual(V.setClients('goal', ['constructor', 'g1']), true);
+  same(win.__getS().polClients.profiles.p1.share.goal, ['g1']);
+
+  const sNull = { policies: [], gpp: { profiles: null }, polClients: null };
+  V.cleanClients(null, {}, sNull);
+  assert.ok(sNull.polClients && sNull.polClients.active);
+});
+t('POL-M04 & POL-L01: clean() skips invalid leading maturity date, schedule() clamps yrs, and hasPayouts() requires positive dated maturities', () => {
+  const cleaned = V.clean([{
+    name: 'Deferred Maturity', start: '', amt: 0, lump: 0,
+    maturities: [{ date: 'bad-date', amt: 50000 }, { date: '2030-06-15', amt: 200000 }]
+  }]);
+  assert.strictEqual(cleaned.length, 1);
+  assert.strictEqual(cleaned[0].start, '2030-06-15');
+  assert.strictEqual(cleaned[0].maturities.length, 1);
+
+  assert.strictEqual(V.schedule({ name: 'Big', start: '2025-01-01', amt: 100, freq: 'monthly', yrs: 500 }).length, 720);
+
+  win.__setS({
+    gpp: { active: 'g1', profiles: { g1: { name: 'G' } } },
+    polClients: {
+      active: 'p1',
+      profiles: {
+        p1: {
+          name: 'H', enabled: { goal: true, retirement: false }, share: { goal: ['g1'], retirement: [] },
+          policies: [{ id: 'h1', name: 'ZeroMat', start: '2025-01-01', amt: 0, lump: 0, maturities: [{ date: '2030-01-01', amt: 0 }] }]
+        }
+      }
+    }
+  });
+  assert.strictEqual(V.hasPayouts('goal'), false);
+});
+t('POL-M02 & POL-M06: repSig() reacts to freq, maturities, and paid swaps; payout info documents current-year-onward scope', () => {
+  const repStart = policyUI.indexOf('var REPS = [');
+  const repEnd = policyUI.indexOf('\n  function getRepDataset(', repStart);
+  assert.ok(repStart >= 0 && repEnd > repStart, 'repSig and REP_INFO located');
+  const uiWin = {
+    V,
+    today: () => V.todayISO()
+  };
+  vm.createContext(uiWin);
+  const { repSig, REP_INFO } = vm.runInContext('(function(){' + policyUI.slice(repStart, repEnd) + ';return {repSig:repSig,REP_INFO:REP_INFO};})()', uiWin);
+  assert.ok(/current calendar year onward/i.test(REP_INFO.payout), 'REP_INFO.payout clarifies current-year-onward scope');
+
+  const pol = {
+    id: 'm1', name: 'LIC', start: '2026-01-01', amt: 10000, freq: 'yearly', yrs: 3, lump: 0,
+    maturities: [{ date: '2030-01-01', amt: 100000 }],
+    prem: { amt: 5000, freq: 'yearly', start: '2026-01-01', yrs: 3 },
+    paid: { '2026-01-01': 1 }, ma: 123456
+  };
+  const sSig = { polClients: { active: 'p1', profiles: { p1: { name: 'A', enabled: { goal: false, retirement: false }, share: { goal: [], retirement: [] }, policies: [JSON.parse(JSON.stringify(pol))] } } } };
+  win.__setS(sSig);
+  const sig0 = repSig();
+  sSig.polClients.profiles.p1.policies[0].freq = 'monthly';
+  assert.notStrictEqual(repSig(), sig0, 'repSig changes on freq change');
+  sSig.polClients.profiles.p1.policies[0].freq = 'yearly';
+  sSig.polClients.profiles.p1.policies[0].maturities[0].amt = 999999;
+  assert.notStrictEqual(repSig(), sig0, 'repSig changes on maturity amount change');
+  sSig.polClients.profiles.p1.policies[0].maturities[0].amt = 100000;
+  sSig.polClients.profiles.p1.policies[0].paid = { '2027-01-01': 1 };
+  assert.notStrictEqual(repSig(), sig0, 'repSig changes on paid date swap');
+});
 console.log('\n' + n + ' checks passed' + (process.exitCode ? ' (some FAILED)' : ''));
