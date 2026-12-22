@@ -12,9 +12,9 @@ const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const appCore = fs.readFileSync(path.join(root, 'modules', 'app-core', 'app.js'), 'utf8');
 const keysPosition = appCore.indexOf('const GPP_KEYS=');
 const retirementUI = html.indexOf('<script src="modules/retirement-planner/ui-page.js?v=168"></script>');
-const moduleSourceTag = '<script src="modules/goal-planner-clients/goal-planner-clients.js?v=144"></script>';
+const moduleSourceTag = '<script src="modules/goal-planner-clients/goal-planner-clients.js?v=150"></script>';
 const moduleTag = html.indexOf(moduleSourceTag);
-const appCoreTag = html.indexOf('<script src="modules/app-core/app.js?v=173"></script>');
+const appCoreTag = html.indexOf('<script src="modules/app-core/app.js?v=191"></script>');
 assert.ok(keysPosition >= 0 && appCoreTag >= 0 && retirementUI > appCoreTag && moduleTag > retirementUI, 'Profile module loads after its state keys and planner dependencies');
 assert.strictEqual(html.indexOf(moduleSourceTag, moduleTag + moduleSourceTag.length), -1, 'Profile module is included only once');
 assert.ok(!html.includes('Goal Planner clients (build 84):'), 'Profile manager logic is no longer inline');
@@ -278,5 +278,13 @@ state.gpp.profiles['person-11'] = removedForDup;
 assert.strictEqual(Object.keys(state.gpp.profiles).length, countBeforeProto, 'profile count unchanged after prototype key attempts');
 // Test direct ren/dup/del with hasProf in isolated sandbox
 assert.ok(source.includes('const hasProf=(P,id)=>!!(P&&P.profiles&&Object.prototype.hasOwnProperty.call(P.profiles,id))'), 'hasProf helper guards own properties');
+
+// GP-L02 regression: bar(pct, ok) must guard non-finite percentages instead of emitting width:NaN%
+const prevGoal = state.gpp.profiles[state.gpp.active].d.goal;
+state.gpp.profiles[state.gpp.active].d.goal = NaN;
+const nanDrawerHtml = context.gppDrawerHTML();
+state.gpp.profiles[state.gpp.active].d.goal = prevGoal;
+assert.ok(!nanDrawerHtml.includes('width:NaN%'), 'bar() never emits width:NaN% for non-finite percentages');
+assert.ok(source.includes('Number.isFinite(pct)?Math.max(0,Math.min(100,pct)):0'), 'bar() clamps non-finite percentages to 0');
 
 console.log('  ok   Goal Planner client profiles preserve switching, snapshots, duplicate, and delete behavior');

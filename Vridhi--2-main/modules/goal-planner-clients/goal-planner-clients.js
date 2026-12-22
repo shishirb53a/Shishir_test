@@ -151,7 +151,7 @@ function rowData(p,polSig){const m=metrics(p,polSig),goal=+(p.d.goal||0),has=!!m
 function statusOf(r){return r.has?translate(r.ok?'On track':'Behind goal'):translate('No holdings')}
 function bestId(rows){let b=null;rows.forEach(r=>{if(!r.has)return;if(!b||r.pct>b.pct+1e-9||(Math.abs(r.pct-b.pct)<=1e-9&&r.atRet>b.atRet))b=r});return b?b.p.id:null}
 function pruneSel(){const ids=list().map(x=>x.id);cmpSel=cmpSel.filter(id=>ids.indexOf(id)>-1)}
-function bar(pct,ok){const w=Math.max(0,Math.min(100,pct));return'<div class="gpp-progress'+(ok?' is-ok':'')+'" role="progressbar" aria-label="'+esc(translate('Goal progress'))+'" aria-valuenow="'+Math.round(w)+'" aria-valuemin="0" aria-valuemax="100"><span style="width:'+w+'%"></span></div>'}
+function bar(pct,ok){const w=Number.isFinite(pct)?Math.max(0,Math.min(100,pct)):0;return'<div class="gpp-progress'+(ok?' is-ok':'')+'" role="progressbar" aria-label="'+esc(translate('Goal progress'))+'" aria-valuenow="'+Math.round(w)+'" aria-valuemin="0" aria-valuemax="100"><span style="width:'+w+'%"></span></div>'}
 const actIcon=d=>'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+d+'</svg>';
 const menuIcon=d=>'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+d+'</svg>';
 const ICO_VIEW=actIcon('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>');

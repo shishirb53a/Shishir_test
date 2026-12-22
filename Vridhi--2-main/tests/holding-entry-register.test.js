@@ -10,10 +10,10 @@ const root = path.join(__dirname, '..');
 const source = fs.readFileSync(path.join(root, 'modules', 'holding-entry-register', 'entry-register.js'), 'utf8');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const appCore = fs.readFileSync(path.join(root, 'modules', 'app-core', 'app.js'), 'utf8');
-const moduleScript = html.indexOf('<script src="modules/holding-entry-register/entry-register.js?v=134"></script>');
-const profileModule = html.indexOf('<script src="modules/goal-planner-clients/goal-planner-clients.js?v=144"></script>');
+const moduleScript = html.indexOf('<script src="modules/holding-entry-register/entry-register.js?v=136"></script>');
+const profileModule = html.indexOf('<script src="modules/goal-planner-clients/goal-planner-clients.js?v=150"></script>');
 const reportShell = appCore.indexOf('if(UI.rv===\'ent\'&&window.repEnt)');
-const appCoreTag = html.indexOf('<script src="modules/app-core/app.js?v=173"></script>');
+const appCoreTag = html.indexOf('<script src="modules/app-core/app.js?v=191"></script>');
 const bodyEnd = html.indexOf('</body>');
 assert.ok(profileModule >= 0 && moduleScript > profileModule, 'Register module loads after the holding data provider');
 assert.ok(reportShell >= 0 && appCoreTag >= 0 && moduleScript > appCoreTag, 'Register module loads after the report shell');
@@ -72,5 +72,13 @@ listeners.change({ target: { id: 'entc', value: 'two' } });
 result = window.repEntData();
 assert.strictEqual(result.L.length, 1, 'Client filter applies alongside the date filter');
 assert.strictEqual(result.L[0].name, 'Bond', 'Client filter returns that client holdings');
+
+// GP-L03 regression: repEntData() refreshes stale CA, equal-name tie-breaker returns 0, and #entc clears ST.sel
+clients.push({ id: 'three', name: 'Third Client', active: false, items: [{ name: 'Same', cat: 'Equity', val: 10, ca: '', ma: '' }] });
+listeners.change({ target: { id: 'entc', value: '' } });
+result = window.repEntData();
+assert.strictEqual(result.d.all.length, 4, 'repEntData() refreshes CA instead of returning stale data');
+assert.ok(source.includes('x.name<y.name?-1:x.name>y.name?1:0'), 'Tie-breaker returns 0 for equal names');
+assert.ok(source.includes("if(t.id==='entc'){ST.c=t.value;ST.sel=null;updateInPlace()}"), 'Changing #entc clears ST.sel');
 
 console.log('  ok   Holdings Entry Register module preserves data, rendering, and filtering');

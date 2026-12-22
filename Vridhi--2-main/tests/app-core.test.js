@@ -10,10 +10,10 @@ const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const appCore = fs.readFileSync(path.join(root, 'modules', 'app-core', 'app.js'), 'utf8');
 const i18n = html.indexOf('<script src="modules/i18n/i18n.js?v=132"></script>');
 const landing = html.indexOf('<script src="modules/landing/landing.js?v=131"></script>');
-const calculations = html.indexOf('<script src="modules/portfolio-calculations/engine.js?v=136"></script>');
-const coreTag = '<script src="modules/app-core/app.js?v=179"></script>';
+const calculations = html.indexOf('<script src="modules/portfolio-calculations/engine.js?v=139"></script>');
+const coreTag = '<script src="modules/app-core/app.js?v=191"></script>';
 const core = html.indexOf(coreTag);
-const family = html.indexOf('<script src="modules/family-management/family-management.js?v=144"></script>');
+const family = html.indexOf('<script src="modules/family-management/family-management.js?v=146"></script>');
 
 assert.ok(i18n >= 0 && landing > i18n && calculations > landing && core > calculations && family > core,
   'App core remains synchronously loaded after its dependencies and before feature modules');

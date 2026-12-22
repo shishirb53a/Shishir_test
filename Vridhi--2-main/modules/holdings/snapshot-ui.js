@@ -37,13 +37,17 @@ document.addEventListener('click',function(ev){var b=ev.target.closest&&ev.targe
  if(a==='view'){if(st.open===id){st.open=null;st.od=null;return paint()}
   return run(async function(){var r=await window.VRSB.snap.get(id);st.open=id;st.od=r.data})}
  if(a==='restore'){var row=(st.list||[]).filter(function(r){return r.id===id})[0],cur=window.vrHoldings.get(),when=row?dt(row.created_at):'this date';
-  var msg='Restore the holdings saved on '+when+(row&&row.label?' ('+row.label+')':'')+'?\n\nYour current '+cur.count+' holding'+(cur.count===1?'':'s')+' will be replaced.'+(cur.count?' A snapshot of your current holdings is saved first, so you can come back to them.':'')+((row&&row.plan&&cur.plan&&row.plan!==cur.plan)?'\n\nNote: this copy was saved from the plan \u201c'+row.plan+'\u201d. You are now in \u201c'+cur.plan+'\u201d and its holdings will be replaced.':'');
-  if(!confirm(msg))return;
-  return run(async function(){var r=await window.VRSB.snap.get(id);if(!r.data||!Array.isArray(r.data.assets))throw new Error('This snapshot has no holdings.');
+  var msg='Restore the holdings saved on '+when+(row&&row.label?' ('+row.label+')':'')+'? Your current '+cur.count+' holding'+(cur.count===1?'':'s')+' will be replaced.'+(cur.count?' A snapshot of your current holdings is saved first, so you can come back to them.':'')+((row&&row.plan&&cur.plan&&row.plan!==cur.plan)?' Note: this copy was saved from the plan \u201c'+row.plan+'\u201d. You are now in \u201c'+cur.plan+'\u201d and its holdings will be replaced.':'');
+  var doRestore=function(){return run(async function(){var r=await window.VRSB.snap.get(id);if(!r.data||!Array.isArray(r.data.assets))throw new Error('This snapshot has no holdings.');
    if(cur.count)await window.VRSB.snap.create({label:('Auto: before restoring '+when).slice(0,120),plan:cur.plan,count:cur.count,total:cur.total,data:cur.data});
-   window.vrHoldings.apply(r.data);st.open=null;st.od=null;st.msg='Holdings restored from '+when+'. Press Undo in the message at the bottom, or restore the \u201cAuto: before restoring\u201d snapshot to go back.';await refresh()})}
- if(a==='del'){if(!confirm('Delete this snapshot permanently? Your current holdings are not affected.'))return;
-  return run(async function(){await window.VRSB.snap.remove(id);if(st.open===id){st.open=null;st.od=null}st.msg='Snapshot deleted.';await refresh()})}
+   window.vrHoldings.apply(r.data);st.open=null;st.od=null;st.msg='Holdings restored from '+when+'. Press Undo in the message at the bottom, or restore the \u201cAuto: before restoring\u201d snapshot to go back.';await refresh()})};
+  var ask=(typeof window!=='undefined'&&window.confirmBox)||(typeof confirmBox==='function'?confirmBox:null);
+  if(ask)return ask(msg,doRestore);
+  return}
+ if(a==='del'){var doDel=function(){return run(async function(){await window.VRSB.snap.remove(id);if(st.open===id){st.open=null;st.od=null}st.msg='Snapshot deleted.';await refresh()})};
+  var askDel=(typeof window!=='undefined'&&window.confirmBox)||(typeof confirmBox==='function'?confirmBox:null);
+  if(askDel)return askDel('Delete this snapshot permanently? Your current holdings are not affected.',doDel);
+  return}
 });
 window.snapUI=function(){if(!window.VRSB||!window.VRSB.snap||!window.vrHoldings)return '';
  if(!st.loading&&(st.list===null||Date.now()-st.t>5000))setTimeout(load,0);

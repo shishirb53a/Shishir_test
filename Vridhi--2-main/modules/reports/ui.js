@@ -875,7 +875,7 @@ html body .sx table.sx-t th{white-space:normal}html body .sx table.sx-t td:not(:
 thead{display:table-header-group}tr,.sx-b,.sx-hero,.sx-pill,.pt,.sx-as,.sx-tl li{break-inside:avoid;page-break-inside:avoid}
 h3,h4{break-after:avoid;page-break-after:avoid}
 }
-</style></head><body><main><div class="rp-h"><div><h1>Retirement plan summary${who ? " for " + esc(who) : ""}</h1><p class="d">Vriddhi \u00b7 ${esc(when)} \u00b7 Estimates only, not financial advice. Returns and inflation rates are assumptions, not guarantees.</p></div><button type="button" class="rp-pr" onclick="window.print()">Print / Save as PDF</button></div>
+</style></head><body><main><div class="rp-h"><div><h1>Retirement plan summary${who ? " for " + esc(who) : ""}</h1><p class="d">Vriddhi \u00b7 ${esc(when)} \u00b7 Estimates only, not financial advice. Returns and inflation rates are assumptions, not guarantees.</p></div><span class="rp-pr" role="note">Press Ctrl+P / Cmd+P to print or save as PDF</span></div>
 <div class="sx"><div class="rp-top"><div class="rp-l">${P.hero}${P.pills}${P.pt}${P.oi}</div><div class="rp-r">${sec("Corpus buckets", P.buckets)}${P.foot}</div></div>${sec("Children goals", P.kids)}${sec("Monthly cashflow", P.cash)}</div></main></body></html>`;
   }
 
@@ -917,7 +917,7 @@ body{background:#fff;padding:0;font-size:12px}main{max-width:none;padding:0;bord
 .sx-b,.sx-tl li{break-inside:avoid;page-break-inside:avoid}
 h3,h4{break-after:avoid;page-break-after:avoid}
 }
-</style></head><body><main><div class="rp-h"><div><h1>Retirement milestones${who ? " for " + esc(who) : ""}</h1><p class="d">${bits.join(" \u00b7 ")} \u00b7 Vriddhi \u00b7 ${esc(when)} \u00b7 Estimates only, not financial advice.</p></div><button type="button" class="rp-pr" onclick="window.print()">Print / Save as PDF</button></div>
+</style></head><body><main><div class="rp-h"><div><h1>Retirement milestones${who ? " for " + esc(who) : ""}</h1><p class="d">${bits.join(" \u00b7 ")} \u00b7 Vriddhi \u00b7 ${esc(when)} \u00b7 Estimates only, not financial advice.</p></div><span class="rp-pr" role="note">Press Ctrl+P / Cmd+P to print or save as PDF</span></div>
 ${msMarkup(v, r)}</main></body></html>`;
   }
 
