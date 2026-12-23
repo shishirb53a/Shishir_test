@@ -1,9 +1,9 @@
 /* 360 Visual Wealth Report
-   Pure CSS using Vriddhi design tokens (light/dark aware, single-elevation cards, tabular numerals, print-ready A4 landscape). */
+   Pure CSS using Vriddhi design tokens (light/dark aware, single-elevation cards, tabular numerals, 1-page desktop fit matching Goal Planner Dashboard, print-ready A4 landscape). */
 
 .vw-page {
   width: 100%;
-  max-width: 1040px;
+  max-width: none;
   min-width: 0;
   margin: 0 auto;
   padding: 0 0 calc(84px + env(safe-area-inset-bottom, 0px));
@@ -766,8 +766,305 @@ html[data-theme="dark"] .vw-root {
   color: var(--vw-mu);
 }
 
-/* Responsive Breakpoints */
-@media (max-width: 1039px) {
+/* Desktop 1-Page Fit-to-Screen Layout (matches Goal Planner Dashboard architecture) */
+@media (min-width: 861px) {
+  html body .w:has(.vw-page) {
+    max-width: none;
+    padding-top: 6px;
+    padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    position: relative;
+  }
+  html body .w:has(.vw-page) .ft {
+    padding: 4px 0 2px;
+    font-size: 11px;
+  }
+  .vw-page {
+    padding-bottom: 4px;
+  }
+  .vw-root:not(.vw-max) {
+    gap: 8px;
+  }
+  .vw-root:not(.vw-max) .vw-head {
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 12px;
+  }
+  .vw-root:not(.vw-max) .vw-head-top {
+    align-items: center;
+    gap: 10px;
+  }
+  .vw-root:not(.vw-max) .vw-title-wrap h2 {
+    font-size: 16px;
+    line-height: 1.2;
+  }
+  .vw-root:not(.vw-max) .vw-sub {
+    margin: 2px 0 0;
+    font-size: 11.5px;
+    line-height: 1.3;
+  }
+  .vw-root:not(.vw-max) .vw-actions {
+    gap: 6px;
+  }
+  .vw-root:not(.vw-max) .vw-btn {
+    height: 30px;
+    min-height: 30px;
+    padding: 0 10px;
+    font-size: 12px;
+    border-radius: 8px;
+  }
+  .vw-root:not(.vw-max) .vw-btn-icon {
+    width: 30px;
+  }
+  .vw-root:not(.vw-max) .vw-toolbar {
+    padding-top: 6px;
+    gap: 8px;
+  }
+  .vw-root:not(.vw-max) .vw-tb-left,
+  .vw-root:not(.vw-max) .vw-tb-right {
+    gap: 8px;
+  }
+  .vw-root:not(.vw-max) .vw-field {
+    font-size: 12px;
+  }
+  .vw-root:not(.vw-max) .vw-select {
+    height: 30px;
+    min-height: 30px;
+    max-width: 210px;
+    font-size: 12px;
+  }
+  .vw-root:not(.vw-max) .vw-seg {
+    padding: 2px;
+    border-radius: 8px;
+  }
+  .vw-root:not(.vw-max) .vw-seg button {
+    height: 24px;
+    min-height: 24px;
+    padding: 0 10px;
+    font-size: 11.5px;
+  }
+  .vw-root:not(.vw-max) .vw-compare-row {
+    padding: 5px 10px;
+    gap: 8px;
+    font-size: 11.5px;
+  }
+  .vw-root:not(.vw-max) .vw-kpis {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .vw-root:not(.vw-max) .vw-kpi {
+    padding: 7px 11px;
+    gap: 2px;
+    border-radius: 10px;
+  }
+  .vw-root:not(.vw-max) .vw-kpi-lbl {
+    font-size: 11px;
+  }
+  .vw-root:not(.vw-max) .vw-kpi-val {
+    font-size: 17px;
+    line-height: 1.18;
+  }
+  .vw-root:not(.vw-max) .vw-kpi-note {
+    font-size: 10.5px;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .vw-root:not(.vw-max) .vw-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .vw-root:not(.vw-max) .vw-span-8,
+  .vw-root:not(.vw-max) .vw-span-6,
+  .vw-root:not(.vw-max) .vw-span-4,
+  .vw-root:not(.vw-max) .vw-span-12 {
+    grid-column: span 1;
+  }
+  .vw-root:not(.vw-max) .vw-card {
+    border-radius: 12px;
+  }
+  .vw-root:not(.vw-max) .vw-card-hd {
+    padding: 9px 12px 4px;
+    gap: 8px;
+    align-items: center;
+  }
+  .vw-root:not(.vw-max) .vw-card-hd h3 {
+    font-size: 13px;
+    line-height: 1.25;
+  }
+  .vw-root:not(.vw-max) .vw-card-meta {
+    margin-top: 1px;
+    font-size: 10.5px;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .vw-root:not(.vw-max) .vw-mini-seg button {
+    height: 22px;
+    min-height: 22px;
+    padding: 0 7px;
+    font-size: 10.5px;
+  }
+  .vw-root:not(.vw-max) .vw-card-body {
+    padding: 4px 12px 6px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .vw-root:not(.vw-max) .vw-legend {
+    gap: 4px 10px;
+    margin-bottom: 4px;
+    font-size: 10.5px;
+  }
+  .vw-root:not(.vw-max) .vw-card-body .vw-svg {
+    max-height: 164px;
+    width: auto;
+    max-width: 100%;
+    margin: 0 auto;
+  }
+  .vw-root:not(.vw-max) .vw-scroll-x .vw-svg {
+    max-width: none;
+    max-height: 158px;
+  }
+  .vw-root:not(.vw-max) .vw-donut-layout {
+    gap: 12px;
+  }
+  .vw-root:not(.vw-max) .vw-donut-svg-box {
+    flex: 0 0 110px;
+    width: 110px;
+  }
+  .vw-root:not(.vw-max) .vw-donut-center {
+    padding: 12px;
+  }
+  .vw-root:not(.vw-max) .vw-donut-center span {
+    font-size: 9.5px;
+  }
+  .vw-root:not(.vw-max) .vw-donut-center b {
+    font-size: 13px;
+  }
+  .vw-root:not(.vw-max) .vw-bars {
+    gap: 5px;
+  }
+  .vw-root:not(.vw-max) .vw-bar-row {
+    gap: 2px;
+  }
+  .vw-root:not(.vw-max) .vw-bar-top {
+    font-size: 11px;
+  }
+  .vw-root:not(.vw-max) .vw-bar-track {
+    height: 5px;
+  }
+  .vw-root:not(.vw-max) .vw-card-ft {
+    padding: 6px 12px 8px;
+    font-size: 11px;
+    line-height: 1.3;
+  }
+  .vw-root:not(.vw-max) .vw-disc {
+    margin: 0;
+    font-size: 10.5px;
+    line-height: 1.3;
+  }
+  .vw-root:not(.vw-max) .vw-empty {
+    min-height: 112px;
+    padding: 12px;
+    gap: 6px;
+  }
+
+  /* Maximize overlay restores spacious 12-column boardroom grid */
+  .vw-root.vw-max > * {
+    max-width: 1240px;
+  }
+  .vw-root.vw-max .vw-grid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .vw-root.vw-max .vw-span-8 {
+    grid-column: span 8;
+  }
+  .vw-root.vw-max .vw-span-4 {
+    grid-column: span 4;
+  }
+  .vw-root.vw-max .vw-span-6 {
+    grid-column: span 6;
+  }
+  .vw-root.vw-max .vw-span-12 {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 961px) {
+  html.vr-side-on:not(#vrx) body .w:has(.vw-page) {
+    max-width: calc(100% - 256px) !important;
+    padding: 4px 18px 60px !important;
+  }
+}
+
+@media (max-height: 820px) and (min-width: 861px) {
+  html body .w:has(.vw-page) .ft,
+  .vw-root:not(.vw-max) .vw-sub,
+  .vw-root:not(.vw-max) .vw-card-meta,
+  .vw-root:not(.vw-max) .vw-disc {
+    display: none;
+  }
+  .vw-root:not(.vw-max) {
+    gap: 6px;
+  }
+  .vw-root:not(.vw-max) .vw-head {
+    padding: 6px 12px;
+    gap: 4px;
+  }
+  .vw-root:not(.vw-max) .vw-toolbar {
+    padding-top: 5px;
+  }
+  .vw-root:not(.vw-max) .vw-kpis {
+    gap: 6px;
+  }
+  .vw-root:not(.vw-max) .vw-kpi {
+    padding: 5px 9px;
+  }
+  .vw-root:not(.vw-max) .vw-kpi-val {
+    font-size: 15.5px;
+  }
+  .vw-root:not(.vw-max) .vw-grid {
+    gap: 6px;
+  }
+  .vw-root:not(.vw-max) .vw-card-hd {
+    padding: 7px 10px 3px;
+  }
+  .vw-root:not(.vw-max) .vw-card-body {
+    padding: 3px 10px 4px;
+  }
+  .vw-root:not(.vw-max) .vw-card-body .vw-svg {
+    max-height: 142px;
+  }
+  .vw-root:not(.vw-max) .vw-scroll-x .vw-svg {
+    max-height: 138px;
+  }
+  .vw-root:not(.vw-max) .vw-donut-svg-box {
+    flex: 0 0 96px;
+    width: 96px;
+  }
+  .vw-root:not(.vw-max) .vw-card-ft {
+    padding: 5px 10px 6px;
+    font-size: 10.5px;
+  }
+}
+
+@media (max-height: 700px) and (min-width: 861px) {
+  html body .w:has(.vw-page) {
+    zoom: .88;
+  }
+}
+
+@media (max-height: 620px) and (min-width: 861px) {
+  html body .w:has(.vw-page) {
+    zoom: .76;
+  }
+}
+
+/* Tablet & Mobile Responsive Breakpoints */
+@media (max-width: 860px) {
   .vw-kpis {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }

@@ -56,17 +56,18 @@ test('index.html loads visual-report.js and visual-report.css in correct cascade
   const iSt = html.indexOf('modules/stress-test/ui.js');
   const iVwJs = html.indexOf('modules/visual-report/visual-report.js?v=4');
   const iFs = html.indexOf('modules/reports/financial-statement.css');
-  const iVwCss = html.indexOf('modules/visual-report/visual-report.css?v=2');
+  const iVwCss = html.indexOf('modules/visual-report/visual-report.css?v=3');
   const iMax = html.indexOf('modules/report-maximize/report-maximize.css');
   assert.ok(iVwJs > iSt, 'visual-report.js must load after stress-test/ui.js');
   assert.ok(iVwCss > iFs && iVwCss < iMax, 'visual-report.css must load after financial-statement.css and before report-maximize.css');
 });
 
-test('visual-report.css has balanced braces, single-column scroll layout, and dark/print support', () => {
+test('visual-report.css has balanced braces, desktop 1-page 3x2 fit layout, mobile single-column flow, and dark/print support', () => {
   assert.ok(checkBraces(css), 'CSS braces unbalanced');
-  assert.ok(css.includes('grid-template-columns: minmax(0, 1fr)'), 'Screen grid must stack cards in a single scrollable column');
-  assert.ok(css.includes('grid-column: 1 / -1;'), 'Screen cards must span full single-column width');
-  assert.ok(css.includes('@media (max-width: 720px)') && css.includes('@media (max-width: 420px)'), 'Mobile responsive breakpoints missing');
+  assert.ok(css.includes('grid-template-columns: repeat(3, minmax(0, 1fr))'), 'Desktop 1-page grid must arrange cards in a 3-column bento grid');
+  assert.ok(css.includes('@media (max-height: 820px) and (min-width: 861px)') && css.includes('@media (max-height: 700px) and (min-width: 861px)'), 'Desktop viewport-height compression rules missing');
+  assert.ok(css.includes('grid-template-columns: minmax(0, 1fr)'), 'Mobile/default screen grid must stack cards cleanly');
+  assert.ok(css.includes('@media (max-width: 860px)') && css.includes('@media (max-width: 720px)') && css.includes('@media (max-width: 420px)'), 'Mobile responsive breakpoints missing');
   assert.ok(css.includes('html[data-theme="dark"]'), 'Dark mode block missing');
   assert.ok(css.includes('@media print') && css.includes('size: A4 landscape') && css.includes('grid-template-columns: repeat(12, minmax(0, 1fr)) !important'), 'A4 landscape print rules missing');
   assert.ok(css.includes('tabular-nums'), 'Tabular numerals missing');
