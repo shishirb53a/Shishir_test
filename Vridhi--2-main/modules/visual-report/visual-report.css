@@ -3,10 +3,12 @@
 
 .vw-page {
   width: 100%;
-  max-width: 1440px;
+  max-width: 1040px;
+  min-width: 0;
   margin: 0 auto;
-  padding: 0 0 28px;
+  padding: 0 0 calc(84px + env(safe-area-inset-bottom, 0px));
   box-sizing: border-box;
+  overflow-x: clip;
   font-family: var(--ds-font-sans, "Plus Jakarta Sans", system-ui, -apple-system, sans-serif);
   color: var(--tx, #0f172a);
 }
@@ -373,10 +375,10 @@ html[data-theme="dark"] .vw-root {
   line-height: 1.35;
 }
 
-/* Bento Chart Grid */
+/* Single-Column Scrollable Report Grid */
 .vw-grid {
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   align-items: stretch;
 }
@@ -395,20 +397,11 @@ html[data-theme="dark"] .vw-root {
   display: none !important;
 }
 
-.vw-span-8 {
-  grid-column: span 8;
-}
-
-.vw-span-6 {
-  grid-column: span 6;
-}
-
-.vw-span-4 {
-  grid-column: span 4;
-}
-
+.vw-span-8,
+.vw-span-6,
+.vw-span-4,
 .vw-span-12 {
-  grid-column: span 12;
+  grid-column: 1 / -1;
 }
 
 .vw-card-hd {
@@ -561,13 +554,14 @@ html[data-theme="dark"] .vw-root {
 /* Money Buckets Donut Layout */
 .vw-donut-layout {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
-  gap: 14px;
+  gap: 28px;
 }
 
 .vw-donut-svg-box {
   position: relative;
+  flex: 0 0 190px;
   width: 190px;
   max-width: 100%;
   aspect-ratio: 1 / 1;
@@ -598,6 +592,8 @@ html[data-theme="dark"] .vw-root {
 }
 
 .vw-bars {
+  flex: 1 1 0;
+  min-width: 0;
   width: 100%;
   display: flex;
   flex-direction: column;
@@ -738,9 +734,16 @@ html[data-theme="dark"] .vw-root {
   z-index: 950;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 18px 22px 28px;
+  padding: 18px 22px calc(36px + env(safe-area-inset-bottom, 0px));
   background: var(--bg, #f4f7fb);
   box-sizing: border-box;
+}
+
+.vw-root.vw-max > * {
+  width: 100%;
+  max-width: 1040px;
+  margin-left: auto;
+  margin-right: auto;
 }
 
 /* Timeline Scroll Helper */
@@ -764,31 +767,16 @@ html[data-theme="dark"] .vw-root {
 }
 
 /* Responsive Breakpoints */
-@media (max-width: 1180px) {
-  .vw-span-8,
-  .vw-span-4 {
-    grid-column: span 12;
-  }
-  .vw-donut-layout {
-    flex-direction: row;
-    align-items: center;
-    gap: 24px;
-  }
-  .vw-donut-svg-box {
-    flex: 0 0 180px;
-  }
-}
-
 @media (max-width: 1039px) {
   .vw-kpis {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .vw-span-6 {
-    grid-column: span 12;
-  }
 }
 
 @media (max-width: 720px) {
+  .vw-root.vw-max {
+    padding: 14px 12px calc(32px + env(safe-area-inset-bottom, 0px));
+  }
   .vw-head {
     padding: 14px;
   }
@@ -804,10 +792,18 @@ html[data-theme="dark"] .vw-root {
   .vw-btn-icon {
     width: 40px;
   }
+  .vw-field {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
   .vw-select {
     max-width: 100%;
     min-height: 40px;
     height: 40px;
+  }
+  .vw-seg {
+    max-width: 100%;
+    flex-wrap: wrap;
   }
   .vw-kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -831,9 +827,26 @@ html[data-theme="dark"] .vw-root {
     align-items: center;
     gap: 14px;
   }
+  .vw-donut-svg-box {
+    flex: none;
+  }
+  .vw-bars {
+    flex: none;
+    width: 100%;
+  }
   .vw-pop {
     right: auto;
     left: 0;
+    width: min(260px, calc(100vw - 32px));
+  }
+}
+
+@media (max-width: 420px) {
+  .vw-kpis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .vw-kpis .vw-kpi:last-child {
+    grid-column: auto;
   }
 }
 
@@ -917,6 +930,13 @@ html[data-theme="dark"] .vw-root {
   }
   html.vw-printing #vw-print-area .vw-span-4 {
     grid-column: span 5 !important;
+  }
+  html.vw-printing #vw-print-area .vw-donut-layout {
+    flex-direction: column;
+    gap: 10px;
+  }
+  html.vw-printing #vw-print-area .vw-donut-svg-box {
+    flex: none;
   }
   html.vw-printing #vw-print-area .vw-span-6 {
     grid-column: span 6 !important;
