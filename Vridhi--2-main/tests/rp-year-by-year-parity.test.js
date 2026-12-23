@@ -292,7 +292,7 @@ mob.sandbox.hzHydratePart('table');
 assert.strictEqual(mob.hzRowsEl.innerHTML.split('class="em"').length - 1, 1, 'hzHydratePart avoids duplicating empty-state block');
 
 // C. Audit fix regressions (YY-H01, YY-M01–M06, YY-L01–L03)
-assert.ok(css.includes('overflow-y:auto!important') && css.includes('overflow-x:auto!important') && css.includes('max-height:calc(100dvh - 190px)!important'), 'YY-M01: desktop .hz-wrap uses viewport-bounded vertical scroll so sticky thead th works');
+assert.ok(css.includes('overflow-y:visible!important') && css.includes('overflow-x:auto!important') && css.includes('max-height:none!important'), 'YY-M01: desktop .hz-wrap expands naturally without inner vertical scrollbar while preserving horizontal scroll');
 assert.ok(src.includes('HZ_FORMULA_RE') && src.includes('Number.isFinite(n)') && src.includes('if (!w) return "";'), 'YY-H01: hzCSV neutralizes formula prefixes, guards non-finite numbers, and handles null view');
 assert.ok(src.includes('new Date().getFullYear()'), 'YY-M02: hzStateSig falls back to current calendar year when FHE.currentYear is absent');
 assert.ok(src.includes('dataRev') && maxJs.includes('__vrHzDataCache'), 'YY-M03: fit signatures include Year-by-Year data revision');

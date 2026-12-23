@@ -109,7 +109,7 @@ html body .rp-max:focus-visible,html body .hy-max:focus-visible{outline:2px soli
 html body #rp-max{width:34px;min-width:34px;height:34px;min-height:34px;padding:0!important;justify-content:center;flex:none}
 html body main#m.vr-rmax{position:fixed;inset:0;z-index:60;width:auto;max-width:none!important;margin:0!important;padding:0 24px 92px!important;overflow:auto;border-radius:0;background:var(--vr-bg,#f1f5f9)}
 html body main#m.vr-rmax .rph2[data-rpx]{position:sticky;top:0;z-index:5;margin:0 0 4px;padding:8px 0;background:var(--card)}
-html body main#m.vr-rmax #rr.mw{max-height:calc(100dvh - 300px)}
+html body main#m.vr-rmax #rr.mw{max-height:none}
 @media (max-width:720px){html body main#m.vr-rmax{padding:0 12px 92px!important}}
 /* Desktop sidebar (>= 961px): a maximized report starts beside the 256px sidebar instead of covering it,
    so the left menu stays clickable while a report is maximized. */

@@ -1,5 +1,5 @@
 /* Policies page: fits one screen (laptop and phone). Only the policy list may scroll inside its own box. */
-html:has(#vp-pg.vpf),html:has(#vp-pg.vpf) body{overflow:hidden}
+html:has(#vp-pg.vpf:not(.vpr)),html:has(#vp-pg.vpf:not(.vpr)) body{overflow:hidden}
 html body main#m:has(>#vp-pg.vpf){padding-bottom:0}
 html body #vp-pg.vpf{height:var(--vp-h);overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto auto auto auto minmax(0,1fr);gap:8px 12px;align-content:stretch;margin:0;padding:0}
 html body #vp-pg.vpf>*{margin:0;min-width:0}
@@ -95,8 +95,8 @@ html body #vp-pg.vpf .vp-pr{margin-top:6px;padding-top:6px}
  html body #vp-pg.vpf .vp-fa .tbs{font-size:0;gap:0;padding:0 8px}
  html body #vp-pg.vpf .vp-pc{gap:4px 8px}
 }
-/* ===== Policy report pages: one screen; only the table scrolls inside its own box ===== */
-html body #vp-pg.vpf.vpr{display:flex;flex-direction:column;gap:8px}
+/* ===== Policy report pages: expand naturally with page scroll (no inner vertical scrollbar) ===== */
+html body #vp-pg.vpf.vpr{display:flex;flex-direction:column;gap:8px;height:auto;min-height:var(--vp-h);overflow:visible}
 html body #vp-pg.vpf.vpr>.vp-pills{display:none!important;flex:none;flex-wrap:nowrap;gap:6px;overflow-x:auto;margin:0;padding-bottom:2px}
 html body #vp-pg.vpf.vpr>.vp-pills button{flex:none;white-space:nowrap;min-height:34px;height:34px;padding:0 14px}
 html body #vp-pg.vpf.vpr>.vp-card{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;padding:14px 16px;overflow:visible}
@@ -105,7 +105,7 @@ html body #vp-pg.vpf.vpr .vp-h h2{font-size:16px;margin:0}
 html body #vp-pg.vpf.vpr .vp-card>.vp-tools,html body #vp-pg.vpf.vpr .vp-card>.vp-ctrl-bar{flex:none;margin:0 0 10px}
 html body #vp-pg.vpf.vpr #vpr{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
 html body #vp-pg.vpf.vpr #vpr>.mu{flex:none;margin:0 0 6px!important;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-html body #vp-pg.vpf.vpr .vp-tw{flex:1 1 auto;min-height:0;overflow:auto;max-height:none;-webkit-overflow-scrolling:touch}
+html body #vp-pg.vpf.vpr .vp-tw{flex:1 1 auto;min-height:0;overflow-x:auto;overflow-y:visible;max-height:none;-webkit-overflow-scrolling:touch}
 html body #vp-pg.vpf.vpr .vp-t{font-size:12.5px;border-collapse:separate;border-spacing:0}
 html:not([data-utcol="custom"]) body #vp-pg.vpf.vpr .vp-t th{background:var(--ds-tbl-hd,var(--card))}
 html body #vp-pg.vpf.vpr .vp-t th{position:sticky;top:0;z-index:2;padding:8px 10px;font-size:11px;white-space:nowrap;box-shadow:0 1px 0 var(--ds-border,var(--bd))}

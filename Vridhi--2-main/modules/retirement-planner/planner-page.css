@@ -44,7 +44,7 @@ html body .rp2 details.rp2-ac>summary small{margin-left:auto;font-weight:400}
 html body .rp2 details.rp2-ac>summary::after{content:"\25be";color:var(--mu);transition:transform .15s}
 html body .rp2 details.rp2-ac[open]>summary::after{transform:rotate(180deg)}
 html body .rp2 .rp2-ab{padding:6px 12px 12px;border-top:1px solid var(--rb)}
-html body .rp2 .rp2-tw{max-height:56vh;overflow:auto}
+html body .rp2 .rp2-tw{max-height:none;overflow-y:visible;overflow-x:auto}
 html body .rp2 table.sx-t tfoot td{font-weight:800;border-top:1px solid var(--rb)}
 html body .rp2 table.sx-t td.sx-wa{color:var(--sxa);font-weight:700}
 html body .rp2 table.sx-t td small{display:block;font-weight:400}
