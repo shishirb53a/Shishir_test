@@ -1250,7 +1250,11 @@
     label: "Visual Report",
     bar: function () { return ""; },
     page: function () { return '<div class="vw-page"><div class="vw-host" data-vw-host></div></div>'; },
-    nav: function () { return ""; }
+    nav: function () {
+      return (root.StressTestUI && typeof root.StressTestUI.bottomNavHtml === "function")
+        ? root.StressTestUI.bottomNavHtml("visual", false)
+        : "";
+    }
   }]);
 
   function fill() {

@@ -630,8 +630,10 @@ test('navigates accurately across Reports, Policies, Stress Test, and Settings s
   });
 
   h.win.VRMobileDrawer.open();
+  assert.strictEqual(h.doc.querySelector('[data-vr-nav="st:overview"]'), null, 'Summary (st:overview) route is removed from drawer');
   h.doc.querySelector('[data-vr-nav="st:scenarios"]').click();
   assert.deepStrictEqual(Array.from(h.calls.stressOpened), ['scenarios'], 'Stress Scenarios routes cleanly');
+  assert.strictEqual(h.win.VRMobileDrawer.getRoute().id, 'st:scenarios', 'Stress Test route reports st:scenarios');
   assert.ok(!h.doc.documentElement.classList.contains('vr-drawer-open'), 'Drawer auto-closes after Stress Test route');
 
   h.win.VRMobileDrawer.open();

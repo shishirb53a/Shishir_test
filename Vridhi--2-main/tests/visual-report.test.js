@@ -54,7 +54,7 @@ console.log('Running Vriddhi Visual Wealth Report tests...');
 
 test('index.html loads visual-report.js and visual-report.css in correct cascade order', () => {
   const iSt = html.indexOf('modules/stress-test/ui.js');
-  const iVwJs = html.indexOf('modules/visual-report/visual-report.js?v=3');
+  const iVwJs = html.indexOf('modules/visual-report/visual-report.js?v=4');
   const iFs = html.indexOf('modules/reports/financial-statement.css');
   const iVwCss = html.indexOf('modules/visual-report/visual-report.css?v=1');
   const iMax = html.indexOf('modules/report-maximize/report-maximize.css');
@@ -194,20 +194,47 @@ test('renders graceful empty states without errors when client has no saved plan
   inst.destroy();
 });
 
-test('places Visual wealth report under Retirement Planner right below Year by year', () => {
+test('places Visual wealth report under Stress Test right below Engine & notes', () => {
   const drawerJs = fs.readFileSync(path.join(ROOT, 'modules/app-shell/mobile-drawer.js'), 'utf8');
   const appJs = fs.readFileSync(path.join(ROOT, 'modules/app-core/app.js'), 'utf8');
-  const retireMatch = drawerJs.match(/id:\s*"retire"[\s\S]*?items:\s*\[([\s\S]*?)\]/);
   const goalMatch = drawerJs.match(/id:\s*"goal"[\s\S]*?items:\s*\[([\s\S]*?)\]/);
-  assert.ok(retireMatch && goalMatch, 'Could not locate goal/retire nav groups');
-  assert.ok(!goalMatch[1].includes('vw:report'), 'vw:report must be removed from Goal Planner group');
-  const idxYy = retireMatch[1].indexOf('rp:yy');
-  const idxVw = retireMatch[1].indexOf('vw:report');
-  assert.ok(idxYy > -1 && idxVw > idxYy, 'vw:report must sit immediately below rp:yy in Retirement Planner');
-  assert.ok(drawerJs.includes('id: "vw:report",\n        group: "retire"'), 'vw:report route must belong to retire group');
-  assert.ok(drawerJs.includes('crumbs: ["Retirement Planner", "Visual wealth report"]'), 'vw:report breadcrumbs must use Retirement Planner');
-  assert.ok(appJs.includes("tab==='Visual Wealth Report')return'access_retirement_planner'"), 'Permission must match Retirement Planner');
+  const retireMatch = drawerJs.match(/id:\s*"retire"[\s\S]*?items:\s*\[([\s\S]*?)\]/);
+  const stressMatch = drawerJs.match(/id:\s*"stress"[\s\S]*?items:\s*\[([\s\S]*?)\]/);
+  assert.ok(goalMatch && retireMatch && stressMatch, 'Could not locate goal/retire/stress nav groups');
+  assert.ok(!goalMatch[1].includes('vw:report'), 'vw:report must not be in Goal Planner group');
+  assert.ok(!retireMatch[1].includes('vw:report'), 'vw:report must be removed from Retirement Planner group');
+  const idxEng = stressMatch[1].indexOf('st:engine');
+  const idxVw = stressMatch[1].indexOf('vw:report');
+  assert.ok(idxEng > -1 && idxVw > idxEng, 'vw:report must sit immediately below st:engine in Stress Test');
+  assert.ok(drawerJs.includes('id: "vw:report",\n        group: "stress"'), 'vw:report route must belong to stress group');
+  assert.ok(drawerJs.includes('title: "Stress Test \\u00B7 Visual wealth report"'), 'vw:report title must use Stress Test');
+  assert.ok(drawerJs.includes('crumbs: ["Stress Test", "Visual wealth report"]'), 'vw:report breadcrumbs must use Stress Test');
+  assert.ok(appJs.includes("(t==='Stress Test'&&UI.tab==='Visual Wealth Report')"), 'Top Modules dropdown must highlight Stress Test for Visual Wealth Report');
+  assert.ok(!appJs.includes("(t==='Retirement planner'&&UI.tab==='Visual Wealth Report')"), 'Top Modules dropdown must no longer highlight Retirement Planner for Visual Wealth Report');
+  assert.ok(appJs.includes("tab==='Visual Wealth Report')return'access_retirement_planner'"), 'Permission must match Retirement Planner / Stress Test');
   assert.ok(appJs.includes("m.tab!=='Stress Test'&&m.tab!=='Visual Wealth Report'"), 'Top bar must not show a duplicate standalone button');
+
+  const stUiJs = fs.readFileSync(path.join(ROOT, 'modules/stress-test/ui.js'), 'utf8');
+  const navCtx = {
+    window: null,
+    globalThis: null,
+    document: { getElementById: () => null, addEventListener: () => {}, documentElement: {} },
+    MutationObserver: function () { return { observe: () => {} }; },
+    VRMODULES: [],
+    FreedomHorizon: {},
+    StressTest: { MAXY: 70 },
+    console
+  };
+  navCtx.window = navCtx;
+  navCtx.globalThis = navCtx;
+  vm.createContext(navCtx);
+  vm.runInContext(stUiJs, navCtx);
+  vm.runInContext(js, navCtx);
+  const vwMod = navCtx.VRMODULES.find(m => m.tab === 'Visual Wealth Report');
+  const navHtml = vwMod.nav();
+  assert.ok(navHtml.includes('class="rp2-nav st-bnav"'), 'Visual Wealth Report renders shared Stress Test bottom nav bar');
+  assert.strictEqual((navHtml.match(/data-st-tab="/g) || []).length, 4, 'Shared bottom nav bar renders all 4 tabs');
+  assert.ok(/id="st-tab-visual"[^>]*aria-selected="true" aria-current="page"/.test(navHtml), 'Visual Report bottom tab is marked active on Visual Wealth Report');
 });
 
 test('isolates per-client linked policies, Cashflow Bridge, and cache invalidation across clients (RP-C01)', () => {

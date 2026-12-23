@@ -1,9 +1,8 @@
 /* Stress Test · screen (UI only). All maths lives in window.StressTest (engine.js).
-   4-Tab Executive layout:
-     Tab 1 (overview)  : 70-year corpus trajectory across stress scenarios + Resilience summary
-     Tab 2 (scenarios) : Scenarios Report (Goal Planner Annual Projection format: Outcome/Scenarios/Columns dropdowns, Search, Sort, Row highlight, Maximize full-window view)
-     Tab 3 (settings)  : Stress settings (11 editable per-client parameters in 4 groups)
-     Tab 4 (engine)    : Year-by-year money balance (70 years) + Notes: how the numbers are worked out
+   3-Tab Executive layout:
+     Tab 1 (scenarios) : Scenarios Report (Goal Planner Annual Projection format: Outcome/Scenarios/Columns dropdowns, Search, Sort, Row highlight, Maximize full-window view)
+     Tab 2 (settings)  : Stress settings (11 editable per-client parameters in 4 groups)
+     Tab 3 (engine)    : Year-by-year money balance (70 years) + Notes: how the numbers are worked out
    Colours come from the app's theme variables (light / dark / accent).
    Mount:  StressTestUI.mount(hostElement, provider?)   provider = { clients, activeId, inputs, settings, saveSettings, onBack, onYearByYear } */
 (function () {
@@ -12,12 +11,6 @@
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const INR_FMT = new Intl.NumberFormat("en-IN");
   const inr = n => "₹" + INR_FMT.format(Math.round(n) || 0);
-  const cr = n => {
-    const abs = Math.abs(n);
-    if (abs >= 1e7) return (n < 0 ? "−" : "") + "₹" + (abs / 1e7).toFixed(2) + " Cr";
-    if (abs >= 1e5) return (n < 0 ? "−" : "") + "₹" + (abs / 1e5).toFixed(1) + " L";
-    return inr(n);
-  };
   const pct = (n, d) => (n * 100).toFixed(d == null ? 2 : d) + "%";
   const yrs = v => v >= ST.MAXY ? "Never runs out" : v.toFixed(2) + " yrs";
   const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -183,10 +176,10 @@
 
   const LINKED = { corpus: 1, monthly: 1, buffer: 1, other: 1, roi: 1, bufRoi: 1, infl: 1 };
   const TABS = [
-    ["overview", "Summary", "\ud83d\udcc8"],
     ["scenarios", "Scenarios", "\ud83d\udccb"],
     ["settings", "Stress Settings", "\u2699\ufe0f"],
-    ["engine", "Engine & Notes", "\ud83d\udcc4"]
+    ["engine", "Engine & Notes", "\ud83d\udcc4"],
+    ["visual", "Visual Report", "\ud83d\udcc8"]
   ];
   const SORT_OPTS = [
     ["no", "S.No"],
@@ -238,7 +231,17 @@
     } catch (e) { /* ignore */ }
   }
 
-  let lastTab = "overview";
+  let lastTab = "scenarios";
+  function bottomNavHtml(activeId, dirty) {
+    const cur = activeId || "scenarios";
+    const btns = TABS.map(([id, label, icon]) => {
+      const active = cur === id;
+      const badge = id === "settings" && dirty ? `<i class="st-dot" aria-label="Unsaved changes"></i>` : "";
+      const ctrl = id === "visual" ? "" : ` aria-controls="st-panel-${id}"`;
+      return `<button type="button" id="st-tab-${id}" class="st-btab" data-st-tab="${id}" role="tab" aria-selected="${active}"${active ? ' aria-current="page"' : ""}${ctrl}><span aria-hidden="true">${icon}</span><span>${esc(label)}</span>${badge}</button>`;
+    }).join("");
+    return `<div class="rp2-nav st-bnav" role="tablist" aria-label="Stress Test sections">${btns}</div>`;
+  }
 
   function mount(host, provider) {
     const P = provider || appProvider();
@@ -355,7 +358,6 @@
       }
       st.dirty = false;
     }
-    const sec = (t, n, extra) => `<div class="st-tile${extra ? " " + extra : ""}"><small>${esc(t)}</small><b>${esc(n[0])}</b><span>${esc(n[1])}</span></div>`;
     function infoBtn(text, label) {
       if (typeof window !== "undefined" && typeof window.rptInfo === "function") return window.rptInfo(text, label);
       return `<span class="rpi" tabindex="0" role="button" aria-label="${esc(label || "About this table")}"><span class="rpi-i" aria-hidden="true">i</span><span class="rpi-t" role="tooltip">${esc(text)}</span></span>`;
@@ -366,84 +368,11 @@
       return `<div class="st-bar"><h1>Stress Test</h1><label>Client <select data-st="client">${opts}</select></label></div>`;
     }
     function bottomNav() {
-      const btns = TABS.map(([id, label, icon]) => {
-        const active = st.tab === id;
-        const badge = id === "settings" && st.dirty ? `<i class="st-dot" aria-label="Unsaved changes"></i>` : "";
-        return `<button type="button" id="st-tab-${id}" class="st-btab" data-st-tab="${id}" role="tab" aria-selected="${active}"${active ? ' aria-current="page"' : ""} aria-controls="st-panel-${id}"><span aria-hidden="true">${icon}</span><span>${esc(label)}</span>${badge}</button>`;
-      }).join("");
-      return `<div class="rp2-nav st-bnav" role="tablist" aria-label="Stress Test sections">${btns}</div>`;
+      return bottomNavHtml(st.tab, st.dirty);
     }
     function problem() {
       const list = (st.issues || []).slice(0, 4).map(i => `<li>${esc(i.message)}</li>`).join("");
       return `<div class="st-problem" role="alert"><b>This client’s Retirement Planner plan is not complete yet.</b><ul>${list}</ul></div>`;
-    }
-    function fanChart(R, includeBear) {
-      const W = 720, H = 248, L = 66, Rpad = 20, T = 20, B = 28;
-      const baseRow = R.rows[0], bearRow = R.rows[4], worstRow = R.rows[12], bestRow = R.rows[13];
-      const curves = includeBear ? [bestRow, baseRow, bearRow, worstRow] : [bestRow, baseRow, worstRow];
-      const vals = [0];
-      curves.forEach(row => {
-        vals.push(row.investable);
-        row.series.forEach(v => vals.push(v));
-      });
-      const maxV = Math.max(1e6, Math.max(...vals));
-      const minV = Math.min(0, Math.min(...vals));
-      const span = maxV - minV || 1;
-      const X = yr => L + (yr / ST.MAXY) * (W - L - Rpad);
-      const Y = v => T + ((maxV - v) / span) * (H - T - B);
-      const ptsFor = row => [[0, row.investable]].concat(row.series.map((v, i) => [i + 1, v]));
-      const pathFor = row => ptsFor(row).map((p, i) => (i ? "L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1)).join(" ");
-      const bestPts = ptsFor(bestRow);
-      const worstPts = ptsFor(worstRow).slice().reverse();
-      const bandPath = bestPts.concat(worstPts).map((p, i) => (i ? "L" : "M") + X(p[0]).toFixed(1) + " " + Y(Math.max(minV, p[1])).toFixed(1)).join(" ") + " Z";
-      const yZero = Y(0), xPlan = X(Math.min(ST.MAXY, Math.max(0, R.base.planYears)));
-      const grid = [0, 0.5, 1].map(f => {
-        const v = minV + span * f, y = Y(v);
-        return `<line x1="${L}" x2="${W - Rpad}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" class="st-grid"/><text x="${L - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" class="st-ax">${esc(cr(v))}</text>`;
-      }).join("");
-      const xTicks = [0, 10, 20, 30, 40, 50, 60, 70].map(yr => `<text x="${X(yr).toFixed(1)}" y="${H - 8}" text-anchor="middle" class="st-ax">${yr}y</text>`).join("");
-      const planLabelX = xPlan > W - 180 ? xPlan - 8 : xPlan + 6;
-      const planAnchor = xPlan > W - 180 ? "end" : "start";
-      return `<svg class="st-fan" viewBox="0 0 ${W} ${H}" role="img" aria-label="70-year corpus survival trajectory across best, base, and worst scenarios">
-        ${grid}${xTicks}
-        <path d="${bandPath}" class="st-band"/>
-        <line x1="${L}" x2="${W - Rpad}" y1="${yZero.toFixed(1)}" y2="${yZero.toFixed(1)}" class="st-zero"/>
-        <line x1="${xPlan.toFixed(1)}" x2="${xPlan.toFixed(1)}" y1="${T}" y2="${H - B}" class="st-plan-line"/>
-        <text x="${planLabelX.toFixed(1)}" y="${T + 12}" text-anchor="${planAnchor}" class="st-plan-lbl">Plan end (${R.base.planYears} yrs · age ${R.base.age + R.base.planYears})</text>
-        <path d="${pathFor(bestRow)}" class="st-cv st-cv-best"/>
-        <path d="${pathFor(baseRow)}" class="st-cv st-cv-base"/>
-        ${includeBear ? `<path d="${pathFor(bearRow)}" class="st-cv st-cv-bear"/>` : ""}
-        <path d="${pathFor(worstRow)}" class="st-cv st-cv-worst"/>
-      </svg>`;
-    }
-    function hero(R) {
-      const s = R.summary;
-      const kpis = `<div class="st-sum">${sec("Shortest survival (worst case)", [yrs(s.min), s.minName])}${sec("Longest survival (best case)", [yrs(s.max), s.maxName])}` +
-        `${sec("Lasting the full " + s.planYears + "-year plan", [s.fullPlan + " of 14", "scenarios"])}` +
-        `${sec("Money runs out inside 70 yrs", [s.runOut + " of 14", "scenarios"])}` +
-        `${sec("Average across scenarios", [s.avg.toFixed(2) + " yrs", "never-run-out counts as 70 years"], "st-tile-wide")}</div>`;
-      return `<section class="st-hero" aria-label="Resilience overview">
-        <div class="st-card st-chart-card">
-          <div class="st-chead">
-            <div><h2>70-year corpus trajectory across stress scenarios</h2><p class="st-note">Age ${R.base.age} today · ${R.base.planYears}-year plan horizon</p></div>
-            <div class="st-cleg" aria-label="Chart legend">
-              <span><i class="sw best"></i>Best case</span>
-              <span><i class="sw base"></i>Base case</span>
-              <span><i class="sw bear"></i>Bear market</span>
-              <span><i class="sw worst"></i>Worst case</span>
-            </div>
-          </div>
-          ${fanChart(R, true)}
-        </div>
-        <div class="st-card st-kpi-card">
-          <div class="st-chead"><div><h2>Resilience summary</h2><p class="st-note">14 conditions tested</p></div></div>
-          ${kpis}
-          <div class="st-qlinks">
-            <button type="button" class="st-link" data-st-tab="scenarios">View all 14 scenarios →</button>
-            <button type="button" class="st-link" data-st-tab="settings">Adjust stress settings →</button>
-          </div>
-        </div>
-      </section>`;
     }
 
     function activeCols() {
@@ -972,6 +901,12 @@
       if (!TABS.some(t => t[0] === id)) return;
       if (id !== "scenarios" && st.max) toggleMax(false);
       if (id !== "engine" && st.engMax) toggleEngMax(false);
+      if (id === "visual") {
+        if (typeof window !== "undefined" && window.VisualWealthReport && typeof window.VisualWealthReport.open === "function") {
+          window.VisualWealthReport.open();
+        }
+        return;
+      }
       st.msd = null;
       syncMsd();
       st.tab = id;
@@ -1045,8 +980,7 @@
       const R = st.result;
       if (!R) { st.max = false; st.engMax = false; }
       const body = R
-        ? panel("overview", hero(R)) +
-          panel("scenarios", table(R)) +
+        ? panel("scenarios", table(R)) +
           panel("settings", settings(R)) +
           panel("engine", engine(R) + notes()) +
           bottomNav()
@@ -1565,5 +1499,35 @@
   const mRoot = document.getElementById("m");
   if (mRoot) new MutationObserver(fill).observe(mRoot, { childList: true });
   else new MutationObserver(fill).observe(document.documentElement, { childList: true, subtree: true });
-  window.StressTestUI = { mount, appProvider, open: function (tab) { if (tab && TABS.some(t => t[0] === tab)) lastTab = tab; if (typeof UI !== "undefined" && typeof render === "function") { UI.tab = "Stress Test"; render(); } } };
+  if (typeof document !== "undefined" && !document.__stNavDelegated) {
+    document.__stNavDelegated = true;
+    document.addEventListener("click", function (e) {
+      if (typeof UI === "undefined" || UI.tab !== "Visual Wealth Report") return;
+      const t = e.target && e.target.nodeType === 3 ? e.target.parentElement : e.target;
+      const btn = t && t.closest ? t.closest(".st-bnav [data-st-tab]") : null;
+      if (!btn) return;
+      const tab = btn.getAttribute("data-st-tab");
+      if (tab && tab !== "visual" && window.StressTestUI && typeof window.StressTestUI.open === "function") {
+        window.StressTestUI.open(tab);
+      }
+    });
+  }
+  window.StressTestUI = {
+    mount,
+    appProvider,
+    bottomNavHtml,
+    open: function (tab) {
+      if (tab === "visual") {
+        if (window.VisualWealthReport && typeof window.VisualWealthReport.open === "function") {
+          window.VisualWealthReport.open();
+        }
+        return;
+      }
+      if (tab && TABS.some(t => t[0] === tab)) lastTab = tab;
+      if (typeof UI !== "undefined" && typeof render === "function") {
+        UI.tab = "Stress Test";
+        render();
+      }
+    }
+  };
 })();

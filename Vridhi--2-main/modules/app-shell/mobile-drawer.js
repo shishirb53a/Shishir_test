@@ -39,7 +39,7 @@
   var openGroup = null;
   var drawerOpen = false;
   var lastFocused = null;
-  var activeStTab = "overview";
+  var activeStTab = "scenarios";
   var activePolPage = "list";
   var activePolRep = "payout";
   var activeSetTab = "plan";
@@ -96,7 +96,8 @@
     var rp = window.RPUI || { tab: "status", rv: "clients" };
 
     var stBtn = document.querySelector('#m [data-st-tab][aria-selected="true"]');
-    if (stBtn) activeStTab = stBtn.getAttribute("data-st-tab") || "overview";
+    if (stBtn) activeStTab = stBtn.getAttribute("data-st-tab") || "scenarios";
+    if (activeStTab === "overview" || activeStTab === "visual") activeStTab = "scenarios";
 
     var polState = (window.VRPolicyUI && typeof window.VRPolicyUI.getState === "function") ? window.VRPolicyUI.getState() : null;
     if (polState) {
@@ -148,9 +149,9 @@
     if (tab === "Visual Wealth Report") {
       return {
         id: "vw:report",
-        group: "retire",
-        title: "Retirement Planner \u00B7 Visual wealth report",
-        crumbs: ["Retirement Planner", "Visual wealth report"]
+        group: "stress",
+        title: "Stress Test \u00B7 Visual wealth report",
+        crumbs: ["Stress Test", "Visual wealth report"]
       };
     }
     if (tab === "Retirement planner" || tab === "RP Reports") {
@@ -163,9 +164,10 @@
       return { id: "rp:status", group: "retire", title: "Retirement Planner \u00B7 Planner", crumbs: ["Retirement Planner", "Planner"] };
     }
     if (tab === "Stress Test") {
-      var stTitles = { overview: "Summary", scenarios: "Scenarios", settings: "Stress settings", engine: "Engine & notes" };
-      var stLbl = stTitles[activeStTab] || "Summary";
-      return { id: "st:" + activeStTab, group: "stress", title: "Stress Test \u00B7 " + stLbl, crumbs: ["Stress Test", stLbl] };
+      var stTitles = { scenarios: "Scenarios", settings: "Stress settings", engine: "Engine & notes" };
+      var stKey = stTitles[activeStTab] ? activeStTab : "scenarios";
+      var stLbl = stTitles[stKey];
+      return { id: "st:" + stKey, group: "stress", title: "Stress Test \u00B7 " + stLbl, crumbs: ["Stress Test", stLbl] };
     }
     if (tab === "Policies") {
       if (activePolPage === "rep") {
@@ -231,8 +233,7 @@
         items: [
           { id: "rp:status", label: "Planner" },
           { id: "rp:clients", label: "Clients" },
-          { id: "rp:yy", label: "Year by year" },
-          { id: "vw:report", label: "Visual wealth report" }
+          { id: "rp:yy", label: "Year by year" }
         ]
       });
     }
@@ -243,10 +244,10 @@
         label: "Stress Test",
         icon: ICONS.pulse,
         items: [
-          { id: "st:overview", label: "Summary" },
           { id: "st:scenarios", label: "Scenarios" },
           { id: "st:settings", label: "Stress settings" },
-          { id: "st:engine", label: "Engine & notes" }
+          { id: "st:engine", label: "Engine & notes" },
+          { id: "vw:report", label: "Visual wealth report" }
         ]
       });
     }
@@ -705,7 +706,7 @@
         }
       }
       if (kind === "st") {
-        activeStTab = val || "overview";
+        activeStTab = (val && val !== "overview") ? val : "scenarios";
         if (window.StressTestUI && typeof window.StressTestUI.open === "function") {
           window.StressTestUI.open(activeStTab);
           if (window.scrollTo) window.scrollTo(0, 0);
@@ -879,7 +880,7 @@
         var sp = btn.querySelector("span[aria-hidden='true']");
         if (!sp || sp.getAttribute("data-vr-svg") === "1") return;
         var svg = null;
-        if (btn.matches('[data-gptab="Dashboard"],[data-rp="tab:status"],[data-st-tab="overview"]')) svg = ICONS.dashboard;
+        if (btn.matches('[data-gptab="Dashboard"],[data-rp="tab:status"]')) svg = ICONS.dashboard;
         else if (btn.matches('[data-gptab="Holdings"]')) svg = ICONS.holdings;
         else if (btn.matches('[data-rpm-toggle],[data-gptab="Reports"],[data-rp="tab:report"],[data-vpp="rep"]')) svg = ICONS.reports;
         else if (btn.matches('[data-vpp="list"]')) svg = ICONS.shield;
@@ -888,6 +889,7 @@
         else if (btn.matches('[data-st-tab="scenarios"]')) svg = ICONS.table;
         else if (btn.matches('[data-st-tab="settings"]')) svg = ICONS.sliders;
         else if (btn.matches('[data-st-tab="engine"]')) svg = ICONS.engine;
+        else if (btn.matches('[data-st-tab="visual"]')) svg = ICONS.pulse;
         if (svg) {
           sp.innerHTML = svg;
           sp.setAttribute("data-vr-svg", "1");

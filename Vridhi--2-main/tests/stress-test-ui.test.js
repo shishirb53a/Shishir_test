@@ -14,8 +14,9 @@ const provider = { clients: () => [{ id: 'a', name: 'Shishir' }], activeId: () =
 const h = w.document.getElementById('h');
 w.StressTestUI.mount(h, provider);
 const txt = () => h.textContent;
-assert.strictEqual(h.querySelectorAll('.st-tile').length, 5, 'five summary tiles');
-assert.ok(txt().includes('14.10 yrs') && txt().includes('11 of 14') && txt().includes('8 of 14'), 'summary values');
+assert.strictEqual(h.querySelectorAll('.st-tile, .st-hero, .st-fan, .st-sum, [data-st-tab="overview"], [data-st-panel="overview"], [data-st-panel="visual"]').length, 0, 'Summary tab, hero, fan chart, KPI tiles, and eager visual panel are absent');
+assert.strictEqual(h.querySelector('.st-bnav [data-st-tab][aria-selected="true"]').getAttribute('data-st-tab'), 'scenarios', 'Lands directly on Scenarios tab');
+assert.strictEqual(h.querySelector('[data-st-panel="scenarios"]').hidden, false, 'Scenarios panel is visible by default');
 assert.strictEqual(h.querySelectorAll('.st-main .st-t tbody tr').length, 14, 'all 14 scenarios');
 const row1 = h.querySelector('.st-main .st-t tbody tr');
 const cells1 = Array.from(row1.querySelectorAll('td')).map(td => td.textContent);
@@ -105,6 +106,14 @@ const css = fs.readFileSync(path.join(root, 'modules', 'stress-test', 'stress-te
 assert.ok(!/#[0-9a-fA-F]{3,6}/.test(css.replace(/var\([^)]*\)/g, '')) || /var\(--card/.test(css), 'colours come from app theme variables');
 for (const v of ['--card', '--tx', '--mu', '--bd', '--ac', '--ok', '--er']) assert.ok(css.includes('var(' + v), 'uses theme variable ' + v);
 assert.strictEqual(h.querySelectorAll('.st-bnav [data-st-tab]').length, 4, 'four bottom tabs shown');
+const vwTabBtn = h.querySelector('.st-bnav [data-st-tab="visual"]');
+assert.ok(vwTabBtn && !vwTabBtn.hasAttribute('aria-controls'), 'Visual Report bottom tab exists without an eager panel');
+let vwOpened = 0;
+w.VisualWealthReport = { open: () => { vwOpened++; } };
+vwTabBtn.click();
+assert.strictEqual(vwOpened, 1, 'Clicking Visual Report bottom tab lazily calls VisualWealthReport.open()');
+assert.strictEqual(h.querySelector('.st-bnav [data-st-tab][aria-selected="true"]').getAttribute('data-st-tab'), 'scenarios', 'Active Stress Test tab stays scenarios when Visual Report opens');
+assert.ok(!txt().includes('Summary') && !h.querySelector('#st-tab-overview'), 'Summary tab label removed');
 const appCore = fs.readFileSync(path.join(root, 'modules', 'app-core', 'app.js'), 'utf8');
 assert.ok(appCore.includes("m.tab==='Stress Test'") && appCore.includes("UI.tab==='Stress Test'" || appCore.includes("tab==='Stress Test'")), 'Stress Test wired in top Modules dropdown');
 const stSrc = fs.readFileSync(path.join(root, 'modules', 'stress-test', 'ui.js'), 'utf8');
