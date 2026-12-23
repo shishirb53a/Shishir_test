@@ -3,7 +3,7 @@
    This replaces the in-page sign-in and the claude.ai storage. Settings come from config.js. */
 (function(){
 window.VR_PROD=true;
-var C=window.VR_CFG||{},URL0=String(C.supabaseUrl||'').replace(/\/+$/,''),KEY=String(C.anonKey||''),SK='vr-sb';
+var C=window.VR_CFG||{},URL0=String(C.supabaseUrl||'').replace(/\/+$/,''),KEY=String(C.anonKey||''),SK='vr-sb',AK='vr-access',ACCESS_TTL=300000;
 function isSecureEndpoint(u){return /^https:\/\/[^\s\/]+(?:\/[^\s]*)?$/i.test(u)||/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(?:\/[^\s]*)?$/i.test(u)}
 var cfgOk=/^https:\/\/[^\s\/]+$/i.test(URL0)&&KEY.length>20&&!/YOUR-PROJECT/i.test(URL0)||/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(URL0)&&KEY.length>5;
 var memSess=null;
@@ -11,7 +11,7 @@ var memSess=null;
 try{localStorage.removeItem('vr-rm');localStorage.removeItem('vr-sb-remember')}catch(e){}
 function ses(){if(memSess)return memSess;try{var raw=sessionStorage.getItem(SK);memSess=raw?JSON.parse(raw):null;return memSess}catch(e){return null}}
 function put(o){memSess=o||null;try{if(o)sessionStorage.setItem(SK,JSON.stringify(o));else sessionStorage.removeItem(SK);localStorage.removeItem('vr-rm');localStorage.removeItem('vr-sb-remember')}catch(e){}}
-function wipeAuth(){memSess=null;window.VR_ACCESS=null;window.VR_ADV=null;try{sessionStorage.removeItem('fs-auth');sessionStorage.removeItem('fs-user');sessionStorage.removeItem(SK);sessionStorage.removeItem('vr-idle-until');localStorage.removeItem('vr-rm');localStorage.removeItem('vr-sb-remember')}catch(e){}}
+function wipeAuth(){memSess=null;window.VR_ACCESS=null;window.VR_ADV=null;try{sessionStorage.removeItem('fs-auth');sessionStorage.removeItem('fs-user');sessionStorage.removeItem(SK);sessionStorage.removeItem(AK);sessionStorage.removeItem('vr-idle-until');localStorage.removeItem('vr-rm');localStorage.removeItem('vr-sb-remember')}catch(e){}}
 function forceLock(){wipeAuth();location.reload()}
 /* the local copy of plans belongs to ONE login: a different login on this browser never sees it, and it is never uploaded under another login */
 function wipeLocal(){try{Object.keys(localStorage).filter(function(k){return /^(fwt|fs-users)/.test(k)}).forEach(function(k){localStorage.removeItem(k)})}catch(e){}}
@@ -39,7 +39,8 @@ window.claude={use:async function(n){return n==='db'?dbApi:n==='user'?userApi:nu
 async function signIn(email,pw){var r=await fetch(URL0+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({email:email,password:pw})}),j={};try{j=await r.json()}catch(e){}
  if(!r.ok||!j.access_token){var e=new Error('Sign in failed');e.status=r.status;throw e}
  var tok=fromTok(j);
- try{if(tok.uid&&localStorage.getItem('vr-owner')!==tok.uid){wipeLocal();localStorage.setItem('vr-owner',tok.uid)}}catch(x){}
+ window.VR_ACCESS=null;window.VR_ADV=null;
+ try{sessionStorage.removeItem(AK);if(tok.uid&&localStorage.getItem('vr-owner')!==tok.uid){wipeLocal();localStorage.setItem('vr-owner',tok.uid)}}catch(x){}
  put(tok)}
 function signOut(){var s=ses();
  /* clear the local copy of client data only when everything has reached the database */
@@ -56,8 +57,33 @@ async function databaseBackupCall(path,options){var base=String(C.databaseBackup
  var r=await fetch(base+path,{method:opt.method||'GET',headers:headers,body:opt.body});if(!r.ok){var j={};try{j=await r.json()}catch(e){}var x=new Error(j&&j.error||('Backup service request failed ('+r.status+')'));x.status=r.status;throw x}if(opt.download){var cd=r.headers.get('Content-Disposition')||'',m=/filename="?([^";]+)"?/i.exec(cd);return{blob:await r.blob(),filename:m&&m[1]||'database-backup.tar.gz'}}return r.status===204?null:r.json()}
 var databaseBackups={list:function(){return databaseBackupCall('/api/backups')},create:function(){return databaseBackupCall('/api/backups',{method:'POST'})},upload:function(file){return databaseBackupCall('/api/backups/upload?filename='+encodeURIComponent(file.name),{method:'PUT',body:file,headers:{'Content-Type':'application/gzip'}})},download:function(id){return databaseBackupCall('/api/backups/'+encodeURIComponent(id)+'/download',{download:true})},restore:function(id){return databaseBackupCall('/api/backups/'+encodeURIComponent(id)+'/restore',{method:'POST'})}};
 var accessRequest=null;
-function access(force){if(!ses())return Promise.resolve(null);if(!force&&window.VR_ACCESS&&!window.VR_ACCESS.error)return Promise.resolve(window.VR_ACCESS);
- if(!accessRequest)accessRequest=usersCall({action:'context'}).then(function(j){window.VR_ACCESS=j;window.VR_ADV=(j.permissions||[]).indexOf('manage_users')>=0;document.documentElement.classList.toggle('vr-read-only',(j.permissions||[]).indexOf('write_data')<0);document.dispatchEvent(new CustomEvent('vr:accesschange'));return j},function(e){window.VR_ACCESS={error:(e&&e.message)||'Could not load account permissions.'};window.VR_ADV=null;document.dispatchEvent(new CustomEvent('vr:accesschange'));throw e}).finally(function(){accessRequest=null});
+function readAccessCache(uid){if(!uid)return null;try{var raw=sessionStorage.getItem(AK);if(!raw)return null;var c=JSON.parse(raw);if(!c||!c.d||c.d.user_id!==uid||!Array.isArray(c.d.permissions)||Date.now()-(c.t||0)>ACCESS_TTL)return null;return c.d}catch(e){return null}}
+function writeAccessCache(j){if(!j||!j.user_id||!Array.isArray(j.permissions))return;try{sessionStorage.setItem(AK,JSON.stringify({t:Date.now(),d:j}))}catch(e){}}
+function applyAccess(j){var perms=j&&j.permissions||[];window.VR_ACCESS=j;window.VR_ADV=perms.indexOf('manage_users')>=0;document.documentElement.classList.toggle('vr-read-only',perms.indexOf('write_data')<0);document.dispatchEvent(new CustomEvent('vr:accesschange'))}
+async function fetchAccessRest(){var s=await token();if(!s.uid)throw new Error('Missing user id');
+ var p='app_user_roles?user_id=eq.'+encodeURIComponent(s.uid)+'&select=role_id,app_roles(role_id,name,app_role_permissions(permission_key))&limit=1';
+ var r=await rest(p),a=await r.json(),row=Array.isArray(a)&&a[0];if(!row)throw new Error('No role row');
+ var role=Array.isArray(row.app_roles)?row.app_roles[0]:row.app_roles;if(!role||!role.role_id)throw new Error('Missing role metadata');
+ var perms=Array.isArray(role.app_role_permissions)?role.app_role_permissions.map(function(x){return x&&x.permission_key}).filter(Boolean):[];
+ return{user_id:s.uid,role_id:role.role_id,role_name:role.name||role.role_id,permissions:perms}}
+function fetchAccess(isBackground){
+ return fetchAccessRest().catch(function(){return usersCall({action:'context'})}).then(function(j){
+  writeAccessCache(j);
+  var prev=window.VR_ACCESS,changed=!prev||prev.error||prev.role_id!==j.role_id||JSON.stringify(prev.permissions||[])!==JSON.stringify(j.permissions||[]);
+  if(changed||!isBackground)applyAccess(j);
+  return j
+ },function(e){
+  if(isBackground&&window.VR_ACCESS&&!window.VR_ACCESS.error)return window.VR_ACCESS;
+  window.VR_ACCESS={error:(e&&e.message)||'Could not load account permissions.'};window.VR_ADV=null;
+  document.dispatchEvent(new CustomEvent('vr:accesschange'));throw e
+ })}
+function access(force){var s=ses();if(!s)return Promise.resolve(null);
+ if(!force){
+  if(window.VR_ACCESS&&!window.VR_ACCESS.error)return Promise.resolve(window.VR_ACCESS);
+  var cached=readAccessCache(s.uid);
+  if(cached){applyAccess(cached);if(!accessRequest)accessRequest=fetchAccess(true).catch(function(){}).finally(function(){accessRequest=null});return Promise.resolve(cached)}
+ }
+ if(!accessRequest)accessRequest=fetchAccess(false).finally(function(){accessRequest=null});
  return accessRequest}
 function isAdviser(){return access().then(function(j){return j?window.VR_ADV:null},function(){return null})}
 /* change the signed-in user's own password: the current password is checked first, then every other device is signed out */

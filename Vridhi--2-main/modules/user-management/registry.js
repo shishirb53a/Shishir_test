@@ -22,10 +22,10 @@ function rdb(){try{if(window.claude&&claude.use)return Promise.resolve(claude.us
 function rpush(){return rdb().then(function(db){if(!db)return false;return db.doc('directory/users').set({json:JSON.stringify(reg),t:reg.t}).then(function(){return true},function(){return false})}).catch(function(){return false})}
 function rset(r){r.t=Date.now();reg=r;rsave();return rpush().then(function(ok){window.FSREG.cloud=ok;return ok})}
 function radopt(x){if(!x||!x.users)return false;var before=JSON.stringify(rget());reg=rmerge(rget(),x);rsave();return JSON.stringify(reg)!==before}
-function rpull(){return rdb().then(function(db){window.FSREG.dbOk=!!db;if(!db)return;return db.doc('directory/users').get().then(function(sn){if(sn&&sn.exists)radopt(JSON.parse((sn.data()||{}).json))})}).catch(function(){})}
-function rfile(){try{if(window.fetch&&/^https?:/.test(location.protocol))return fetch('users.json?'+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.users)radopt(j)}).catch(function(){})}catch(e){}return Promise.resolve()}
+function rpull(){if(window.VR_PROD)return Promise.resolve();return rdb().then(function(db){window.FSREG.dbOk=!!db;if(!db)return;return db.doc('directory/users').get().then(function(sn){if(sn&&sn.exists)radopt(JSON.parse((sn.data()||{}).json))})}).catch(function(){})}
+function rfile(){if(window.VR_PROD)return Promise.resolve();try{if(window.fetch&&/^https?:/.test(location.protocol))return fetch('users.json?'+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.users)radopt(j)}).catch(function(){})}catch(e){}return Promise.resolve()}
 window.FSREG={get:rget,set:rset,adopt:radopt,hash:function(u,pw){return sha256('finsight|'+u+'|'+pw)},H:H,dbOk:null,cloud:null};
-var ready=window.FSREG.ready=Promise.race([Promise.all([rpull(),rfile()]),new Promise(function(r){setTimeout(r,3000)})]);
+var ready=window.FSREG.ready=window.VR_PROD?Promise.resolve():Promise.race([Promise.all([rpull(),rfile()]),new Promise(function(r){setTimeout(r,3000)})]);
 var root=document.documentElement,f=document.getElementById('lgf'),u=document.getElementById('lu'),p=document.getElementById('lp'),er=document.getElementById('le'),tg=document.getElementById('lt'),so=document.getElementById('so'),bad=0,until=0;
 var eyeOn=tg&&tg.querySelector&&tg.querySelector('.lt-eye'),eyeOff=tg&&tg.querySelector&&tg.querySelector('.lt-eye-off');
 function setPwVis(show){if(!p||!tg)return;p.type=show?'text':'password';if(eyeOn)eyeOn.hidden=!!show;if(eyeOff)eyeOff.hidden=!show;var lbl=show?'Hide password':'Show password';tg.setAttribute('aria-label',lbl);tg.setAttribute('title',lbl);tg.setAttribute('aria-pressed',show?'true':'false')}

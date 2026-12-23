@@ -83,6 +83,29 @@ app.use(
     setHeaders(res, filePath) {
       if (filePath.endsWith('.webmanifest')) {
         res.type('application/manifest+json');
+        res.setHeader('Cache-Control', 'no-store');
+        return;
+      }
+      const rel = path.relative(staticDir, filePath).replace(/\\/g, '/');
+      const isNoStore =
+        rel === 'index.html' ||
+        rel === 'config.js' ||
+        rel === 'sw.js' ||
+        rel === 'modules/auth/build-info.js' ||
+        rel.endsWith('.html');
+      if (isNoStore) {
+        res.setHeader('Cache-Control', 'no-store');
+        return;
+      }
+      if (/^(modules|icons)\//.test(rel)) {
+        const reqUrl = String(res.req?.originalUrl || res.req?.url || '');
+        const hasVersion = /[?&]v=\d+/.test(reqUrl);
+        res.setHeader(
+          'Cache-Control',
+          hasVersion
+            ? 'public, max-age=31536000, immutable'
+            : 'public, max-age=3600, stale-while-revalidate=86400'
+        );
       }
     },
   })

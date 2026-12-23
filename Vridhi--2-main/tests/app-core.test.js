@@ -11,7 +11,7 @@ const appCore = fs.readFileSync(path.join(root, 'modules', 'app-core', 'app.js')
 const i18n = html.indexOf('<script src="modules/i18n/i18n.js?v=132"></script>');
 const landing = html.indexOf('<script src="modules/landing/landing.js?v=131"></script>');
 const calculations = html.indexOf('<script src="modules/portfolio-calculations/engine.js?v=139"></script>');
-const coreTag = '<script src="modules/app-core/app.js?v=192"></script>';
+const coreTag = '<script src="modules/app-core/app.js?v=193"></script>';
 const core = html.indexOf(coreTag);
 const family = html.indexOf('<script src="modules/family-management/family-management.js?v=146"></script>');
 
@@ -19,12 +19,12 @@ assert.ok(i18n >= 0 && landing > i18n && calculations > landing && core > calcul
   'App core remains synchronously loaded after its dependencies and before feature modules');
 assert.strictEqual(html.indexOf(coreTag, core + coreTag.length), -1,
   'App core is loaded exactly once');
-assert.ok(!html.includes('//CALC-START') && !html.includes('setTimeout(startApp,250);'),
+assert.ok(!html.includes('//CALC-START') && !html.includes('setTimeout(startApp,250);') && !html.includes('Promise.resolve().then(startApp);'),
   'The large app script and startup call are no longer inline');
 assert.ok(appCore.trimStart().startsWith('//CALC-START') && appCore.includes('//CALC-END') &&
-  appCore.includes('setTimeout(startApp,250);'),
+  appCore.includes('Promise.resolve().then(startApp);'),
 'Extracted app core preserves its calculation boundaries and initialization behavior');
-assert.ok(appCore.includes('function render()') && appCore.includes('async function initSync()') &&
+assert.ok(appCore.includes('function render()') && appCore.includes('async function initSync(opt)') &&
   appCore.includes('M.addEventListener(\'click\'') && appCore.includes('async function startApp()'),
 'Extracted app core retains the app render, sync, and delegated event setup');
 assert.ok(appCore.includes('aria-controls="module-menu"') &&

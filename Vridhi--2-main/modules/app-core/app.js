@@ -96,17 +96,21 @@ function queueSync(){if(!REF)return;clearTimeout(tm);setStat('Saving…');tm=set
 async function push(){tm=null;const j=JSON.stringify(S);if(j===last){setStat('Synced');return true}
 pushing=true;sent.add(j);if(sent.size>30)sent.delete(sent.values().next().value);
 try{await REF.set({json:j,updatedAt:new Date().toISOString()});last=j;if(tm)setStat('Saving…');else setStat('Synced');return true}catch(e){setStat(e&&e.code==='permission_denied'?'Read-only · not synced':'Sync failed · will retry on next change');return false}finally{pushing=false}}
-function adopt(j,note){if(typeof j!=='string'||j===last||j===JSON.stringify(S))return;
+function adopt(j,note){if(typeof j!=='string'||j===last||j===savedState)return;
 if(note&&(tm||pushing||sent.has(j)))return;
-try{const n=clean(JSON.parse(j));S=n;last=j;savedState=JSON.stringify(S);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+if(j===JSON.stringify(S))return;
+try{const n=clean(JSON.parse(j));S=n;last=j;const sj=JSON.stringify(S);savedState=sj;try{localStorage.setItem(KEY,sj)}catch(e){}
 if(!dg.open&&appReady)(window.render||render)();if(note)toast('Updated from another device')}catch(e){}}
-async function initSync(){try{if(!(window.claude&&claude.use))return;
+async function initSync(opt){try{if(!(window.claude&&claude.use))return;
+const accessP=opt&&opt.accessP;
 const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
 if(!db||!user){setStat('Local only · not signed in to the database');return}
 const uid=await user.id();if(!uid){setStat('Local only · no sync access');return}
-REF=db.doc('data/users/'+uid+'/wealth'+(UK?'-'+UK:''));setStat('Connecting…');
-const sn=await REF.get();let synced=true;if(sn.exists)adopt((sn.data()||{}).json,false);else synced=await push();
-REF.onSnapshot(s=>{if(s.exists&&!s.metadata.hasPendingWrites)adopt((s.data()||{}).json,true)},()=>setStat('Sync paused'));
+const ref=db.doc('data/users/'+uid+'/wealth'+(UK?'-'+UK:''));REF=ref;setStat('Connecting…');
+const sn=await ref.get();
+if(accessP){let acc=null;try{acc=await accessP}catch(e){REF=null;return}if(acc&&!(acc.permissions||[]).includes('read_data')){REF=null;return}}
+let synced=true;if(sn.exists)adopt((sn.data()||{}).json,false);else synced=await push();
+ref.onSnapshot(s=>{if(s.exists&&!s.metadata.hasPendingWrites)adopt((s.data()||{}).json,true)},()=>setStat('Sync paused'));
 if(synced)setStat('Synced')}catch(e){REF=null;setStat('Local only · sync unavailable')}}
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* Report information tooltips: descriptions and footnotes of the reports are shown in an (i) tooltip instead of as permanent text.
@@ -823,8 +827,9 @@ else if(b.id==='rs')confirmBox('Replace all your data with the sample data?',()=
 function waitDomReady(){if(typeof document==='undefined'||document.readyState!=='loading')return Promise.resolve();return new Promise(r=>document.addEventListener('DOMContentLoaded',r,{once:true}))}
 function clearBootStyle(){try{if(typeof document!=='undefined'&&document.documentElement&&document.documentElement.style){const st=document.documentElement.style;st.backgroundColor='';st.color='';st.colorScheme=''}}catch(e){}}
 function finishBoot(){appReady=true;try{if(typeof document!=='undefined'&&document.documentElement&&document.documentElement.classList)document.documentElement.classList.remove('vr-boot')}catch(e){}clearBootStyle()}
-function loadLocalState(){try{S=clean(JSON.parse(localStorage.getItem(KEY)))}catch(e){S=DEF();if(UK||window.VR_PROD){S.assets=[];S.members=[MB(1,'Self','Self',DEF().members[0].age)];S.grat={basic:0,svc:0,rem:0,cap:0}}}savedState=JSON.stringify(S);last='';REF=null;clearTimeout(tm);tm=null;try{const m=localStorage.getItem('vr-theme-mode');if(m==='light'||m==='dark'||m==='system')S.theme=m;const cc=localStorage.getItem('vr-accent-cc');if(cc&&/^#[0-9a-f]{6}$/i.test(cc))S.cc=cc.toLowerCase()}catch(e){}}
-window.vrCompleteSignIn=async function(){appReady=false;try{loadLocalState();await waitDomReady();let access=null;if(window.VR_PROD&&window.VRSB)access=await window.VRSB.access(true);const canRead=!access||(access.permissions||[]).includes('read_data');const syncP=canRead?initSync():null;if(syncP&&(!S||!Array.isArray(S.assets)||!S.assets.length))await Promise.race([syncP,new Promise(r=>setTimeout(r,2500))]);const root=document.documentElement;if(root){root.classList.remove('lk');try{const m=S&&S.theme;if(m==='light'||m==='dark')root.setAttribute('data-theme',m);else root.removeAttribute('data-theme')}catch(e){}}clearBootStyle();appReady=true;(window.render||render)();if(window.scrollTo)window.scrollTo(0,0);if(syncP)syncP.catch(()=>{})}finally{finishBoot()}};
-async function startApp(){const domP=waitDomReady();try{if(window.VR_PROD&&window.VRSB){try{const access=await window.VRSB.access();await domP;if(access){const canRead=(access.permissions||[]).includes('read_data');const syncP=canRead?initSync():null;if(syncP&&(!S||!Array.isArray(S.assets)||!S.assets.length))await Promise.race([syncP,new Promise(r=>setTimeout(r,2500))]);(window.render||render)();finishBoot();if(syncP)await syncP;return}}catch(e){await domP;(window.render||render)();return}}await domP;(window.render||render)();finishBoot();initSync()}finally{finishBoot()}}
+const SYNC_GRACE_MS=350;
+function loadLocalState(){let parsed=null;try{const raw=localStorage.getItem(KEY);if(raw)parsed=clean(JSON.parse(raw))}catch(e){parsed=null}if(parsed)S=parsed;else{S=DEF();if(UK||window.VR_PROD){S.assets=[];S.members=[MB(1,'Self','Self',DEF().members[0].age)];S.grat={basic:0,svc:0,rem:0,cap:0}}}savedState=JSON.stringify(S);last='';REF=null;clearTimeout(tm);tm=null;try{const m=localStorage.getItem('vr-theme-mode');if(m==='light'||m==='dark'||m==='system')S.theme=m;const cc=localStorage.getItem('vr-accent-cc');if(cc&&/^#[0-9a-f]{6}$/i.test(cc))S.cc=cc.toLowerCase()}catch(e){}}
+window.vrCompleteSignIn=async function(){appReady=false;try{loadLocalState();const domP=waitDomReady();let access=null,syncP=null;if(window.VR_PROD&&window.VRSB){const accessP=window.VRSB.access(true);syncP=initSync({accessP});const res=await Promise.all([domP,accessP]);access=res[1]}else{await domP;syncP=initSync()}if(syncP&&(!S||!Array.isArray(S.assets)||!S.assets.length))await Promise.race([syncP,new Promise(r=>setTimeout(r,SYNC_GRACE_MS))]);const root=document.documentElement;if(root){root.classList.remove('lk');try{const m=S&&S.theme;if(m==='light'||m==='dark')root.setAttribute('data-theme',m);else root.removeAttribute('data-theme')}catch(e){}}clearBootStyle();appReady=true;(window.render||render)();if(window.scrollTo)window.scrollTo(0,0);if(syncP)syncP.catch(()=>{})}finally{finishBoot()}};
+async function startApp(){const domP=waitDomReady();try{if(window.VR_PROD&&window.VRSB){try{const accessP=window.VRSB.access();const syncP=initSync({accessP});const res=await Promise.all([domP,accessP]);const access=res[1];if(access){if((access.permissions||[]).includes('read_data')&&(!S||!Array.isArray(S.assets)||!S.assets.length))await Promise.race([syncP,new Promise(r=>setTimeout(r,SYNC_GRACE_MS))]);(window.render||render)();finishBoot();await syncP;return}}catch(e){await domP;(window.render||render)();return}}await domP;(window.render||render)();finishBoot();initSync()}finally{finishBoot()}}
 document.addEventListener('vr:accesschange',()=>{if(S&&appReady)(window.render||render)()});
-setTimeout(startApp,250);
+Promise.resolve().then(startApp);

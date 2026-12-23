@@ -117,7 +117,7 @@ function createHoldingsVM() {
   vm.runInNewContext(engineJs, sandbox);
   sandbox.VRCalcCore = windowObj.VRCalcCore;
   const appTestable = appJs
-    .replace('setTimeout(startApp,250);', '')
+    .replace('Promise.resolve().then(startApp);', '')
     .replace(/\bconst (S|UI)\b/g, 'var $1')
     .replace(/\blet (S|UI)\b/g, 'var $1');
   vm.runInNewContext(appTestable, sandbox);
