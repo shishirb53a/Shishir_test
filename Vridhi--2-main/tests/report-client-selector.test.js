@@ -363,4 +363,163 @@ assert.ok(
   assert.strictEqual(ctx.__vrReportCalcCache, null, 'Read-only switch clears calculation cache');
 }
 
-console.log('Inline client selector works across Goal Planner (Dashboard, Holdings, Family Info, Monthly Projection) and Retirement Planner (Planner, Year-by-year)');
+/* ---------- 4. Goal Planner Annual Projection inline client selector ---------- */
+{
+  const apJs = fs.readFileSync(path.join(root, 'modules', 'reports', 'annual-projection.js'), 'utf8');
+  const apCss = fs.readFileSync(path.join(root, 'modules', 'reports', 'annual-projection.css'), 'utf8');
+  assert.ok(
+    apJs.includes('typeof window.gppClientSelectHTML === \'function\' ? window.gppClientSelectHTML() : \'\''),
+    'annual-projection.js reuses window.gppClientSelectHTML()'
+  );
+  assert.ok(
+    apCss.includes('.ap-head-acts .vr-rpt-client') && apCss.includes('.ap-head-acts select.vr-rpt-client-sel'),
+    'annual-projection.css styles the inline client dropdown in .ap-head-acts'
+  );
+
+  const listeners = {};
+  let saves = 0, renders = 0, clears = 0, repRowsCalls = 0;
+  const portal = { id: 'gpp-drawer-portal', __gppLazy: false, innerHTML: '' };
+  const doc = {
+    body: { appendChild() {} },
+    getElementById: id => (id === 'gpp-drawer-portal' ? portal : null),
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    addEventListener(type, fn) { (listeners[type] = listeners[type] || []).push(fn); }
+  };
+  const S = {
+    members: [{ id: 1, name: 'Deepak', role: 'Self', age: 42 }],
+    start: 2026, end: 2030, ret: 45, retP: 45, hor: 4, goal: 50000000,
+    link: false, grat: { basic: 0, svc: 0, rem: 0, cap: 0 }, policies: [],
+    assets: [{ id: 1, name: 'Deepak Equity', cat: 'Equity', value: 12000000, add: 0, ret: 0.1, yrs: 4 }],
+    gpp: {
+      active: 'deepak',
+      profiles: {
+        deepak: {
+          name: 'Deepak',
+          created: 1,
+          d: {
+            members: [{ id: 1, name: 'Deepak', role: 'Self', age: 42 }],
+            start: 2026, end: 2030, ret: 45, retP: 45, hor: 4, goal: 50000000,
+            link: false, grat: { basic: 0, svc: 0, rem: 0, cap: 0 }, policies: [],
+            assets: [{ id: 1, name: 'Deepak Equity', cat: 'Equity', value: 12000000, add: 0, ret: 0.1, yrs: 4 }]
+          }
+        },
+        meera: {
+          name: 'Meera',
+          created: 2,
+          d: {
+            members: [{ id: 1, name: 'Meera', role: 'Self', age: 36 }],
+            start: 2026, end: 2032, ret: 41, retP: 41, hor: 6, goal: 35000000,
+            link: false, grat: { basic: 0, svc: 0, rem: 0, cap: 0 }, policies: [],
+            assets: [{ id: 1, name: 'Meera Debt', cat: 'Fixed income', value: 6500000, add: 0, ret: 0.075, yrs: 6 }]
+          }
+        }
+      }
+    }
+  };
+  const D = {
+    ri: 1, incT: 1000000, payRet: 0,
+    rows: [
+      { a: 1, year: 2026, age: [42], st: [''], v: [12000000], tot: 12000000, add: 0, chg: 0, pay: 0 },
+      { a: 2, year: 2027, age: [43], st: [''], v: [13200000], tot: 13200000, add: 0, chg: 1200000, pay: 0 }
+    ]
+  };
+  const UI = { tab: 'Reports', rv: 'year', q: '', cat: 'All', sel: null, rq: '', rk: 'a', rd: 1 };
+  const ctx = {
+    window: {},
+    innerWidth: 1280,
+    document: doc,
+    localStorage: { getItem: () => null, setItem() {} },
+    S,
+    UI,
+    GPP_KEYS: ['members', 'start', 'end', 'ret', 'retP', 'hor', 'goal', 'link', 'grat', 'assets', 'policies'],
+    dg: { addEventListener() {}, showModal() {}, close() {} },
+    esc: s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),
+    escn: s => String(s == null ? '' : s),
+    tr: s => s,
+    save: () => { saves++; },
+    render: () => { renders++; },
+    toast: () => {},
+    confirmBox: () => {},
+    MB: (id, name, role, age) => ({ id, name, role, age }),
+    DEF: () => ({ start: 2026, end: 2030, ret: 45, retP: 45, hor: 4, goal: 50000000, members: [{ age: 42 }] }),
+    vrClearRrDomCache: () => { clears++; },
+    vrStateSig: () => 'const-sig',
+    calc: () => D,
+    vrReportCalc: () => D,
+    repSel: () => ({ all: true, min: false, none: false, idx: [0] }),
+    addInfo: () => ({ next: 0, last: 2027, tot: 0 }),
+    depShow: () => 0,
+    allMat: () => false,
+    fyl: y => `FY ${y - 1}-${String(y).slice(-2)}`,
+    f: n => String(n),
+    cr: n => '₹ ' + n,
+    hin: () => '',
+    rowRoiTxt: () => '10%',
+    polTiVal: i => i || 0,
+    RCOLS: { sig: () => 'default', annualMonthlyIncome: i => (i || 0) / 12 },
+    VRPolicy: { hasPayouts: () => false },
+    repRows: () => { repRowsCalls++; return `<table class="rt"><tr><th>${S.assets[0].name}</th></tr></table>`; },
+    rsDrops: () => '',
+    rptInfo: () => '',
+    rptCsv: id => `<button type="button" id="${id}">CSV</button>`
+  };
+  ctx.window = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(gppJs, ctx);
+  vm.runInContext(apJs, ctx);
+
+  const html1 = ctx.repAnnualPage();
+  const selMatches = html1.match(/id="vr-rpt-gpp-client"/g) || [];
+  assert.strictEqual(selMatches.length, 1, 'Annual Projection renders exactly one #vr-rpt-gpp-client dropdown');
+  assert.ok(html1.includes('<option value="deepak" selected>Deepak</option>'), 'Active client selected on Annual Projection');
+  assert.ok(html1.includes('<option value="meera">Meera</option>'), 'Other client listed on Annual Projection');
+  assert.ok(html1.indexOf('id="vr-rpt-gpp-client"') < html1.indexOf('data-ap-csv'), 'Dropdown sits inside .ap-head-acts before Export button');
+  assert.strictEqual(repRowsCalls, 1, 'Initial render computes table once');
+  assert.strictEqual(portal.__gppLazy, true, 'Keeps client drawer portal lazy (no eager calc)');
+
+  // Cache hit when nothing changed
+  assert.strictEqual(ctx.repAnnualPage(), html1, 'Repeated Annual Projection call hits cache');
+  assert.strictEqual(repRowsCalls, 1, 'Cache hit skips repRows()');
+
+  // Rename client invalidates Annual Projection cache even if vrStateSig is unchanged
+  S.gpp.profiles.meera.name = 'Meera Sharma';
+  const htmlRenamed = ctx.repAnnualPage();
+  assert.ok(htmlRenamed.includes('<option value="meera">Meera Sharma</option>'), 'Renamed client updates dropdown immediately');
+  assert.strictEqual(repRowsCalls, 2, 'Client list change invalidates cached HTML');
+
+  // Switch client deepak -> meera on Annual Projection
+  listeners.change.forEach(fn => fn({ target: { value: 'meera', matches: sel => sel === '[data-gpp-report-client]' } }));
+  assert.strictEqual(S.gpp.active, 'meera', 'Active client switched to meera');
+  assert.strictEqual(UI.tab, 'Reports', 'Stays on Reports tab');
+  assert.strictEqual(UI.rv, 'year', 'Stays on Annual Projection view');
+  assert.strictEqual(saves, 1, 'Calls save() once');
+  assert.strictEqual(renders, 1, 'Calls render() once');
+  assert.strictEqual(clears, 1, 'Clears cached report DOM once');
+
+  const htmlMeera = ctx.repAnnualPage();
+  assert.ok(htmlMeera.includes('<option value="meera" selected>Meera Sharma</option>'), 'Meera Sharma selected after switch');
+  assert.ok(htmlMeera.includes('Meera Debt'), 'Table refreshes with Meera holdings');
+
+  // Add client invalidates cache
+  S.gpp.profiles.arjun = { name: 'Arjun', created: 3, d: S.gpp.profiles.meera.d };
+  const htmlAdded = ctx.repAnnualPage();
+  assert.ok(htmlAdded.includes('<option value="arjun">Arjun</option>'), 'Newly added client appears in dropdown');
+
+  // Delete client invalidates cache
+  delete S.gpp.profiles.arjun;
+  const htmlDeleted = ctx.repAnnualPage();
+  assert.ok(!htmlDeleted.includes('value="arjun"'), 'Deleted client removed from dropdown');
+
+  // Read-only viewer can switch clients without saving
+  ctx.VR_PROD = true;
+  ctx.VRSB = {};
+  ctx.VR_ACCESS = { permissions: ['read_data'] };
+  listeners.change.forEach(fn => fn({ target: { value: 'deepak', matches: sel => sel === '[data-gpp-report-client]' } }));
+  assert.strictEqual(S.gpp.active, 'deepak', 'Read-only viewer switches back to deepak on Annual Projection');
+  assert.strictEqual(saves, 1, 'Read-only viewer does not call save()');
+  assert.strictEqual(renders, 2, 'Read-only viewer triggers render() once');
+}
+
+console.log('Inline client selector works across Goal Planner (Dashboard, Holdings, Family Info, Annual & Monthly Projection) and Retirement Planner (Planner, Year-by-year)');
+

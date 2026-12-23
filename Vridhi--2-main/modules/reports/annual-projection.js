@@ -503,6 +503,20 @@
         );
   }
 
+  function clientListSig() {
+    var gpp = (typeof S !== 'undefined' && S && S.gpp && S.gpp.profiles) ? S.gpp : null;
+    if (!gpp) return '';
+    var ps = gpp.profiles;
+    var keys = Object.keys(ps).sort();
+    var parts = new Array(keys.length + 1);
+    parts[0] = gpp.active || '';
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i], p = ps[k];
+      parts[i + 1] = k + '\u001f' + (p && p.name ? p.name : '');
+    }
+    return parts.join('\u001e');
+  }
+
   var cachedAnnualHtml = null;
   var cachedAnnualKey = '';
 
@@ -513,6 +527,7 @@
     var maxActive = false;
     try { maxActive = localStorage.getItem('vr-rep-max') !== '0'; } catch (e) {}
     var activeClient = typeof window.gppActiveName === 'function' ? window.gppActiveName() : '';
+    var clientsSig = clientListSig();
     var mobKey = isMob ? computeMobKey(prefs) : '';
     var colSig = (typeof RCOLS !== 'undefined' && RCOLS && typeof RCOLS.sig === 'function') ? RCOLS.sig('year') : '';
     var sAssets = S.assets || [];
@@ -527,6 +542,7 @@
       (S && S.lang) || 'en',
       colSig,
       activeClient,
+      clientsSig,
       UI.rq || '',
       UI.rk || 'a',
       UI.rd || 1,
@@ -551,6 +567,7 @@
 
     var infoHelp = 'Formula: Closing Balance = (Previous Closing × (1 + Return)) + Yearly Additions · Click a row to highlight it · Retired tag = retirement year · table values in ₹ Lakh (hover for exact amount)';
     var csvBtnHtml = typeof window.rptCsv === 'function' ? window.rptCsv('csv') : '<button type="button" id="csv" class="vr-ib vr-ib-csv" title="Copy as CSV" aria-label="Copy as CSV">CSV</button>';
+    var clientSelHtml = typeof window.gppClientSelectHTML === 'function' ? window.gppClientSelectHTML() : '';
 
     var goalHealth = m.goalVal > 0
       ? 'Retirement capital covers ' + m.goalPct.toFixed(1) + '% of ' + safeEsc(fmtCr(m.goalVal)) + ' target goal'
@@ -575,6 +592,7 @@
           '<div class="ap-horizon-pill"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 17 6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg><span>Horizon: <b>' + S.start + ' — ' + S.end + ' (' + horizonYrs + 'Y)</b></span><i class="ap-horizon-dot" aria-hidden="true"></i></div>' +
         '</div>' +
         '<div class="ap-head-acts">' +
+          clientSelHtml +
           '<button type="button" class="ap-hbtn" data-ap-csv><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg><span>Export</span></button>' +
           '<button type="button" class="ap-hbtn ap-hbtn-sq" data-ap-max aria-pressed="' + maxActive + '" title="Maximize / Restore table" aria-label="Maximize / Restore table"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>' +
           '<button type="button" class="ap-hbtn ap-hbtn-sq" data-ap-pdf title="Print / Export PDF" aria-label="Print / Export PDF"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button>' +
