@@ -1,0 +1,341 @@
+/* ==========================================================================
+   Vriddhi Shared Executive Report Header (report-header.css)
+   Standardizes all report headers to match Annual Portfolio Projection (.ap-head)
+   with uniform icon-only square action buttons (.ap-hbtn.ap-hbtn-sq, 36x36px).
+   ========================================================================== */
+
+.ap-head,
+.st-scen-head.ap-head,
+.vw-head {
+  --ap-surface: var(--ds-surface, var(--card, #ffffff));
+  --ap-surface-2: var(--ds-surface-2, #f8fafc);
+  --ap-surface-3: var(--ds-surface-3, #f1f5f9);
+  --ap-border: var(--ds-border, #e2e8f0);
+  --ap-border-str: var(--ds-border-strong, #cbd5e1);
+  --ap-tx: var(--tx, #0b1c30);
+  --ap-mu: var(--mu, #64748b);
+  --ap-indigo: #4f46e5;
+  --ap-indigo-soft: color-mix(in srgb, #4f46e5 10%, var(--ap-surface));
+  --ap-indigo-bd: color-mix(in srgb, #4f46e5 24%, var(--ap-border));
+}
+
+.ap-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  flex-wrap: wrap;
+  padding: 12px 18px;
+  margin: 0 0 14px;
+  background: var(--ap-surface);
+  border: 1px solid var(--ap-border);
+  border-radius: 14px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  font-family: var(--ds-font-sans, var(--ff));
+}
+
+.ap-wrap > .ap-head {
+  margin: 0;
+}
+
+.ap-head-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.ap-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding-right: 4px;
+  min-width: 0;
+}
+
+.ap-brand-mark {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: #131b2e;
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  flex: none;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
+}
+
+:root[data-theme="dark"] .ap-brand-mark {
+  background: color-mix(in srgb, var(--ap-indigo) 32%, #131b2e);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.ap-brand-txt {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  min-width: 0;
+}
+
+.ap-brand-txt strong {
+  font-size: 16.5px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--ap-tx);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ap-brand-txt span {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ap-mu);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ap-horizon-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 13px;
+  border-radius: 10px;
+  background: var(--ap-indigo-soft);
+  border: 1px solid var(--ap-indigo-bd);
+  color: var(--ap-tx);
+  font-size: 12.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ap-horizon-pill svg {
+  color: var(--ap-indigo);
+  flex: none;
+}
+
+.ap-horizon-pill b {
+  font-weight: 700;
+}
+
+.ap-horizon-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--ap-indigo);
+  flex: none;
+}
+
+.ap-head-acts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+
+html body #m .ap-head-acts .vr-rpt-client {
+  margin-right: 4px;
+}
+
+html body #m .ap-head-acts .vr-rpt-client-l {
+  color: var(--ap-mu);
+}
+
+html body #m .ap-head-acts select.vr-rpt-client-sel {
+  height: 36px !important;
+  min-height: 36px !important;
+  border-radius: 10px !important;
+  border-color: var(--ap-border-str) !important;
+  background-color: var(--ap-surface-2) !important;
+  color: var(--ap-tx) !important;
+}
+
+html body #m .ap-head-acts select.vr-rpt-client-sel:hover {
+  border-color: var(--ap-indigo-bd) !important;
+}
+
+html body #m .ap-head-acts select.vr-rpt-client-sel:focus-visible {
+  outline: 2px solid var(--ap-indigo) !important;
+  outline-offset: 2px !important;
+}
+
+html body .ap-hbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 36px;
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 10px;
+  border: 1px solid var(--ap-border);
+  background: var(--ap-surface-2);
+  color: var(--ap-tx);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: none;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+html body .ap-hbtn.ap-hbtn-sq {
+  width: 36px;
+  min-width: 36px;
+  padding: 0;
+}
+
+html body .ap-hbtn:hover:not(:disabled) {
+  background: var(--ap-surface-3);
+  border-color: var(--ap-border-str);
+}
+
+html body .ap-hbtn:focus-visible {
+  outline: 2px solid var(--ap-indigo);
+  outline-offset: 2px;
+}
+
+html body .ap-hbtn[aria-pressed="true"],
+html body .ap-hbtn[aria-expanded="true"] {
+  background: var(--ap-indigo-soft);
+  border-color: var(--ap-indigo-bd);
+  color: var(--ap-indigo);
+}
+
+/* Visually hide legacy inline controls inside [data-rpx] when .ap-head precedes the card,
+   preserving programmatic triggers (#csv, #hzcsv, #savcsv, #entcsv, #rp-max, #rp-pdf) */
+html body .ap-head + .card .rph2[data-rpx] :is(#csv, #hzcsv, #savcsv, #entcsv, #rp-max, #rp-pdf) {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  overflow: hidden !important;
+}
+
+/* Keep Policy module's .ap-head flush above its card */
+html body #vp-pg .ap-head {
+  margin-top: 10px;
+}
+
+/* Stress Test embedded report headers matching .ap-head icon-only buttons */
+html body .st-root .st-scen-head.ap-head-inline {
+  margin: 0;
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px solid var(--ds-border, var(--bd, #e2e8f0));
+  box-shadow: none;
+  padding: 12px 16px;
+  background: var(--ds-surface, var(--card, #ffffff));
+}
+
+html body .st-root .st-scen-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+html body .st-root .st-scen-actions .ap-hbtn.ap-hbtn-sq {
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-radius: 10px;
+}
+
+html body .st-root .st-scen-actions .ap-hbtn[hidden] {
+  display: none !important;
+}
+
+/* Mobile responsiveness (<= 768px & <= 480px) */
+@media (max-width: 768px) {
+  .ap-head {
+    padding: 10px 12px;
+    gap: 8px 10px;
+    border-radius: 12px;
+  }
+
+  .ap-head:not(.ap-head-keep-brand) .ap-brand-mark {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+  }
+
+  .ap-head:not(.ap-head-keep-brand) .ap-brand-txt strong {
+    font-size: 14.5px;
+  }
+
+  .ap-head:not(.ap-head-keep-brand) .ap-horizon-pill {
+    display: none;
+  }
+
+  .ap-head-acts {
+    margin-left: auto;
+    flex-wrap: nowrap;
+  }
+
+  .ap-head-acts .vr-rpt-client {
+    flex: 1 1 150px;
+    min-width: 0;
+    margin-right: 0;
+  }
+
+  html body #m .ap-head-acts select.vr-rpt-client-sel {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: none;
+    width: 100% !important;
+    font-size: 14px !important;
+  }
+
+  .ap-head-acts .ap-hbtn[data-rh-max],
+  .ap-head-acts .ap-hbtn[data-ap-max] {
+    display: none;
+  }
+
+  .ap-head:has(.vr-rpt-client) .ap-head-acts {
+    width: 100%;
+    margin-left: 0;
+    justify-content: flex-end;
+  }
+
+  .ap-head button,
+  .ap-hbtn {
+    touch-action: manipulation;
+  }
+}
+
+@media (max-width: 480px) {
+  .ap-head:has(.vr-rpt-client) .ap-head-acts {
+    flex-wrap: wrap;
+  }
+
+  html body #m .ap-head-acts .vr-rpt-client {
+    flex: 1 1 100%;
+  }
+}
+
+/* Print: hide executive header action buttons and client dropdowns */
+@media print {
+  .ap-head-acts,
+  .ap-head .vr-rpt-client,
+  .ap-hbtn {
+    display: none !important;
+  }
+
+  .ap-head {
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 0 0 8px !important;
+    margin-bottom: 8px !important;
+  }
+}

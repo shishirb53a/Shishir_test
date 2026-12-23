@@ -119,8 +119,16 @@ window.repSav=function(){
  var d=view();
  var sum=buildSavSummary(d);
  var clientSel=window.gppClientSelectHTML?window.gppClientSelectHTML():'';
+ var hasRh=typeof window.vrReportHeadHTML==='function';
+ var rh=hasRh?window.vrReportHeadHTML({
+  title:'Vriddhi',
+  subtitle:'Annual Savings',
+  pillHtml:'Financial Years: <b>'+d.rows.length+'Y</b>',
+  clientHtml:clientSel,
+  csvId:'savcsv'
+ }):'';
  var csvBtn=window.rptCsv?window.rptCsv('savcsv'):'<button type="button" id="savcsv" class="vr-ib vr-ib-csv" title="Copy as CSV" aria-label="Copy as CSV"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></button>';
- return '<div class="card mp-card vr-savpg"><div class="rph2" data-rpx><div class="rpt"><h2>Annual Savings Schedule</h2>'+(window.rptInfo||function(){return''})('Money you put in each financial year (April to March), by category. Interest is not included. · Category = the category you gave each holding · savings are yearly plus monthly additions · totals match the Amount deposited column in Annual Portfolio Projection · Age = age at the end of the financial year · Click a row to highlight it · Retired = the year you reach your retirement age · click a heading to sort','About this table')+'</div>'+clientSel+csvBtn+'</div>'+
+ return rh+'<div class="card mp-card vr-savpg"><div class="rph2" data-rpx><div class="rpt"><h2>Annual Savings Schedule</h2>'+(window.rptInfo||function(){return''})('Money you put in each financial year (April to March), by category. Interest is not included. · Category = the category you gave each holding · savings are yearly plus monthly additions · totals match the Amount deposited column in Annual Portfolio Projection · Age = age at the end of the financial year · Click a row to highlight it · Retired = the year you reach your retirement age · click a heading to sort','About this table')+'</div>'+(hasRh?'':clientSel)+csvBtn+'</div>'+
   '<div class="mp-ctrl-bar">'+window.rsDrops()+
   '<div class="tb"><input id="rq" type="search" placeholder="Search FY, age, category, amount…" aria-label="Search savings" value="'+esc(UI.rq)+'"><select id="rsf" aria-label="Sort by">'+buildSavSortOptions(d)+'</select><button id="rsd" aria-label="Toggle sort direction">'+(UI.rd>0?'▲':'▼')+'</button></div></div>'+
   sum+

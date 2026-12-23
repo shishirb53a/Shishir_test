@@ -109,7 +109,12 @@ window.entHydratePart=function(part){
 };
 window.repEnt=function(){
  CA=load();var p=pick(),d=p.d,
- head='';
+ head=typeof window.vrReportHeadHTML==='function'?window.vrReportHeadHTML({
+  title:'Vriddhi',
+  subtitle:'Entry Register',
+  pillHtml:'Entries: <b>'+d.all.length+'</b> across <b>'+d.L.length+' client'+(d.L.length===1?'':'s')+'</b>',
+  csvId:'entcsv'
+ }):'';
  if(!d.all.length)return head+'<div class="card mp-card vr-entpg"><div class="em">No holdings yet. Add a holding and its entry date will appear here.</div></div>';
  var so=[['ca','Entry date'],['client','Client'],['name','Holding'],['cat','Category'],['val','Current value'],['ma','Last edited']],
  rg=[['all','Added: any time'],['30','Added: last 30 days'],['90','Added: last 90 days'],['fy','Added: this financial year'],['unset','Entry date not set']];

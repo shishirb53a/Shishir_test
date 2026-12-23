@@ -200,7 +200,7 @@
       }
       el.hidden = true; el.innerHTML = ""; return;
     }
-    if (typeof UI !== "undefined" && (UI.tab === "Dashboard" || (UI.tab === "Holdings" && UI.hv == null && (!document.querySelector || document.querySelector("#m .hp-head"))) || (UI.tab === "Reports" && (!UI.rv || UI.rv === "year") && document.querySelector && document.querySelector("#m .ap-head"))) && typeof window.gppDashClient === "function") { el.hidden = true; el.innerHTML = ""; return; }
+    if (typeof UI !== "undefined" && (UI.tab === "Dashboard" || (UI.tab === "Holdings" && UI.hv == null && (!document.querySelector || document.querySelector("#m .hp-head"))) || (UI.tab === "Reports" && document.querySelector && document.querySelector("#m .ap-head"))) && typeof window.gppDashClient === "function") { el.hidden = true; el.innerHTML = ""; return; }
     if (typeof GP !== "undefined" && typeof UI !== "undefined" && GP.includes(UI.tab) && typeof window.gppBarHTML === "function") { el.hidden = false; el.innerHTML = window.gppBarHTML(true); return; }
     if (typeof UI !== "undefined" && UI.tab === "Retirement planner" && typeof RP !== "undefined" && RP && RP.tab === "report" && RP.rv !== "yy") {
       fhpEnsure();

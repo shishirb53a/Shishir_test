@@ -7,20 +7,26 @@ Reports:{k:'fwt3-order-reports',n:'reports',s:[['hdr','Header & report type'],['
 Help:{k:'fwt3-order-help',n:'help',s:[['hdr','Page header'],['docs','Help & documentation'],['topics','Topics'],['tips','Tips']]}};
 const O={};const ids=t=>T[t].s.map(s=>s[0]);
 const get=t=>{if(O[t])return O[t];let o=ids(t).slice();try{const a=JSON.parse(localStorage.getItem(T[t].k));if(Array.isArray(a))o=a.filter(k=>ids(t).includes(k)).concat(ids(t).filter(k=>!a.includes(k)))}catch(e){}return O[t]=o};
+const saveOrd=(t,o)=>{const c=T[t];if(!c)return;try{localStorage.setItem(c.k,JSON.stringify(o))}catch(e){}};
 const st=document.createElement('style');document.head.appendChild(st);
-const sig=(t,c)=>{const cl=c.className||'',h=(c.querySelector('h1,h2,h3')||{}).textContent||'';
+const sig=(t,c)=>{const cl=c.className||'';
 if(cl.includes('ordbar'))return null;if(c.id==='agk')return'kpi';if(cl.includes('agebar'))return'age';
 if(t==='Holdings')return cl.includes('hp-head')?'hdr':cl.includes('hp-kpi')?'summary':cl.includes('card')?'table':null;
-if(t==='Reports')return cl.includes('rph')?'hdr':cl.includes('rsel')?'filter':cl.includes('card')?'table':null;
-if(t==='Settings')return cl.includes('rph')?'hdr':/^Family/.test(h)?'family':/^General/.test(h)?'general':/^Appearance/.test(h)?'appearance':null;
+if(t==='Reports')return(cl.includes('rph')||cl.includes('ap-head'))?'hdr':cl.includes('rsel')?'filter':cl.includes('card')?'table':null;
+if(t==='Settings'){const h=(c.querySelector('h1,h2,h3')||{}).textContent||'';return cl.includes('rph')?'hdr':/^Family/.test(h)?'family':/^General/.test(h)?'general':/^Appearance/.test(h)?'appearance':null}
 if(t==='Help')return cl.includes('pb')?'hdr':cl.includes('card')?'docs':c.id==='hl'?'topics':cl.includes('mu')?'tips':null;return null};
-const apply=()=>{const t=UI.tab,c=T[t];if(!c)return;const o=get(t);try{localStorage.setItem(c.k,JSON.stringify(o))}catch(e){}
+const apply=()=>{const t=UI.tab,c=T[t];if(!c)return;const o=get(t);
 if(t==='Dashboard'){st.textContent=o.map((k,i)=>'#dsh>[data-sec="'+k+'"],#dsh #d2>[data-sec="'+k+'"]{order:'+i+'}').join('');return}
 st.textContent='';const m=document.getElementById('m');if(!m)return;
-let bar=m.querySelector(':scope>.ordbar');if(!bar){bar=document.createElement('div');bar.className='ordbar';bar.innerHTML=tr('<button type="button" id="ordb">Reorder sections</button>',1);m.insertBefore(bar,m.firstChild)}
-const els=[...m.children].filter(x=>x!==bar).map(x=>({x,k:sig(t,x)}));const rank=k=>k==null?-1:o.indexOf(k);
-const known=els.filter(e=>e.k!=null).sort((a,b)=>rank(a.k)-rank(b.k)),rest=els.filter(e=>e.k==null);
-const gp=rest.filter(e=>e.x.classList&&e.x.classList.contains('gpb')),rest2=rest.filter(e=>!gp.includes(e));const ordered=gp.concat(known,rest2);let idx=0,same=true;for(let ci=0;ci<m.children.length;ci++){if(m.children[ci]===bar)continue;if(m.children[ci]!==(ordered[idx]&&ordered[idx].x)){same=false;break}idx++}if(!same||idx!==ordered.length)ordered.forEach(e=>m.appendChild(e.x))};/* the Goal Planner sub-tab bar always stays on top */
+const kids=m.children;let bar=null,hasApHead=false;const raw=[];
+for(let i=0;i<kids.length;i++){const x=kids[i],cl=x.classList;if(cl&&cl.contains('ordbar')){bar=x;continue}if(t==='Reports'&&cl&&(cl.contains('ap-head')||(cl.contains('ap-wrap')&&x.querySelector&&x.querySelector(':scope>.ap-head'))))hasApHead=true;raw.push(x)}
+if(t==='Reports'&&hasApHead){if(bar&&bar.remove)bar.remove();bar=null}
+else if(!bar){bar=document.createElement('div');bar.className='ordbar';bar.innerHTML=tr('<button type="button" id="ordb">Reorder sections</button>',1);m.insertBefore(bar,m.firstChild)}
+const els=raw.map(x=>({x,k:sig(t,x)}));const rank=k=>k==null?-1:o.indexOf(k);
+const isApHead=e=>t==='Reports'&&e.x.classList&&e.x.classList.contains('ap-head');
+const apH=els.filter(isApHead),other=els.filter(e=>!isApHead(e));
+const known=other.filter(e=>e.k!=null).sort((a,b)=>rank(a.k)-rank(b.k)),rest=other.filter(e=>e.k==null);
+const gp=rest.filter(e=>e.x.classList&&e.x.classList.contains('gpb')),rest2=rest.filter(e=>!gp.includes(e));const ordered=gp.concat(apH,known,rest2);let idx=0,same=true;for(let ci=0;ci<m.children.length;ci++){if(m.children[ci]===bar)continue;if(m.children[ci]!==(ordered[idx]&&ordered[idx].x)){same=false;break}idx++}if(!same||idx!==ordered.length)ordered.forEach(e=>m.appendChild(e.x))};/* the Goal Planner sub-tab bar and .ap-head always stay on top */
 const nm=()=>Object.fromEntries(T[UI.tab].s);
 const html=()=>{const t=UI.tab,o=get(t),n=nm();return'<h2>Reorder '+T[t].n+' sections</h2><p class="mu">Use the arrows to move a section up or down. Your order is remembered on this device.</p><ul class="ordl">'+o.map((k,i)=>'<li><span class="ix">'+(i+1)+'</span><span class="n">'+n[k]+'</span><button type="button" data-mv="'+k+':-1" aria-label="Move '+n[k]+' up"'+(i?'':' disabled')+'>▲</button><button type="button" data-mv="'+k+':1" aria-label="Move '+n[k]+' down"'+(i<o.length-1?'':' disabled')+'>▼</button></li>').join('')+'</ul><div class="tb"><button type="button" data-mv="reset">Reset to default</button><button type="button" class="p" data-mv="done">Done</button></div>'};
 const r0=window.render;window.render=function(){const r=r0.apply(this,arguments);apply();return r};
@@ -28,8 +34,8 @@ apply();
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#ordb,[data-mv]');if(!b||!T[UI.tab])return;
 if(b.id==='ordb'){dg.innerHTML=tr(html(),1);dg.showModal();return}
 const v=b.dataset.mv,t=UI.tab;if(v==='done'){dg.close();return}
-let o=get(t);if(v==='reset')O[t]=ids(t).slice();else{const[k,d]=v.split(':'),i=o.indexOf(k),j=i+ +d;if(j<0||j>=o.length)return;o.splice(i,1);o.splice(j,0,k)}
-apply();dg.innerHTML=tr(html(),1);const f=dg.querySelector('[data-mv="'+v+'"]:not(:disabled)')||dg.querySelector('[data-mv="done"]');if(f)f.focus()});
+let o=get(t);if(v==='reset')O[t]=o=ids(t).slice();else{const[k,d]=v.split(':'),i=o.indexOf(k),j=i+ +d;if(j<0||j>=o.length)return;o.splice(i,1);o.splice(j,0,k)}
+saveOrd(t,o);apply();dg.innerHTML=tr(html(),1);const f=dg.querySelector('[data-mv="'+v+'"]:not(:disabled)')||dg.querySelector('[data-mv="done"]');if(f)f.focus()});
 })();
 (function(){const K='fwt2-fz';let v='2';try{v=localStorage.getItem(K)||'2'}catch(e){}
 const set=x=>{v=x;document.body.dataset.fz=x;try{localStorage.setItem(K,x)}catch(e){}};set(['0','2','3'].includes(v)?v:'2');

@@ -54,9 +54,9 @@ console.log('Running Vriddhi Visual Wealth Report tests...');
 
 test('index.html loads visual-report.js and visual-report.css in correct cascade order', () => {
   const iSt = html.indexOf('modules/stress-test/ui.js');
-  const iVwJs = html.indexOf('modules/visual-report/visual-report.js?v=4');
+  const iVwJs = html.indexOf('modules/visual-report/visual-report.js?v=5');
   const iFs = html.indexOf('modules/reports/financial-statement.css');
-  const iVwCss = html.indexOf('modules/visual-report/visual-report.css?v=3');
+  const iVwCss = html.indexOf('modules/visual-report/visual-report.css?v=4');
   const iMax = html.indexOf('modules/report-maximize/report-maximize.css');
   assert.ok(iVwJs > iSt, 'visual-report.js must load after stress-test/ui.js');
   assert.ok(iVwCss > iFs && iVwCss < iMax, 'visual-report.css must load after financial-statement.css and before report-maximize.css');

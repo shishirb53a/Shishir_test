@@ -28,10 +28,11 @@
   };
 
   const IC = {
-    max: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
-    min: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>',
-    pdf: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg>',
-    tune: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="9" cy="7" r="2.2"/><circle cx="15" cy="17" r="2.2"/></svg>'
+    brand: '<svg width="20" height="20" viewBox="3.5 2 27 27" fill="none" aria-hidden="true" focusable="false"><rect x="5.5" y="20" width="4.6" height="7" rx="2.3" fill="currentColor" opacity=".6"/><rect x="13.7" y="15" width="4.6" height="12" rx="2.3" fill="currentColor" opacity=".82"/><rect x="21.9" y="11" width="4.6" height="16" rx="2.3" fill="currentColor"/><path d="M24.2 9.6C23.6 6 25.6 3.6 29 3.2c.4 3.5-1.5 6-4.8 6.4z" fill="currentColor"/><path d="M24.2 9.6C24.4 7 22.7 5.1 20 4.6c-.3 2.8 1.4 4.8 4.2 5z" fill="currentColor" opacity=".82"/></svg>',
+    max: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
+    min: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>',
+    pdf: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>',
+    tune: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="9" cy="7" r="2.2"/><circle cx="15" cy="17" r="2.2"/></svg>'
   };
 
   function esc(s) {
@@ -960,20 +961,23 @@
 
         <header class="vw-head">
           <div class="vw-head-top">
-            <div class="vw-title-wrap">
-              <h2>360\u00b0 Visual Wealth Report</h2>
-              <p class="vw-sub">Unified executive view for ${esc(m.client.name)} \u00b7 ${esc(m.generatedOn)} \u00b7 Live projections from saved plans</p>
+            <div class="vw-title-wrap ap-brand">
+              <div class="ap-brand-mark">${IC.brand}</div>
+              <div class="ap-brand-txt">
+                <h2>360\u00b0 Visual Wealth Report</h2>
+                <p class="vw-sub">Unified executive view for ${esc(m.client.name)} \u00b7 ${esc(m.generatedOn)} \u00b7 Live projections from saved plans</p>
+              </div>
             </div>
-            <div class="vw-actions">
+            <div class="vw-actions ap-head-acts">
               <div class="vw-custom-wrap">
-                <button type="button" class="vw-btn" data-vw-ctl="custom" aria-expanded="${st.customOpen}" aria-controls="vw-pop">${IC.tune}<span>Customize charts</span></button>
+                <button type="button" class="vw-btn vw-btn-icon ap-hbtn ap-hbtn-sq" data-vw-ctl="custom" aria-expanded="${st.customOpen}" aria-controls="vw-pop" title="Customize charts" aria-label="Customize charts">${IC.tune}</button>
                 <div class="vw-pop" id="vw-pop" data-vw-pop${st.customOpen ? "" : " hidden"}>
                   <div class="vw-pop-hd"><span>Visible charts</span><button type="button" class="vw-link-btn" data-vw-ctl="vis-all">Show all</button></div>
                   ${customChecks}
                 </div>
               </div>
-              <button type="button" class="vw-btn vw-btn-icon" data-vw-ctl="max" aria-pressed="${st.max}" title="${st.max ? "Restore report" : "Maximize report"}" aria-label="${st.max ? "Restore report" : "Maximize report"}">${st.max ? IC.min : IC.max}</button>
-              <button type="button" class="vw-btn vw-btn-pri" data-vw-ctl="pdf">${IC.pdf}<span>Export PDF</span></button>
+              <button type="button" class="vw-btn vw-btn-icon ap-hbtn ap-hbtn-sq" data-vw-ctl="max" aria-pressed="${st.max}" title="${st.max ? "Restore report" : "Maximize / Restore report"}" aria-label="${st.max ? "Restore report" : "Maximize / Restore report"}">${st.max ? IC.min : IC.max}</button>
+              <button type="button" class="vw-btn vw-btn-icon ap-hbtn ap-hbtn-sq" data-vw-ctl="pdf" title="Print / Export PDF" aria-label="Print / Export PDF">${IC.pdf}</button>
             </div>
           </div>
 

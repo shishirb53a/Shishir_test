@@ -547,7 +547,14 @@
       + '<select id="vp-sort" aria-label="Sort by">' + sortOpts + '</select>'
       + '<button id="vp-dir" type="button" aria-label="Toggle sort direction">' + (sort.d > 0 ? '\u25b2' : '\u25bc') + '</button>'
       + '</div></div>';
-    return '<div class="card mp-card vp-card"><div class="rph2 vp-h" data-rpx><div class="rpt"><h2>' + esc(title) + '</h2>' + infoBtn + '</div>' + csvBtn + '</div>' + ctrlBar + '<div id="vpr">' + repHtml() + '</div></div>';
+    var polCnt = V.count();
+    var rh = typeof window.vrReportHeadHTML === 'function' ? window.vrReportHeadHTML({
+      title: 'Vriddhi',
+      subtitle: 'Policy Reports',
+      pillHtml: 'Policies: <b>' + polCnt + '</b>',
+      csvId: 'csv'
+    }) : '';
+    return rh + '<div class="card mp-card vp-card"><div class="rph2 vp-h" data-rpx><div class="rpt"><h2>' + esc(title) + '</h2>' + infoBtn + '</div>' + csvBtn + '</div>' + ctrlBar + '<div id="vpr">' + repHtml() + '</div></div>';
   }
   function repHtml(renderMode) {
     var mode = ST.rep, p = pickRep(mode);

@@ -274,7 +274,16 @@ function reportMarkup(plans){
  var selected=rangePlan(plans),
  sortOpts=[['val','Value on date'],['name','Holding'],['cat','Category'],['pct','% of total'],['basis','Basis']];
  setTimeout(function(){if(window.RCOLS&&typeof document!=='undefined'&&document.getElementById&&document.getElementById('rr'))window.RCOLS.apply(document.getElementById('rr'),'vdate')},0);
- return'<div class="card mp-card vod-page"><div class="rph2" data-rpx><div class="rpt"><h2>Value on Date</h2>'+(window.rptInfo?window.rptInfo('Portfolio value on a selected date. Future dates use the Monthly Portfolio Projection engine. On or before today, the nearest saved holding snapshot on or before that date is used when available; otherwise the projection engine is used. A holding added after the date is excluded. Daily values between monthly projection rows are accrued from the engine values; the first of each month matches the Monthly Portfolio Projection report. Click any row to highlight it.','About this report'):'')+'</div>'+(window.gppClientSelectHTML?window.gppClientSelectHTML():'')+(window.rptCsv?window.rptCsv('csv'):'<button type="button" id="csv" class="vr-ib vr-ib-csv" title="Copy as CSV" aria-label="Copy as CSV"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></button>')+'</div>'+
+ var clientSel=window.gppClientSelectHTML?window.gppClientSelectHTML():'',
+ hasRh=typeof window.vrReportHeadHTML==='function',
+ rh=hasRh?window.vrReportHeadHTML({
+  title:'Vriddhi',
+  subtitle:'Value on Date',
+  pillHtml:'As of: <b id="rh-vod-dt">'+escape(displayDate(ST.date))+'</b>',
+  clientHtml:clientSel,
+  csvId:'csv'
+ }):'';
+ return rh+'<div class="card mp-card vod-page"><div class="rph2" data-rpx><div class="rpt"><h2>Value on Date</h2>'+(window.rptInfo?window.rptInfo('Portfolio value on a selected date. Future dates use the Monthly Portfolio Projection engine. On or before today, the nearest saved holding snapshot on or before that date is used when available; otherwise the projection engine is used. A holding added after the date is excluded. Daily values between monthly projection rows are accrued from the engine values; the first of each month matches the Monthly Portfolio Projection report. Click any row to highlight it.','About this report'):'')+'</div>'+(hasRh?'':clientSel)+(window.rptCsv?window.rptCsv('csv'):'<button type="button" id="csv" class="vr-ib vr-ib-csv" title="Copy as CSV" aria-label="Copy as CSV"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></button>')+'</div>'+
   '<div class="tb vod-toolbar">'+sliderMarkup(selected)+'<div class="vod-date-wrap"><span class="vod-select-label">Date</span><button type="button" class="vod-date" data-vod="toggle" aria-haspopup="dialog" aria-label="Choose report date, '+escape(displayDate(ST.date))+'" aria-expanded="'+ST.open+'">'+escape(displayDate(ST.date))+' <span aria-hidden="true">▾</span></button>'+calendarMarkup(plans)+'</div></div>'+
   '<div class="mp-ctrl-bar vod-ctrl-bar">'+window.rsDrops()+'<div class="tb vod-tools"><input id="vod-q" type="search" aria-label="Search holdings" placeholder="Search holding, category, basis…" value="'+escape(ST.query)+'"><select id="vod-s" aria-label="Sort by">'+sortOpts.map(function(o){return'<option value="'+o[0]+'"'+(ST.sort===o[0]?' selected':'')+'>Sort: '+o[1]+'</option>'}).join('')+'</select><button id="vod-d" type="button" aria-label="Toggle sort direction">'+(ST.direction>0?'▲':'▼')+'</button></div></div>'+
   '<div id="rr"><div id="vod-body">'+bodyHTML(plans)+'</div></div></div>'
@@ -282,6 +291,7 @@ function reportMarkup(plans){
 function drawBody(skipSnapshots){
  syncSortControls();
  if(typeof document==='undefined'||!document.getElementById)return;
+ var rhDt=document.getElementById('rh-vod-dt');if(rhDt)rhDt.textContent=displayDate(ST.date);
  var p=document.getElementById('vod-body');if(!p)return;
  var plans=selectedPlans();if(!skipSnapshots&&!window.repSel().none)ensureSnapshots(plans,ST.date);p.innerHTML=bodyHTML(plans);
  var rr=document.getElementById('rr');
