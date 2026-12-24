@@ -44,7 +44,7 @@ assert.ok(!rhCss.includes('main#m:has(.ap-head) > .ordbar'), 'Removed redundant 
 
 // 2. index.html cascade order
 const iFs = html.indexOf('modules/reports/financial-statement.css');
-const iRhCss = html.indexOf('modules/reports/report-header.css?v=3');
+const iRhCss = html.indexOf('modules/reports/report-header.css?v=5');
 const iApCss = html.indexOf('modules/reports/annual-projection.css');
 const iRhJs = html.indexOf('modules/reports/report-header.js?v=1');
 const iApJs = html.indexOf('modules/reports/annual-projection.js');

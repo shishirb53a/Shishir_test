@@ -96,26 +96,82 @@
   /* ---------- shell: top bar, bottom navigation, page router ---------- */
   function bar() { return ''; }
   function nav() { return ''; }
-  function clientBar() {
-    var L = V.clients(), active = L.filter(function (c) { return c.active; })[0], n = V.list().length, nm = active ? active.name : '';
-    var ini = nm.split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w.charAt(0).toUpperCase(); }).join('') || 'P';
-    return '<div class="vp-top"><span class="vp-av" aria-hidden="true">' + esc(ini) + '</span><div class="vp-who"><span class="vp-eb">Policy plan prepared for</span><div class="vp-wr"><label for="vp-client" class="vp-sr">Policy client</label><select id="vp-client" aria-label="Policy client">'
+  function clientControls() {
+    var L = V.clients(), active = L.filter(function (c) { return c.active; })[0], nm = active ? active.name : '';
+    var selHtml = '<div class="vr-rpt-client"><label class="vr-rpt-client-l" for="vp-client">Client</label><select id="vp-client" class="vr-rpt-client-sel" aria-label="Policy client">'
       + L.map(function (c) { return '<option value="' + esc(c.id) + '"' + (c.active ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join('')
-      + '</select><details class="vp-more vp-cm"><summary aria-label="Client options">\u22ef</summary><div class="vp-menu"><button type="button" data-vpc="add">Add client</button>' + (active ? '<button type="button" data-vpc="rename">Rename</button><button type="button" class="d" data-vpc="delete">Delete</button>' : '') + '</div></details></div></div>'
-      + '<span class="vp-sp"></span><span class="vp-meta">' + plural(n, 'policy', 'policies') + '</span></div>';
+      + '</select></div>';
+    var menuHtml = '<details class="vp-more vp-cm"><summary aria-label="Client options" title="Client options">\u22ef</summary><div class="vp-menu"><button type="button" data-vpc="add">Add client</button>' + (active ? '<button type="button" data-vpc="rename">Rename</button><button type="button" class="d" data-vpc="delete">Delete</button>' : '') + '</div></details>';
+    return { list: L, active: active, name: nm, selHtml: selHtml, menuHtml: menuHtml };
   }
-  function body() {
+  function policyReportHead(polCnt) {
+    var cc = clientControls();
+    if (typeof window.vrReportHeadHTML !== 'function') {
+      return '<header class="ap-head"><div class="ap-head-left"><div class="ap-brand"><div class="ap-brand-txt"><strong>Vriddhi</strong><span>Policy Reports</span></div></div><div class="ap-horizon-pill"><span>Policies: <b>' + polCnt + '</b></span></div></div><div class="ap-head-acts">' + cc.selHtml + cc.menuHtml + '</div></header>';
+    }
+    return window.vrReportHeadHTML({
+      title: 'Vriddhi',
+      subtitle: 'Policy Reports',
+      pillHtml: 'Policies: <b>' + polCnt + '</b>',
+      clientHtml: cc.selHtml,
+      extraActsHtml: cc.menuHtml,
+      csvId: polCnt > 0 ? 'csv' : false,
+      max: polCnt > 0,
+      pdf: polCnt > 0
+    });
+  }
+  function clientBar(summary) {
+    var cc = clientControls(), n = V.list().length, nm = cc.name;
+    var ini = nm.split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w.charAt(0).toUpperCase(); }).join('') || 'P';
+    var bits = [];
+    if (n > 0) {
+      var s = summary || V.summary();
+      bits.push(plural(n, 'policy', 'policies'));
+      bits.push(f(s.payRegular) + ' regular payouts');
+      if (s.payLump > 0) bits.push(f(s.payLump) + ' maturity');
+    } else {
+      bits.push('0 policies');
+      bits.push('Add your first insurance policy');
+    }
+    var addHtml = n > 0 ? addBtn() : '';
+    return '<header class="vp-top dz-hero">'
+      + '<div class="dz-hl"><div class="dz-who"><span class="fhp-av sm vp-av" aria-hidden="true">' + esc(ini) + '</span>'
+      + '<div class="fhp-ht vp-who"><span class="fhp-eb vp-eb">Policy plan prepared for</span>'
+      + '<div class="dz-nr"><h2 class="fhp-nm sm">' + esc(nm || 'My policies') + '</h2>'
+      + (bits.length ? '<span class="fhp-sub">' + esc(bits.join(' \u00b7 ')) + '</span>' : '')
+      + '</div></div></div></div>'
+      + '<div class="dz-hr">' + cc.selHtml + cc.menuHtml + addHtml + '</div>'
+      + '</header>';
+  }
+  function body(summary) {
     switch (ST.page) {
-      case 'rep': return pRep(); default: return pList();
+      case 'rep': return pRep(); default: return pList(summary);
     }
   }
-  function page() { return '<div id="vp-pg">' + clientBar() + body() + '</div>'; }
+  function page() {
+    if (ST.page === 'rep') return '<div id="vp-pg">' + pRep() + '</div>';
+    var s = V.list().length > 0 ? V.summary() : null;
+    return '<div id="vp-pg">' + clientBar(s) + body(s) + '</div>';
+  }
   function syncNav() {
     if (window.VRNavSidebar && typeof window.VRNavSidebar.refresh === 'function') window.VRNavSidebar.refresh();
     if (window.VRMobileDrawer && typeof window.VRMobileDrawer.refresh === 'function') window.VRMobileDrawer.refresh();
     if (ST.page === 'rep' && typeof window.vrReportFit === 'function') window.vrReportFit(true);
   }
-  function refresh() { invalidateRepCache(); var el = $$('vp-pg'); if (el) { el.innerHTML = clientBar() + body(); fit(); syncNav(); } else render(); }
+  function refresh() {
+    invalidateRepCache();
+    var el = $$('vp-pg');
+    if (el) {
+      if (ST.page === 'rep') {
+        el.innerHTML = pRep();
+      } else {
+        var s = V.list().length > 0 ? V.summary() : null;
+        el.innerHTML = clientBar(s) + body(s);
+      }
+      fit();
+      syncNav();
+    } else render();
+  }
   function go(p, rep) {
     if (rep && REPS.some(function (k) { return k[0] === rep; })) {
       if (ST.rep !== rep) { ST.rq = ''; ST.rf = 'all'; ST.sel = null; }
@@ -127,9 +183,9 @@
   }
 
   /* ---------- POLICIES (management) ---------- */
-  function pList() {
-    var P = sorted(), t = today(), q = ST.q.trim().toLowerCase(), out = '';
-    if (!P.length) return head('Policies', 'Add the insurance policies you hold.', '') + empty() + sharing();
+  function pList(summary) {
+    var P = sorted(), t = today(), q = ST.q.trim().toLowerCase();
+    if (!P.length) return empty() + sharing();
     var cnt = {}; P.forEach(function (o) { var k = V.status(o.x, t); cnt[k] = (cnt[k] || 0) + 1; });
     if (ST.sf !== 'all' && !cnt[ST.sf]) ST.sf = 'all';
     var L = P.filter(function (o) {
@@ -138,7 +194,7 @@
     });
     var lab = { paying: 'Paying', payout: 'Payout', upcoming: 'Upcoming', matured: 'Matured' };
     var chips = [['all', 'All', P.length]].concat(Object.keys(V.STATUS).filter(function (k) { return cnt[k]; }).map(function (k) { return [k, lab[k] || V.STATUS[k], cnt[k]]; }));
-    var s = V.summary(), np = s.nextPayout, nm = s.nextMaturity, hasP = s.premTotal > 0;
+    var s = summary || V.summary(), np = s.nextPayout, nm = s.nextMaturity, hasP = s.premTotal > 0;
     var box = function (ico, cls, k, v, sub) { return '<div class="vp-st3"><span class="vp-si ' + cls + '" aria-hidden="true">' + ic(ico) + '</span><div><span class="vp-k2">' + k + '</span><b>' + v + '</b><small>' + sub + '</small></div></div>'; };
     var stats = '<div class="vp-stats">'
       + box('<path d="M3 7h15a3 3 0 0 1 3 3v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/><path d="M3 7l12-3v3M16 14h2"/>', 'po', 'Total back', f(s.payRegular + s.payLump), f(s.payRegular) + ' payouts + ' + f(s.payLump) + ' maturity')
@@ -147,8 +203,7 @@
       + box('<path d="M5 21V4M5 4h12l-2 4 2 4H5"/>', 'mt', 'Next maturity', nm ? V.fmtDate(nm.date) : '\u2014', nm ? EN(nm.name) + (nm.amount > 0 ? ' \u00b7 ' + f(nm.amount) : '') : 'No upcoming maturity') + '</div>';
     var tools = '<div class="vp-tools"><input type="search" id="vp-q" placeholder="Search" aria-label="Search policies" value="' + esc(ST.q) + '"><div class="vp-chips" role="group" aria-label="Filter by status">'
       + chips.map(function (c) { return '<button type="button" class="vp-chipb" data-vp="sf" data-v="' + c[0] + '" aria-pressed="' + (ST.sf === c[0]) + '">' + c[1] + ' <small>' + c[2] + '</small></button>'; }).join('') + '</div></div>';
-    var hd = head('Policies', plural(P.length, 'policy', 'policies') + ' \u00b7 ' + f(s.payRegular) + ' regular payouts' + (s.payLump ? ' + ' + f(s.payLump) + ' maturity' : ''), addBtn());
-    return hd + stats + tools + '<div id="vp-list">' + listBody(L, P.length) + '</div>' + sharing();
+    return stats + tools + '<div id="vp-list">' + listBody(L, P.length) + '</div>' + sharing();
   }
   function listBody(L, all) {
     if (!L.length) return '<div class="card"><div class="em">No policy matches. Clear the search or the status filter.</div></div>';
@@ -531,7 +586,9 @@
     return '<div class="vp-cards">' + cards + totalCard + '</div>';
   }
   function pRep() {
-    if (!V.count()) return empty();
+    var polCnt = V.count();
+    var rh = policyReportHead(polCnt);
+    if (!polCnt) return rh + empty();
     var ds = getRepDataset(ST.rep), sort = normalizeRepSort(ST.rep, ds);
     var title = REPS.filter(function (k) { return k[0] === ST.rep; })[0][1];
     var infoBtn = typeof window.rptInfo === 'function' ? window.rptInfo(REP_INFO[ST.rep] || '', 'About this table') : '';
@@ -547,13 +604,6 @@
       + '<select id="vp-sort" aria-label="Sort by">' + sortOpts + '</select>'
       + '<button id="vp-dir" type="button" aria-label="Toggle sort direction">' + (sort.d > 0 ? '\u25b2' : '\u25bc') + '</button>'
       + '</div></div>';
-    var polCnt = V.count();
-    var rh = typeof window.vrReportHeadHTML === 'function' ? window.vrReportHeadHTML({
-      title: 'Vriddhi',
-      subtitle: 'Policy Reports',
-      pillHtml: 'Policies: <b>' + polCnt + '</b>',
-      csvId: 'csv'
-    }) : '';
     return rh + '<div class="card mp-card vp-card"><div class="rph2 vp-h" data-rpx><div class="rpt"><h2>' + esc(title) + '</h2>' + infoBtn + '</div>' + csvBtn + '</div>' + ctrlBar + '<div id="vpr">' + repHtml() + '</div></div>';
   }
   function repHtml(renderMode) {

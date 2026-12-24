@@ -364,9 +364,60 @@
       return `<span class="rpi" tabindex="0" role="button" aria-label="${esc(label || "About this table")}"><span class="rpi-i" aria-hidden="true">i</span><span class="rpi-t" role="tooltip">${esc(text)}</span></span>`;
     }
 
-    function bar() {
+    const ST_BRAND_FALLBACK = '<svg width="20" height="20" viewBox="3.5 2 27 27" fill="none" aria-hidden="true" focusable="false"><rect x="5.5" y="20" width="4.6" height="7" rx="2.3" fill="currentColor" opacity=".6"/><rect x="13.7" y="15" width="4.6" height="12" rx="2.3" fill="currentColor" opacity=".82"/><rect x="21.9" y="11" width="4.6" height="16" rx="2.3" fill="currentColor"/><path d="M24.2 9.6C23.6 6 25.6 3.6 29 3.2c.4 3.5-1.5 6-4.8 6.4z" fill="currentColor"/><path d="M24.2 9.6C24.4 7 22.7 5.1 20 4.6c-.3 2.8 1.4 4.8 4.2 5z" fill="currentColor" opacity=".82"/></svg>';
+    const ST_PILL_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 17 6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg>';
+
+    function scenActionBtns() {
+      const hasCustomW = Object.keys(wMap("scen")).length > 0;
+      const wResetBtn = `<button type="button" class="st-btn st-wreset-btn ap-hbtn ap-hbtn-sq" data-st-wreset${hasCustomW ? "" : " hidden"} title="Restore default column widths" aria-label="Restore default column widths">${IC_RESET}</button>`;
+      const csvBtn = `<button type="button" class="st-btn st-csv-btn vr-ib vr-ib-csv ap-hbtn ap-hbtn-sq" data-st-csv="scen" title="Export / Copy CSV" aria-label="Export / Copy CSV">${IC_CSV}</button>`;
+      const pdfBtn = `<button type="button" class="st-btn st-pdf-btn vr-ib vr-ib-pdf ap-hbtn ap-hbtn-sq" data-st-pdf="scen" title="Print / Export PDF" aria-label="Print / Export PDF">${IC_PDF}</button>`;
+      const maxBtn = `<button type="button" class="st-btn st-max-btn vr-ib vr-ib-max ap-hbtn ap-hbtn-sq" data-st-max aria-pressed="${st.max}" title="${st.max ? "Restore (Esc)" : "Maximize / Restore table"}" aria-label="${st.max ? "Restore table" : "Maximize / Restore table"}">${st.max ? IC_MIN : IC_MAX}</button>`;
+      return `${wResetBtn}${csvBtn}${maxBtn}${pdfBtn}`;
+    }
+    function engActionBtns() {
+      const hasEngW = Object.keys(wMap("eng")).length > 0;
+      const engWResetBtn = `<button type="button" class="st-btn st-wreset-btn ap-hbtn ap-hbtn-sq" data-st-eng-wreset${hasEngW ? "" : " hidden"} title="Restore default column widths" aria-label="Restore default column widths">${IC_RESET}</button>`;
+      const engCsvBtn = `<button type="button" class="st-btn st-csv-btn vr-ib vr-ib-csv ap-hbtn ap-hbtn-sq" data-st-csv="eng" title="Export / Copy CSV" aria-label="Export / Copy CSV">${IC_CSV}</button>`;
+      const engPdfBtn = `<button type="button" class="st-btn st-pdf-btn vr-ib vr-ib-pdf ap-hbtn ap-hbtn-sq" data-st-pdf="eng" title="Print / Export PDF" aria-label="Print / Export PDF">${IC_PDF}</button>`;
+      const maxBtn = `<button type="button" class="st-btn st-max-btn vr-ib vr-ib-max ap-hbtn ap-hbtn-sq" data-st-eng-max aria-pressed="${st.engMax}" title="${st.engMax ? "Restore (Esc)" : "Maximize / Restore table"}" aria-label="${st.engMax ? "Restore table" : "Maximize / Restore table"}">${st.engMax ? IC_MIN : IC_MAX}</button>`;
+      return `${engWResetBtn}${engCsvBtn}${maxBtn}${engPdfBtn}`;
+    }
+    function headMetaFor(tab, R) {
+      if (!R) return { sub: "Stress Test", pill: "Plan incomplete" };
+      if (tab === "settings") return { sub: "Stress Test \u00b7 Settings", pill: "Shocks: <b>Saved per client</b>" };
+      if (tab === "engine") return { sub: "Stress Test \u00b7 Engine & Notes", pill: `Horizon: <b>${R.base.planYears}Y</b> (Age ${R.base.age + R.base.planYears})` };
+      return { sub: "Stress Test \u00b7 Scenarios", pill: `Plan: <b>${R.base.planYears}Y</b> \u00b7 ${R.summary.fullPlan}/14 cover` };
+    }
+    function syncTopHead() {
+      const subEl = host.querySelector("[data-st-head-sub]");
+      const pillEl = host.querySelector("[data-st-head-pill]");
+      const meta = headMetaFor(st.tab, st.result);
+      if (subEl) subEl.textContent = meta.sub;
+      if (pillEl) pillEl.innerHTML = meta.pill;
+      host.querySelectorAll("[data-st-head-acts]").forEach(el => {
+        el.hidden = el.getAttribute("data-st-head-acts") !== st.tab;
+      });
+    }
+    function bar(R) {
       const opts = P.clients().map(c => `<option value="${esc(c.id)}"${c.id === st.client ? " selected" : ""}>${esc(c.name)}</option>`).join("");
-      return `<div class="st-bar"><h1>Stress Test</h1><label>Client <select data-st="client">${opts}</select></label></div>`;
+      const icons = (typeof window !== "undefined" && window.vrReportHeadIcons) || {};
+      const brandSvg = icons.brand || ST_BRAND_FALLBACK;
+      const pillSvg = icons.pill || ST_PILL_SVG;
+      const meta = headMetaFor(st.tab, R);
+      const clientSel = `<div class="vr-rpt-client"><label class="vr-rpt-client-l" for="st-client-sel">Client</label><select id="st-client-sel" class="vr-rpt-client-sel" data-st="client" aria-label="Client">${opts}</select></div>`;
+      const acts = R
+        ? `<div class="st-head-acts-grp" data-st-head-acts="scenarios"${st.tab === "scenarios" ? "" : " hidden"}>${st.max ? "" : scenActionBtns()}</div>` +
+          `<div class="st-head-acts-grp" data-st-head-acts="settings"${st.tab === "settings" ? "" : " hidden"}><button type="button" class="st-btn p" data-st="apply"${st.dirty ? "" : " disabled"}>Apply</button><button type="button" class="st-btn" data-st="reset">Reset to defaults</button></div>` +
+          `<div class="st-head-acts-grp" data-st-head-acts="engine"${st.tab === "engine" ? "" : " hidden"}>${st.engMax ? "" : engActionBtns()}</div>`
+        : "";
+      return `<header class="ap-head st-top-head">` +
+        `<div class="ap-head-left">` +
+          `<div class="ap-brand"><div class="ap-brand-mark">${brandSvg}</div><div class="ap-brand-txt"><strong>Vriddhi</strong><span data-st-head-sub>${esc(meta.sub)}</span></div></div>` +
+          `<div class="ap-horizon-pill">${pillSvg}<span data-st-head-pill>${meta.pill}</span><i class="ap-horizon-dot" aria-hidden="true"></i></div>` +
+        `</div>` +
+        `<div class="ap-head-acts">${clientSel}${acts}</div>` +
+      `</header>`;
     }
     function bottomNav() {
       return bottomNavHtml(st.tab, st.dirty);
@@ -573,15 +624,11 @@
       const clientName = (P.clients().find(c => c.id === st.client) || {}).name || "Active plan";
       const cols = activeCols();
       const extraClass = (st.max ? " st-max" : "") + (cols.hasStart ? " st-wide-cols" : "");
-      const hasCustomW = Object.keys(wMap("scen")).length > 0;
-      const wResetBtn = `<button type="button" class="st-btn st-wreset-btn ap-hbtn ap-hbtn-sq" data-st-wreset${hasCustomW ? "" : " hidden"} title="Restore default column widths" aria-label="Restore default column widths">${IC_RESET}</button>`;
-      const csvBtn = `<button type="button" class="st-btn st-csv-btn vr-ib vr-ib-csv ap-hbtn ap-hbtn-sq" data-st-csv="scen" title="Export / Copy CSV" aria-label="Export / Copy CSV">${IC_CSV}</button>`;
-      const pdfBtn = `<button type="button" class="st-btn st-pdf-btn vr-ib vr-ib-pdf ap-hbtn ap-hbtn-sq" data-st-pdf="scen" title="Print / Export PDF" aria-label="Print / Export PDF">${IC_PDF}</button>`;
-      const maxBtn = `<button type="button" class="st-btn st-max-btn vr-ib vr-ib-max ap-hbtn ap-hbtn-sq" data-st-max aria-pressed="${st.max}" title="${st.max ? "Restore (Esc)" : "Maximize / Restore table"}" aria-label="${st.max ? "Restore table" : "Maximize / Restore table"}">${st.max ? IC_MIN : IC_MAX}</button>`;
       const aboutTip = `Each scenario runs up to 70 years. Base Case matches the live Retirement Planner · Click a row to highlight it · Drag column header edges to resize (double-click to auto-fit) · Use Outcome, Scenarios, and Columns dropdowns to filter or customize columns.`;
       const sortOpts = SORT_OPTS.map(([k, lbl]) => `<option value="${k}"${st.sortKey === k ? " selected" : ""}>Sort: ${esc(lbl)}</option>`).join("");
+      const inlineActs = st.max ? `<div class="st-scen-actions ap-head-acts">${scenActionBtns()}</div>` : "";
       return `<div class="st-main"><div class="card mp-card st-card st-scen-card${extraClass}">` +
-        `<div class="rph2 st-scen-head ap-head-inline" data-rpx><div class="rpt"><h2>How long does the corpus last under each condition?</h2>${infoBtn(aboutTip, "About this table")}</div><div class="st-scen-actions ap-head-acts">${wResetBtn}${csvBtn}${maxBtn}${pdfBtn}</div></div>` +
+        `<div class="rph2 st-scen-head ap-head-inline" data-rpx><div class="rpt"><h2>How long does the corpus last under each condition?</h2>${infoBtn(aboutTip, "About this table")}</div>${inlineActs}</div>` +
         `<p class="st-note st-scen-sub" id="st-scen-sub">${esc(clientName)} · <span data-st-count>${rows.length} of 14 scenarios shown</span> · ${R.summary.fullPlan} of 14 cover the ${R.base.planYears}-year plan.</p>` +
         `<div class="mp-ctrl-bar st-ctrl-bar">${scenDrops(R)}<div class="tb st-tb-bar"><input id="st-rq" type="search" placeholder="Search scenario, survival, age, amount…" aria-label="Search scenarios" value="${esc(st.rq)}"><select id="st-rsf" aria-label="Sort by">${sortOpts}</select><button type="button" id="st-rsd" aria-label="Toggle sort direction" title="Toggle sort direction">${st.sortDir > 0 ? "▲" : "▼"}</button></div></div>` +
         `<div id="st-rr">${scenRowsHTML(R)}</div>` +
@@ -596,7 +643,6 @@
       return `<div class="st-card st-set-panel" aria-label="Stress settings">
         <div class="st-chead">
           <div><h2>Stress settings</h2><p class="st-note">Adjust how severe each shock is. Changes are saved per client.</p></div>
-          <div class="st-acts st-acts-top"><button type="button" class="st-btn p" data-st="apply" disabled>Apply</button><button type="button" class="st-btn" data-st="reset">Reset to defaults</button></div>
         </div>
         <div class="st-sgrid">${fields}</div>
       </div>`;
@@ -777,15 +823,11 @@
       const idx = engActiveScenIdx(R);
       const rows = idx.length ? engFilteredRows(R, idx) : [];
       const clientName = (P.clients().find(c => c.id === st.client) || {}).name || "Active plan";
-      const hasEngW = Object.keys(wMap("eng")).length > 0;
-      const engWResetBtn = `<button type="button" class="st-btn st-wreset-btn ap-hbtn ap-hbtn-sq" data-st-eng-wreset${hasEngW ? "" : " hidden"} title="Restore default column widths" aria-label="Restore default column widths">${IC_RESET}</button>`;
-      const engCsvBtn = `<button type="button" class="st-btn st-csv-btn vr-ib vr-ib-csv ap-hbtn ap-hbtn-sq" data-st-csv="eng" title="Export / Copy CSV" aria-label="Export / Copy CSV">${IC_CSV}</button>`;
-      const engPdfBtn = `<button type="button" class="st-btn st-pdf-btn vr-ib vr-ib-pdf ap-hbtn ap-hbtn-sq" data-st-pdf="eng" title="Print / Export PDF" aria-label="Print / Export PDF">${IC_PDF}</button>`;
-      const maxBtn = `<button type="button" class="st-btn st-max-btn vr-ib vr-ib-max ap-hbtn ap-hbtn-sq" data-st-eng-max aria-pressed="${st.engMax}" title="${st.engMax ? "Restore (Esc)" : "Maximize / Restore table"}" aria-label="${st.engMax ? "Restore table" : "Maximize / Restore table"}">${st.engMax ? IC_MIN : IC_MAX}</button>`;
       const aboutTip = "Year-by-year closing balances for all 14 scenarios over 70 years. Use Outcome, Scenarios, and Columns dropdowns to pick columns, drag column edges to resize (double-click to auto-fit), click any header to sort, or click a row to highlight that year.";
       const sortOptHTML = engSortOptsHTML(R, idx);
+      const inlineActs = st.engMax ? `<div class="st-scen-actions ap-head-acts">${engActionBtns()}</div>` : "";
       return `<div class="st-main"><div class="card mp-card st-card st-eng-card${st.engMax ? " st-max st-wide-cols" : ""}">` +
-        `<div class="rph2 st-scen-head ap-head-inline" data-rpx><div class="rpt"><h2>Year-by-year money balance for each scenario</h2>${infoBtn(aboutTip, "About this table")}</div><div class="st-scen-actions ap-head-acts">${engWResetBtn}${engCsvBtn}${maxBtn}${engPdfBtn}</div></div>` +
+        `<div class="rph2 st-scen-head ap-head-inline" data-rpx><div class="rpt"><h2>Year-by-year money balance for each scenario</h2>${infoBtn(aboutTip, "About this table")}</div>${inlineActs}</div>` +
         `<p class="st-note st-scen-sub">${esc(clientName)} · <span data-st-eng-count>${rows.length} of ${R.engine.length} years shown</span> · Plan horizon: ${R.base.planYears} yrs (age ${R.base.age + R.base.planYears}) · Negative balance = money has run out.</p>` +
         `<div class="mp-ctrl-bar st-ctrl-bar">${engDrops(R)}<div class="tb st-tb-bar"><input id="st-eng-q" type="search" placeholder="Search year, age, amount…" aria-label="Search calculation engine" value="${esc(st.engQ)}"><select id="st-eng-rsf" aria-label="Sort by">${sortOptHTML}</select><button type="button" id="st-eng-rsd" aria-label="Toggle sort direction" title="Toggle sort direction">${st.engSortDir > 0 ? "▲" : "▼"}</button></div></div>` +
         `<div id="st-eng-rr">${engineTableHTML(R, idx, rows)}</div>` +
@@ -919,6 +961,7 @@
         else if (b.removeAttribute) b.removeAttribute("aria-current");
       });
       host.querySelectorAll("[data-st-panel]").forEach(p => { p.hidden = p.getAttribute("data-st-panel") !== id; });
+      syncTopHead();
       if (typeof window !== "undefined" && window.scrollTo) window.scrollTo(0, 0);
       if (id === "scenarios" || id === "engine") {
         fitActiveTable();
@@ -986,7 +1029,7 @@
           panel("engine", engine(R) + notes()) +
           bottomNav()
         : problem();
-      host.innerHTML = `<section class="st-root" aria-label="Stress Test">${bar()}${body}</section>`;
+      host.innerHTML = `<section class="st-root" aria-label="Stress Test">${bar(R)}${body}</section>`;
       applyAllTableWidths();
       if (st.max || st.engMax || st.tab === "scenarios" || st.tab === "engine") {
         fitActiveTable();

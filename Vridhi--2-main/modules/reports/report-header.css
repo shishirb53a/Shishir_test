@@ -220,9 +220,109 @@ html body .ap-head + .card .rph2[data-rpx] :is(#csv, #hzcsv, #savcsv, #entcsv, #
   overflow: hidden !important;
 }
 
-/* Keep Policy module's .ap-head flush above its card */
+/* Keep Policy Reports' single .ap-head flush at top and style its embedded client menu to match .ap-hbtn.ap-hbtn-sq */
 html body #vp-pg .ap-head {
-  margin-top: 10px;
+  margin-top: 0;
+  overflow: visible;
+}
+
+html body #vp-pg .ap-head-acts .vr-rpt-client {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: 2px;
+}
+
+html body #vp-pg .ap-head-acts .vr-rpt-client-l {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ap-mu);
+  white-space: nowrap;
+}
+
+html body #vp-pg .ap-head-acts select.vr-rpt-client-sel {
+  height: 36px !important;
+  min-height: 36px !important;
+  min-width: 140px;
+  max-width: 220px;
+  padding: 0 32px 0 12px;
+  border: 1px solid var(--ap-border-str) !important;
+  border-radius: 10px !important;
+  background-color: var(--ap-surface-2) !important;
+  color: var(--ap-tx) !important;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+html body #vp-pg .ap-head-acts select.vr-rpt-client-sel:hover {
+  border-color: var(--ap-indigo-bd) !important;
+}
+
+html body #vp-pg .ap-head-acts select.vr-rpt-client-sel:focus-visible {
+  outline: 2px solid var(--ap-indigo) !important;
+  outline-offset: 2px !important;
+}
+
+html body #vp-pg .ap-head .vp-more {
+  position: relative;
+  display: inline-block;
+  padding: 0;
+  margin: 0;
+  flex: none;
+}
+
+html body #vp-pg .ap-head .vp-more summary {
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  min-height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--ap-border);
+  background: var(--ap-surface-2);
+  color: var(--ap-tx);
+  font-size: 18px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  list-style: none;
+}
+
+html body #vp-pg .ap-head .vp-more summary::-webkit-details-marker {
+  display: none;
+}
+
+html body #vp-pg .ap-head .vp-more summary:hover {
+  background: var(--ap-surface-3);
+  border-color: var(--ap-border-str);
+}
+
+html body #vp-pg .ap-head .vp-more summary:focus-visible {
+  outline: 2px solid var(--ap-indigo);
+  outline-offset: 2px;
+}
+
+html body #vp-pg .ap-head .vp-cm .vp-menu {
+  right: 0;
+  left: auto;
+  z-index: 40;
+}
+
+@media (max-width: 768px) {
+  html body #vp-pg .ap-head-acts select.vr-rpt-client-sel {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: none;
+    width: 100% !important;
+    font-size: 14px !important;
+  }
+}
+
+@media (max-width: 480px) {
+  html body #vp-pg .ap-head-acts .vr-rpt-client {
+    flex: 1 1 100%;
+  }
 }
 
 /* Stress Test embedded report headers matching .ap-head icon-only buttons */
@@ -254,6 +354,87 @@ html body .st-root .st-scen-actions .ap-hbtn.ap-hbtn-sq {
 
 html body .st-root .st-scen-actions .ap-hbtn[hidden] {
   display: none !important;
+}
+
+html body .st-root .ap-head.st-top-head {
+  margin: 0 0 12px;
+}
+
+html body .st-root .st-head-acts-grp {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+html body .st-root .st-head-acts-grp[hidden],
+html body .st-root .st-head-acts-grp .ap-hbtn[hidden] {
+  display: none !important;
+}
+
+html body .st-root .st-head-acts-grp .st-btn:not(.ap-hbtn) {
+  height: 36px;
+  min-height: 36px;
+  padding: 0 13px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+html body .st-root .ap-head-acts .vr-rpt-client {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: 2px;
+}
+
+html body .st-root .ap-head-acts .vr-rpt-client-l {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ap-mu);
+  white-space: nowrap;
+}
+
+html body .st-root .ap-head-acts select.vr-rpt-client-sel {
+  height: 36px !important;
+  min-height: 36px !important;
+  min-width: 140px;
+  max-width: 220px;
+  padding: 0 32px 0 12px;
+  border: 1px solid var(--ap-border-str) !important;
+  border-radius: 10px !important;
+  background-color: var(--ap-surface-2) !important;
+  color: var(--ap-tx) !important;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+html body .st-root .ap-head-acts select.vr-rpt-client-sel:focus-visible {
+  outline: 2px solid var(--ap-indigo) !important;
+  outline-offset: 2px !important;
+}
+
+@media (max-width: 768px) {
+  html body .st-root .ap-head-acts select.vr-rpt-client-sel {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: none;
+    width: 100% !important;
+    font-size: 14px !important;
+  }
+
+  html body .st-root .st-head-acts-grp .ap-hbtn[data-st-max],
+  html body .st-root .st-head-acts-grp .ap-hbtn[data-st-eng-max] {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  html body .st-root .ap-head-acts .vr-rpt-client {
+    flex: 1 1 100%;
+  }
 }
 
 /* Mobile responsiveness (<= 768px & <= 480px) */

@@ -1,23 +1,46 @@
 /* Policies page: fits one screen (laptop and phone). Only the policy list may scroll inside its own box. */
 html:has(#vp-pg.vpf:not(.vpr)),html:has(#vp-pg.vpf:not(.vpr)) body{overflow:hidden}
 html body main#m:has(>#vp-pg.vpf){padding-bottom:0}
-html body #vp-pg.vpf{height:var(--vp-h);overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto auto auto auto minmax(0,1fr);gap:8px 12px;align-content:stretch;margin:0;padding:0}
+html body #vp-pg.vpf{height:var(--vp-h);overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto auto auto minmax(0,1fr);gap:8px 12px;align-content:stretch;margin:0;padding:0}
 html body #vp-pg.vpf>*{margin:0;min-width:0}
 html body #vp-pg.vpf>.vp-top,html body #vp-pg.vpf>.rph,html body #vp-pg.vpf>.vp-stats{grid-column:1/-1}
-html body #vp-pg.vpf>.vp-tools{grid-column:1;grid-row:4}
-html body #vp-pg.vpf>#vp-list,html body #vp-pg.vpf>.vp-empty{grid-column:1;grid-row:5;min-height:0;overflow:auto}
-html body #vp-pg.vpf>.vp-empty{grid-row:4/6;align-self:start;padding:18px}
-html body #vp-pg.vpf>#vp-share{grid-column:2;grid-row:4/6;overflow:auto;min-height:0;padding:10px 12px}
-/* compact header strip */
-html body #vp-pg.vpf .vp-top{padding:6px 12px;gap:10px;min-height:0}
-html body #vp-pg.vpf .vp-av{width:32px;height:32px;font-size:12px}
-html body #vp-pg.vpf .vp-eb{display:none}
-html body #vp-pg.vpf .vp-top select{min-height:32px;height:32px;padding-top:0;padding-bottom:0}
-html body #vp-pg.vpf .vp-top button{min-height:32px;height:32px}
-html body #vp-pg.vpf .rph{margin:0;gap:8px;align-items:center;flex-wrap:nowrap}
-html body #vp-pg.vpf .rph h1{font-size:20px;line-height:1.2}
-html body #vp-pg.vpf .vp-sub{margin:0;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-html body #vp-pg.vpf .rph button{min-height:34px;height:34px;padding:0 14px}
+html body #vp-pg.vpf>.vp-tools{grid-column:1;grid-row:3}
+html body #vp-pg.vpf>#vp-list,html body #vp-pg.vpf>.vp-empty{grid-column:1;grid-row:4;min-height:0;overflow:auto}
+html body #vp-pg.vpf>.vp-empty{grid-row:2/5;align-self:start;padding:18px}
+html body #vp-pg.vpf>#vp-share{grid-column:2;grid-row:3/5;overflow:auto;min-height:0;padding:10px 12px}
+html body #vp-pg.vpf:has(>.vp-empty)>#vp-share{grid-row:2/5}
+/* standardized Goal Planner (.dz-hero) top header */
+html body #vp-pg .vp-top.dz-hero{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:nowrap;padding:8px 16px;margin:0 0 12px;background:var(--card);border:1px solid var(--bd);border-radius:12px;box-shadow:none;overflow:visible}
+html body #vp-pg.vpf .vp-top.dz-hero{margin:0}
+html body #vp-pg .vp-top.dz-hero .dz-hl{display:flex;align-items:center;min-width:0;flex:1 1 auto}
+html body #vp-pg .vp-top.dz-hero .dz-who{display:flex;align-items:center;gap:12px;min-width:0}
+html body #vp-pg .vp-top.dz-hero .fhp-av.sm{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;max-width:34px!important;max-height:34px!important;border-radius:50%!important;font-size:14px!important;font-weight:800!important;background:var(--rpc,var(--ac,#111))!important;color:#fff!important;display:grid!important;place-items:center!important;flex:none!important}
+html body #vp-pg .vp-top.dz-hero .fhp-ht{display:flex;flex-direction:column;gap:0;min-width:0}
+html body #vp-pg .vp-top.dz-hero .fhp-eb{display:block;font-size:11px;line-height:1.2;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mu)}
+html body #vp-pg .vp-top.dz-hero .dz-nr{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;min-width:0}
+html body #vp-pg .vp-top.dz-hero .dz-nr .fhp-nm{font-size:16px;line-height:1.15;font-weight:800;margin:0;color:var(--tx);overflow-wrap:normal;word-break:normal}
+html body #vp-pg .vp-top.dz-hero .dz-nr .fhp-sub{font-size:12px;line-height:1.15;margin:0;color:var(--mu)}
+html body #vp-pg .vp-top.dz-hero .dz-hr{display:flex;flex-direction:row;align-items:center;gap:8px;flex:none;white-space:nowrap}
+html body #vp-pg .vp-top.dz-hero .vr-rpt-client{display:inline-flex;align-items:center;gap:8px;margin:0}
+html body #vp-pg .vp-top.dz-hero .vr-rpt-client-l{font-size:12px;font-weight:600;color:var(--mu);white-space:nowrap}
+html body #vp-pg .vp-top.dz-hero select.vr-rpt-client-sel{height:36px;min-height:36px;min-width:150px;max-width:220px;padding:0 32px 0 12px;border:1px solid var(--bd);border-radius:10px;background-color:var(--ds-surface-2,var(--card));color:var(--tx);font-size:13px;font-weight:600;cursor:pointer}
+html body #vp-pg .vp-top.dz-hero select.vr-rpt-client-sel:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+html body #vp-pg .vp-top.dz-hero .vp-more{position:relative;display:inline-block;padding:0;margin:0;flex:none}
+html body #vp-pg .vp-top.dz-hero .vp-more summary{width:36px;min-width:36px;height:36px;min-height:36px;border-radius:10px;border:1px solid var(--bd);background:var(--ds-surface-2,var(--card));color:var(--tx);font-size:18px;font-weight:700;display:grid;place-items:center;cursor:pointer}
+html body #vp-pg .vp-top.dz-hero .vp-more summary:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+html body #vp-pg .vp-top.dz-hero .vp-cm .vp-menu{right:0;left:auto;z-index:40}
+html body #vp-pg .vp-top.dz-hero #padd{height:36px;min-height:36px;padding:0 13px;border-radius:10px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex:none}
+html body #vp-pg .vp-top.dz-hero #padd svg{width:15px;height:15px;flex:none}
+@media (max-width:960px){html body #vp-pg .vp-top.dz-hero .vr-rpt-client-l{display:none}}
+@media (max-width:720px){
+ html body #vp-pg .vp-top.dz-hero{flex-wrap:wrap;gap:8px 12px;padding:10px 12px}
+ html body #vp-pg .vp-top.dz-hero .dz-hl{flex:1 1 100%;min-width:0}
+ html body #vp-pg .vp-top.dz-hero .dz-hr{flex:1 1 100%;justify-content:space-between;flex-wrap:nowrap;gap:8px;white-space:normal}
+ html body #vp-pg .vp-top.dz-hero .vr-rpt-client{flex:1 1 auto;min-width:0}
+ html body #vp-pg .vp-top.dz-hero select.vr-rpt-client-sel{width:100%;min-width:0;max-width:none}
+}
+@media (max-width:560px){html body #vp-pg .vp-top.dz-hero .dz-nr .fhp-sub{display:none}}
+@media print{html body #vp-pg .vp-top.dz-hero .dz-hr{display:none!important}}
 /* compact KPI strip */
 html body #vp-pg.vpf .vp-stats{gap:8px}
 html body #vp-pg.vpf .vp-st3{padding:8px 12px;gap:10px;min-height:0}
@@ -58,11 +81,12 @@ html body #vp-pg.vpf .vp-pr{margin-top:6px;padding-top:6px}
 @media (max-height:700px) and (min-width:901px){html body #vp-pg.vpf .vp-st3 small{display:none}}
 /* tablets and phones: one column; the sharing panel becomes a compact strip under the list */
 @media (max-width:900px){
- html body #vp-pg.vpf{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto minmax(0,1fr) auto;gap:6px}
+ html body #vp-pg.vpf{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:6px}
  html body #vp-pg.vpf>.vp-tools,html body #vp-pg.vpf>#vp-list,html body #vp-pg.vpf>.vp-empty,html body #vp-pg.vpf>#vp-share{grid-column:1}
- html body #vp-pg.vpf>.vp-tools{grid-row:4;flex-wrap:nowrap}
- html body #vp-pg.vpf>#vp-list,html body #vp-pg.vpf>.vp-empty{grid-row:5}
- html body #vp-pg.vpf>#vp-share{grid-row:6;padding:6px 8px;overflow:hidden}
+ html body #vp-pg.vpf>.vp-tools{grid-row:3;flex-wrap:nowrap}
+ html body #vp-pg.vpf>#vp-list,html body #vp-pg.vpf>.vp-empty{grid-row:4}
+ html body #vp-pg.vpf>#vp-share{grid-row:5;padding:6px 8px;overflow:hidden}
+ html body #vp-pg.vpf:has(>.vp-empty)>#vp-share{grid-row:5}
  html body #vp-pg.vpf .vp-shg{grid-template-columns:1fr 1fr}
  html body #vp-pg.vpf .vp-shh h2{font-size:12px;margin:0 0 4px}
  html body #vp-pg.vpf .vp-stats{grid-template-columns:1fr 1fr}
@@ -73,8 +97,8 @@ html body #vp-pg.vpf .vp-pr{margin-top:6px;padding-top:6px}
  html body #vp-pg.vpf .rph h1{font-size:17px}
  html body #vp-pg.vpf .vp-tools input{flex:1 1 80px;min-width:70px}
  html body #vp-pg.vpf .vp-chips{flex:0 1 auto}
- html body #vp-pg.vpf .vp-top{padding:4px 8px}
- html body #vp-pg.vpf .vp-av{width:28px;height:28px}
+ html body #vp-pg.vpf .vp-top.dz-hero{padding:8px 10px}
+ html body #vp-pg.vpf .vp-top.dz-hero .fhp-av.sm{width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;max-width:30px!important;max-height:30px!important;font-size:12px!important}
  html body #vp-pg.vpf .vp-shg .vp-tx b{font-size:12px}
  html body #vp-pg.vpf .vp-pr{flex-wrap:wrap;gap:4px;margin-top:4px;padding-top:4px}
  html body #vp-pg.vpf .vp-pr .vp-cnt{display:none}
