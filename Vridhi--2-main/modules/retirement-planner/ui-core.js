@@ -17,7 +17,7 @@
   /* Working copy of the inputs lives in FH.v. It is persisted only by Finish, inside Vriddhi's own state
      object (S.fh) via the app's save(), so it follows the same per-user storage and cloud sync as holdings. */
   const FH = { v: null, step: "family", house: "expenses", plan: "ready", incEdit: 0, incNew: 0, incUndo: null, lumpEdit: 0, lumpNew: 0, lumpUndo: null, sel: { college: 1, weddings: 1 }, sig: "",
-    sec: "status", mode: "wizard", doneAt: 0, defAlloc: false, smTab: "buckets", lumpRange: "" };
+    sec: "status", mode: "wizard", doneAt: 0, defAlloc: false, smTab: "buckets", lumpRange: "", holdDraft: undefined };
   const initValues = () => { FH.v = {}; for (const f of FHE.FIELDS) FH.v[f.id] = String(f.initial); FH.defAlloc = false; };
   // Brand-new unsaved plans start blank for personal/financial inputs (no sample client leakage).
   // Neutral structural selects/toggles start at safe defaults; engine.defaults() stays untouched for legacy hydration and tests.
@@ -39,6 +39,7 @@
         : "";
     }
     FH.defAlloc = false;
+    FH.holdDraft = undefined;
   };
   function ensureIncomeValues() {
     const count = Number(FH.v.incomeCount);
@@ -105,7 +106,7 @@
   }
   function applySaved(sv) {
     initValues();
-    for (const k of Object.keys(FH.v)) if (k in sv.v) FH.v[k] = String(sv.v[k]);
+    for (const k of Object.keys(sv.v)) if (sv.v[k] !== undefined && sv.v[k] !== null) FH.v[k] = String(sv.v[k]);
     for (const c of [1, 2]) {                                    // plans saved before these boxes existed
       if (!("classToday" + c in sv.v)) FH.v["classToday" + c] = String(Math.min(12, Math.max(1, 12 - (Number(FH.v["feeYears" + c]) - NS.COLLEGE_YEARS))));
     }
@@ -116,6 +117,9 @@
     ensureIncomeValues();
     ensureLumpSumValues();
     if (!("preOn" in sv.v)) FH.v.preOn = "0";                   // plans saved before the earning phase existed keep working unchanged
+    FH.holdDraft = undefined;
+    FH.incEdit = 0; FH.incNew = 0; FH.incUndo = null;
+    FH.lumpEdit = 0; FH.lumpNew = 0; FH.lumpUndo = null;
     CORE.memo = { key: "", r: null };
     if (FHE.validateAll(FH.v).length === 0) { FH.mode = "done"; FH.doneAt = sv.t || 0; }
     else { FH.mode = "wizard"; FH.step = "family"; }
@@ -128,10 +132,30 @@
       else { initBlankValues(); FH.mode = "wizard"; FH.step = "family"; CORE.memo = { key: "", r: null }; }
     }
   }
+  function rollbackDraft() {
+    const sv = savedState();
+    if (sv) {
+      applySaved(sv);
+      if (FH.mode === "done") FH.step = "family";
+    } else {
+      initBlankValues();
+      FH.mode = "wizard";
+      FH.step = "family";
+      CORE.memo = { key: "", r: null };
+    }
+    FH.holdDraft = undefined;
+    FH.defAlloc = false;
+    FH.house = "expenses";
+    FH.plan = "ready";
+    FH.sel = { college: 1, weddings: 1 };
+    FH.incEdit = 0; FH.incNew = 0; FH.incUndo = null;
+    FH.lumpEdit = 0; FH.lumpNew = 0; FH.lumpUndo = null;
+    FH.sig = ""; FH.lumpRange = "";
+  }
 
 
   Object.assign(NS, {
     FHE, esc, FH, ALLOC_IDS, amtText, eduWhen, wedAge,
-    $, $$, kids, steps, stepLabel, result, savedState, persist, syncFromState
+    $, $$, kids, steps, stepLabel, result, savedState, persist, syncFromState, rollbackDraft
   });
 })();

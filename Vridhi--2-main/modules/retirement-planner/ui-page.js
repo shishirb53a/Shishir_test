@@ -72,7 +72,9 @@
     const dg = document.getElementById("dg");
     if (!dg || dg.open) return;
     syncFromState();
-    FH.sec = sec === "summary" ? "summary" : sec === "milestones" ? "milestones" : "status";
+    const s = sec === "summary" ? "summary" : sec === "milestones" ? "milestones" : "status";
+    if (s === "status" && FH.mode === "done") FH.step = "family";
+    FH.sec = s;
     const openId = ++fhOpenSeq;
     dg.__fhOpenId = openId;
     dg.className = "";
@@ -95,6 +97,8 @@
       if (dg.classList) dg.classList.remove("fh");
       if (dg.removeAttribute) dg.removeAttribute("aria-labelledby");
       document.documentElement.classList.remove("fh-on");
+      if (FH.mode !== "done" && typeof NS.rollbackDraft === "function") NS.rollbackDraft();
+      if (typeof NS.hpReset === "function") NS.hpReset();
       try {
         if (typeof UI !== "undefined" && (UI.tab === "Retirement planner" || UI.tab === "RP Reports") && typeof render === "function") {
           if (UI.tab === "RP Reports") UI.tab = "Retirement planner";

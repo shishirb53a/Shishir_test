@@ -796,4 +796,92 @@ function buildValidPlan(FHE, overrides) {
   assert.strictEqual(env.dg.open, false, 'Clicking Cancel (#fh-close) closes the Retirement Planner pop-up');
 })();
 
-console.log('  ok   Add Person -> Create opens Create Your Retirement Planner pop-up without pre-populated dashboard defaults (cancel, reload, finish, existing client, mobile, async close, and Cancel/Back/Continue footer verified)');
+(function testFinishSavesAndCancelDiscardsAcrossNewEditHoldingsAndDynamicLumpSums() {
+  const pre = createHarness();
+  const v = buildValidPlan(pre.ctx.FreedomHorizon, {
+    age: '48', retire: '55', until: '80', corpus: '30000000', monthly: '112000', children: '0',
+    lumpCount: '2',
+    lumpLabel1: 'Bonus', lumpAmount1: '500000', lumpYear1: '2028', lumpRate1: '7', lumpTreatment1: 'keep',
+    lumpLabel2: 'Maturity', lumpAmount2: '1000000', lumpYear2: '2030', lumpRate2: '8', lumpTreatment2: 'keep'
+  });
+  const plain = x => JSON.parse(JSON.stringify(x));
+
+  // 1. New plan: typing inputs then Cancel discards draft so reopen starts blank
+  {
+    const env = createHarness({
+      fh: null,
+      fhp: { active: 'shishir', profiles: { shishir: { name: 'Shishir', v: null, t: 0, rep: 0, created: 1 } } },
+      assets: [], members: [{ id: 1, name: 'Shishir', role: 'Self', age: 48 }], policies: []
+    });
+    env.ctx.fhOpen('status');
+    const ageEl = env.dg.querySelector('#fh-age');
+    ageEl.value = '42';
+    ageEl.dispatchEvent({ type: 'input', target: ageEl });
+    env.dg.querySelector('#fh-close').click();
+    assert.strictEqual(env.ctx.S.fh, null, 'Cancel on new plan keeps S.fh null');
+    env.ctx.fhOpen('status');
+    assert.strictEqual(env.dg.querySelector('#fh-age').value, '', 'Reopening new plan after Cancel starts blank without leaking cancelled input');
+  }
+
+  // 2. Edit plan: Edit -> Continue -> Cancel discards all edits & keeps saved values; Edit -> Finish saves all edits including 2nd+ lump sum
+  {
+    const env = createHarness({
+      fh: { v: Object.assign({}, v), t: 1700000000000, rep: 1 },
+      fhp: { active: 'shishir', profiles: { shishir: { name: 'Shishir', v: Object.assign({}, v), t: 1700000000000, rep: 1, created: 1, hold: { gp: 'shishir', ids: ['h1'] } } } },
+      assets: [], members: [{ id: 1, name: 'Shishir', role: 'Self', age: 48 }], policies: []
+    });
+    env.ctx.gppHoldingList = () => [{ id: 'shishir', name: 'Shishir', items: [{ id: 'h1', name: 'Equity MF', cat: 'Equity', val: 15000000 }, { id: 'h2', name: 'PPF', cat: 'Debt', val: 5000000 }] }];
+
+    env.ctx.fhOpen('status');
+    assert.strictEqual(env.ctx.__RPUI_NS.FH.v.lumpAmount2, '1000000', '2nd lump sum amount is preserved when opening Edit Inputs');
+    const savesBefore = env.counts.savedCount;
+
+    const ageEl = env.dg.querySelector('#fh-age');
+    ageEl.value = '55';
+    ageEl.dispatchEvent({ type: 'input', target: ageEl });
+    env.dg.querySelector('#fh-next').click();
+    env.dg.querySelector('[data-fh-hold="toggle"]').click();
+    const allCb = env.dg.querySelector('#fh-hold-all');
+    allCb.checked = true;
+    allCb.dispatchEvent({ type: 'change', target: allCb });
+
+    assert.strictEqual(env.counts.savedCount, savesBefore, 'Intermediate Continue and View holdings changes do not call save() before Finish');
+    assert.deepStrictEqual(plain(env.ctx.S.fhp.profiles.shishir.hold), { gp: 'shishir', ids: ['h1'] }, 'Saved holdings selection stays untouched before Finish');
+
+    env.dg.querySelector('#fh-close').click();
+    assert.strictEqual(env.counts.savedCount, savesBefore, 'Cancel mid-edit does not trigger save()');
+    assert.strictEqual(env.ctx.S.fh.v.age, '48', 'Cancel keeps original saved age');
+    assert.strictEqual(env.ctx.S.fh.v.corpus, '30000000', 'Cancel keeps original saved corpus');
+    assert.deepStrictEqual(plain(env.ctx.S.fhp.profiles.shishir.hold), { gp: 'shishir', ids: ['h1'] }, 'Cancel discards staged holdings selection');
+
+    env.ctx.fhOpen('status');
+    assert.strictEqual(env.dg.querySelector('#fh-age').value, '48', 'Reopening Edit Inputs after Cancel shows original saved age');
+    assert.strictEqual(env.ctx.__RPUI_NS.FH.v.lumpAmount2, '1000000', 'Reopening after Cancel preserves 2nd lump sum');
+
+    // Now complete edit through Finish on the last step
+    const ageEl2 = env.dg.querySelector('#fh-age');
+    ageEl2.value = '49';
+    ageEl2.dispatchEvent({ type: 'input', target: ageEl2 });
+    env.dg.querySelector('#fh-next').click();
+    env.dg.querySelector('[data-fh-hold="toggle"]').click();
+    const allCb2 = env.dg.querySelector('#fh-hold-all');
+    allCb2.checked = true;
+    allCb2.dispatchEvent({ type: 'change', target: allCb2 });
+    env.dg.querySelector('#fh-next').click();
+    env.dg.querySelector('#fh-next').click();
+    assert.strictEqual(env.counts.savedCount, savesBefore, 'Stepping through wizard still defers save until Finish');
+    env.dg.querySelector('#fh-finish').click();
+
+    assert.strictEqual(env.counts.savedCount, savesBefore + 1, 'Finish on last step saves all changes once');
+    assert.strictEqual(env.ctx.S.fh.v.age, '49', 'Finish saves edited age');
+    assert.strictEqual(env.ctx.S.fh.v.corpus, '20000000', 'Finish saves holdings-computed corpus');
+    assert.deepStrictEqual(plain(env.ctx.S.fhp.profiles.shishir.hold), { gp: 'shishir', ids: ['h1', 'h2'] }, 'Finish commits staged holdings selection');
+
+    env.dg.querySelector('#fh-hx').click();
+    env.ctx.fhOpen('status');
+    assert.strictEqual(env.ctx.__RPUI_NS.FH.step, 'family', 'Reopening Edit Inputs after Finish starts cleanly at Step 1');
+    assert.strictEqual(env.ctx.__RPUI_NS.FH.v.lumpAmount2, '1000000', '2nd lump sum survives Finish + reopen cycle');
+  }
+})();
+
+console.log('  ok   Add Person -> Create opens Create Your Retirement Planner pop-up without pre-populated dashboard defaults (cancel, reload, finish, existing client, mobile, async close, Cancel/Back/Continue footer, and transactional Finish/Cancel verified)');

@@ -50,6 +50,11 @@
     pr.v = Object.assign({}, S.fh.v);
     pr.t = S.fh.t;
     pr.rep = S.fh.rep ? 1 : 0;
+    if (FH.holdDraft !== undefined) {
+      if (FH.holdDraft && FH.holdDraft.gp) pr.hold = { gp: FH.holdDraft.gp, ids: (FH.holdDraft.ids || []).slice() };
+      else delete pr.hold;
+      FH.holdDraft = undefined;
+    }
   }
   const fhpList = () => { const P = fhpEnsure(); return P ? Object.keys(P.profiles).map(id => Object.assign({ id, active: id === P.active }, P.profiles[id])) : []; };
   /* Handed to the Policies module (VRPolicy.plannerClients / policiesFor), like window.gppClientList for the Goal Planner. Calling it also creates
@@ -64,7 +69,7 @@
   function fhpResetWizardBuffers() {
     FH.v = null; FH.step = "family"; FH.house = "expenses"; FH.plan = "ready";
     FH.incEdit = 0; FH.incNew = 0; FH.incUndo = null; FH.lumpEdit = 0; FH.lumpNew = 0; FH.lumpUndo = null;
-    FH.sel = { college: 1, weddings: 1 }; FH.sig = ""; FH.mode = "wizard"; FH.doneAt = 0; FH.lumpRange = "";
+    FH.sel = { college: 1, weddings: 1 }; FH.sig = ""; FH.mode = "wizard"; FH.doneAt = 0; FH.defAlloc = false; FH.lumpRange = ""; FH.holdDraft = undefined;
   }
   function fhpReadOnly() {
     const a = typeof window !== "undefined" ? window.VR_ACCESS : null;
@@ -228,13 +233,14 @@
   function hpState() {
     const P = fhpEnsure(); if (!P) return null;
     const pr = P.profiles[P.active], L = typeof window.gppHoldingList === "function" ? window.gppHoldingList() : [];
-    const h = pr.hold && typeof pr.hold === "object" ? pr.hold : {}, nm = String(pr.name || "").trim().toLowerCase();
+    const rawHold = FH.holdDraft !== undefined ? FH.holdDraft : pr.hold;
+    const h = rawHold && typeof rawHold === "object" ? rawHold : {}, nm = String(pr.name || "").trim().toLowerCase();
     const cl = (h.gp ? L.find(c => c.id === h.gp) : null) || L.find(c => String(c.name).trim().toLowerCase() === nm) || null;
     const ids = cl && h.gp === cl.id && Array.isArray(h.ids) ? h.ids.map(String) : [];
     return { pr, L, cl, ids };
   }
   const hpTotal = (cl, ids) => cl.items.reduce((t, i) => t + (ids.includes(i.id) ? i.val : 0), 0);
-  function hpSave(st, ids) { st.pr.hold = { gp: st.cl.id, ids: ids.slice() }; if (typeof save === "function") save(); }
+  function hpSave(st, ids) { FH.holdDraft = { gp: st.cl.id, ids: ids.slice() }; dirty(); }
   function hpApply(total) {                       // same steps as typing a new value into the Current Corpus box
     setField("corpus", Math.round(total));
     const a = $("corpus-amt"); if (a) a.textContent = amtText(FH.v.corpus);
@@ -277,7 +283,7 @@
     const box = document.getElementById("fh-hold"), hid = cb ? t.dataset.hid : null;
     if (pick) {
       const c = st.L.find(x => x.id === t.value);
-      if (c) { st.pr.hold = { gp: c.id, ids: [] }; if (typeof save === "function") save(); }
+      if (c) { FH.holdDraft = { gp: c.id, ids: [] }; dirty(); }
       hpRender(); const p = document.getElementById("fh-hold-pick"); if (p) p.focus(); return;
     }
     if (!st.cl || !box) return;
@@ -316,6 +322,6 @@
 
   Object.assign(NS, {
     FHP_MAX, fhpName, fhpEnsure, fhpStore, fhpList,
-    fhpSwitch, fhpAdd, fhpRename, fhpDuplicate, fhpDelete, fhpRestore, fhpLoadSamples, hpHead
+    fhpSwitch, fhpAdd, fhpRename, fhpDuplicate, fhpDelete, fhpRestore, fhpLoadSamples, hpHead, hpReset
   });
 })();

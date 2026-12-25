@@ -203,6 +203,8 @@
     const issues = FHE.validateAll(FH.v);
     if (issues.length) { gotoIssue(issues[0]); return; }
     clearErrs(); clearInvalid();
+    FH.incEdit = 0; FH.incNew = 0; FH.incUndo = null;
+    FH.lumpEdit = 0; FH.lumpNew = 0; FH.lumpUndo = null;
     persist();
     FH.mode = "done";
     FH.sec = "summary";
@@ -214,6 +216,8 @@
     const issues = FHE.validateAll(FH.v);
     if (issues.length) { gotoIssue(issues[0]); return; }
     clearErrs(); clearInvalid();
+    FH.incEdit = 0; FH.incNew = 0; FH.incUndo = null;
+    FH.lumpEdit = 0; FH.lumpNew = 0; FH.lumpUndo = null;
     persist(true);
     FH.mode = "done";
     RPT.tab = FH.smTab;
