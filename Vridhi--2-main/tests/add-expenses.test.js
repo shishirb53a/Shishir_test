@@ -27,14 +27,14 @@ function test(name, fn) {
 console.log('Running Add Expenses Left-Menu & Module tests...');
 
 test('asset registration, CSP cleanliness, CSS brace balance, and cache-busting', () => {
-  assert.ok(html.includes('modules/expenses/add-expenses.css?v=5'), 'index.html loads add-expenses.css?v=5');
-  assert.ok(html.includes('modules/expenses/add-expenses.js?v=7'), 'index.html loads add-expenses.js?v=7');
-  assert.ok(html.includes('modules/app-core/app.js?v=197'), 'index.html bumps app.js to v=197');
+  assert.ok(html.includes('modules/expenses/add-expenses.css?v=6'), 'index.html loads add-expenses.css?v=6');
+  assert.ok(html.includes('modules/expenses/add-expenses.js?v=8'), 'index.html loads add-expenses.js?v=8');
+  assert.ok(html.includes('modules/app-core/app.js?v=198'), 'index.html bumps app.js to v=198');
   assert.ok(html.includes('modules/app-shell/mobile-drawer.css?v=8'), 'index.html bumps mobile-drawer.css to v=8');
   assert.ok(html.includes('modules/app-shell/mobile-drawer.js?v=9'), 'index.html bumps mobile-drawer.js to v=9');
   assert.ok(html.includes('modules/nav-sidebar/nav-sidebar.css?v=5'), 'index.html bumps nav-sidebar.css to v=5');
   assert.ok(html.includes('modules/nav-sidebar/nav-sidebar.js?v=3'), 'index.html bumps nav-sidebar.js to v=3');
-  assert.ok(sw.includes("CACHE_NAME = 'vriddhi-shell-v10'"), 'sw.js bumps CACHE_NAME to vriddhi-shell-v10');
+  assert.ok(sw.includes("CACHE_NAME = 'vriddhi-shell-v11'"), 'sw.js bumps CACHE_NAME to vriddhi-shell-v11');
 
   new vm.Script(expJs, { filename: 'add-expenses.js' });
   assert.strictEqual((expCss.match(/\{/g) || []).length, (expCss.match(/\}/g) || []).length, 'Unbalanced braces in add-expenses.css');
@@ -262,8 +262,8 @@ function makeDomHarness(opts = {}) {
   }
 
   function matchSimple(el, sel) {
-    const tokens = sel.trim().split(/\s+/);
-    if (!matchSingle(el, tokens[tokens.length - 1])) return false;
+    const tokens = sel.trim().match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g) || [];
+    if (!tokens.length || !matchSingle(el, tokens[tokens.length - 1])) return false;
     let cur = el.parentElement;
     for (let i = tokens.length - 2; i >= 0; i--) {
       if (tokens[i] === '>') {
@@ -754,6 +754,127 @@ test('Holdings-style column sorting, mobile sort & tools drawer, category groupi
   assert.strictEqual(h.doc.getElementById('ae-grp-btn').disabled, false, 'Group toggle remains enabled for read-only user');
   h.doc.getElementById('ae-grp-btn').click();
   assert.strictEqual(h.win.VRAddExpenses.getGrouped(), true, 'Read-only user can toggle category grouping');
+});
+
+test('Client-driven expense profiles migrate legacy data, isolate clients, support drawer CRUD, compare view, planner suggestions, CSV client naming, and read-only RBAC', () => {
+  // 1. Legacy single-list migration preserves items and custom categories in first client profile
+  const h = makeDomHarness({ prod: true });
+  h.win.gppClientList = () => [{ id: 'gp1', name: 'Sharma Family' }, { id: 'gp2', name: 'Verma Household' }];
+  h.win.fhpClientList = () => [{ id: 'rp1', name: 'Verma Household' }, { id: 'rp2', name: 'Patel Home' }];
+  h.store.set('vr-add-expenses-u1', JSON.stringify([{ id: 'leg1', name: 'Club Fee', category: 'Clubs', frequency: 'annual', annual: 24000, monthly: 2000 }]));
+  h.store.set('vr-add-expenses-seeded-u1', '1');
+  h.store.set('vr-add-expenses-cats-u1', JSON.stringify(['Clubs']));
+
+  h.ctx.UI.tab = 'Add Expenses';
+  h.ctx.render();
+
+  const initialClients = h.win.VRAddExpenses.getClients();
+  assert.strictEqual(initialClients.length, 1, 'Creates initial client profile from legacy store');
+  assert.strictEqual(initialClients[0].name, 'Verma Household', 'Seeds initial client name from existing Retirement Planner client when available');
+  assert.strictEqual(h.win.expClientList().length, 1, 'Exposes window.expClientList() matching Goal/Retirement Planner');
+  assert.ok(h.win.VRAddExpenses.getCustomCategories().includes('Clubs'), 'Migrates legacy custom categories');
+  assert.strictEqual(h.doc.getElementById('ae-kpi-annual').textContent, '₹ 24,000', 'Migrates legacy expense items accurately');
+
+  // 2. Header client trigger opens slide-over drawer #aep-drawer
+  const trigger = h.doc.getElementById('aep-sel');
+  assert.ok(trigger, 'Header renders client switcher trigger #aep-sel');
+  assert.strictEqual(trigger.getAttribute('aria-expanded'), 'false');
+  trigger.click();
+  const overlay = h.doc.getElementById('aep-drawer-overlay');
+  assert.strictEqual(overlay.hidden, false, 'Clicking client trigger opens drawer overlay');
+  assert.strictEqual(h.doc.getElementById('aep-sel').getAttribute('aria-expanded'), 'true');
+
+  // Last remaining client cannot be deleted
+  const cantDel = h.win.VRAddExpenses.deleteClient(initialClients[0].id);
+  assert.strictEqual(cantDel.ok, false, 'Cannot delete the only remaining client');
+
+  // 3. Add client via dialog with planner quick-pick suggestions
+  h.doc.getElementById('aep-add-client-btn').click();
+  const dg = h.doc.getElementById('dg');
+  assert.strictEqual(dg.open, true, 'Add Client opens dialog');
+  const pickBtn = dg.querySelector('[data-aep-pick="Sharma Family"]');
+  assert.ok(pickBtn, 'Add Client dialog displays Goal/Retirement Planner client suggestions');
+  assert.strictEqual(dg.querySelector('[data-aep-pick="Verma Household"]'), null, 'Already-added client is omitted from suggestions');
+  pickBtn.click();
+  assert.strictEqual(h.doc.getElementById('aep-f-name').value, 'Sharma Family');
+  h.doc.getElementById('aep-client-form')._listeners.submit.forEach(fn => fn({ preventDefault() {} }));
+  assert.strictEqual(dg.open, false);
+
+  // New client starts clean (0 items) and isolates data & custom categories
+  const active2 = h.win.VRAddExpenses.getActiveClient();
+  assert.strictEqual(active2.name, 'Sharma Family');
+  assert.strictEqual(h.doc.getElementById('ae-kpi-count').textContent, '0', 'New client starts clean with 0 expenses');
+  assert.strictEqual(h.win.VRAddExpenses.getCustomCategories().length, 0, 'New client does not inherit other client custom categories');
+
+  // Validation: reject empty and case-insensitive duplicate
+  assert.strictEqual(h.win.VRAddExpenses.addClient('   ').ok, false);
+  assert.strictEqual(h.win.VRAddExpenses.addClient('sharma family').ok, false);
+
+  // Add seeded client directly via API
+  const seededAdd = h.win.VRAddExpenses.addClient('Patel Home', { seedDefaults: true, source: 'retirement' });
+  assert.strictEqual(seededAdd.ok, true);
+  assert.strictEqual(h.doc.getElementById('ae-kpi-annual').textContent, '₹ 17,13,600', 'Seeded client receives all 23 default expenses');
+
+  // Rename & duplicate
+  const renRes = h.win.VRAddExpenses.renameClient(seededAdd.client.id, 'Patel Household');
+  assert.strictEqual(renRes.ok, true);
+  assert.strictEqual(h.doc.getElementById('ae-active-client-name').textContent, 'Patel Household');
+
+  const dupRes = h.win.VRAddExpenses.duplicateClient(seededAdd.client.id);
+  assert.strictEqual(dupRes.ok, true);
+  assert.ok(dupRes.client.name.includes('copy'), 'Duplicate appends copy suffix');
+  assert.strictEqual(dupRes.client.totalAnnual, 1713600, 'Duplicate copies all expense items');
+
+  // CSV export includes active client name in filename and CSV rows
+  const csvFile = h.win.VRAddExpenses.exportCsv();
+  assert.strictEqual(csvFile, 'Vriddhi-Expenses-Patel-Household.csv', 'CSV filename includes active client name');
+  assert.ok(h.ctx.__lastCsvBlob.parts[0].includes('"Client"'), 'CSV header includes Client column');
+  assert.ok(h.ctx.__lastCsvBlob.parts[0].includes('"Patel Household"'), 'CSV rows include active client name');
+
+  // Drawer search & comparison view
+  h.win.VRAddExpenses.openClientsDrawer();
+  const portal = h.doc.getElementById('aep-drawer-portal');
+  const searchIn = h.doc.getElementById('aep-search');
+  searchIn.value = 'Verma';
+  portal._listeners.input.forEach(fn => fn({ target: searchIn }));
+  assert.strictEqual(portal.querySelectorAll('tr.aep-row').length, 1, 'Drawer search filters client list');
+  searchIn.value = '';
+  portal._listeners.input.forEach(fn => fn({ target: searchIn }));
+  assert.strictEqual(portal.querySelectorAll('tr.aep-row').length, 4);
+
+  const chks = portal.querySelectorAll('[data-aep-sel]');
+  chks[0].checked = true;
+  portal._listeners.change.forEach(fn => fn({ target: chks[0] }));
+  chks[2].checked = true;
+  portal._listeners.change.forEach(fn => fn({ target: chks[2] }));
+  portal.querySelector('[data-aep="compare"]').click();
+  assert.ok(portal.querySelector('[data-aep-compare="1"]'), 'Compare mode renders side-by-side client comparison table');
+  assert.ok(portal.textContent.includes('Verma Household') && portal.textContent.includes('Patel Household'));
+  portal.querySelector('[data-aep="cmpback"]').click();
+  assert.ok(portal.querySelector('table.aep-table'), 'Back button returns to client list');
+
+  // Delete active client switches cleanly to a remaining client
+  const beforeDelId = h.win.VRAddExpenses.getActiveClient().id;
+  const delRes = h.win.VRAddExpenses.deleteClient(beforeDelId);
+  assert.strictEqual(delRes.ok, true);
+  assert.notStrictEqual(h.win.VRAddExpenses.getActiveClient().id, beforeDelId, 'Deleting active client switches to another client');
+
+  // Read-only RBAC allows opening drawer, switching clients, and CSV while blocking client mutations
+  assert.ok(
+    appJs.includes('[data-aep-drawer-trigger]') && appJs.includes('[data-aep-sel]'),
+    'app.js allowReadOnlyControl permits non-mutating client switcher & compare controls'
+  );
+  h.win.VR_ACCESS = { permissions: ['read_data', 'access_goal_planner', 'access_policies'] };
+  h.ctx.VR_ACCESS = h.win.VR_ACCESS;
+  h.ctx.render();
+  assert.strictEqual(h.doc.getElementById('aep-add-client-btn').disabled, true, 'Add Client disabled for read-only user');
+  assert.strictEqual(h.win.VRAddExpenses.addClient('Blocked').ok, false, 'Read-only user cannot add client');
+  assert.strictEqual(h.win.VRAddExpenses.renameClient(initialClients[0].id, 'Blocked').ok, false, 'Read-only user cannot rename client');
+  assert.strictEqual(h.win.VRAddExpenses.duplicateClient(initialClients[0].id).ok, false, 'Read-only user cannot duplicate client');
+  assert.strictEqual(h.win.VRAddExpenses.deleteClient(initialClients[0].id).ok, false, 'Read-only user cannot delete client');
+  assert.strictEqual(h.win.VRAddExpenses.switchClient(active2.id), true, 'Read-only user can switch clients transiently');
+  assert.strictEqual(h.win.VRAddExpenses.getActiveClient().id, active2.id);
+  h.win.VRAddExpenses.closeClientsDrawer();
 });
 
 console.log(`\nAll ${passed}/${passed} Add Expenses tests passed.`);

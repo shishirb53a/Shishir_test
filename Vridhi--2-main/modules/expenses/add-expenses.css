@@ -1033,3 +1033,691 @@ html[data-minimal-theme="true"] .ae-mcard {
     flex: 1 1 120px;
   }
 }
+
+/* Header Client Switcher */
+.ae-head-acts {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ae-client-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 10px 0 12px;
+  min-height: 38px;
+  height: 38px;
+  border: 1px solid var(--bd);
+  border-radius: 10px;
+  background: var(--card);
+}
+
+.ae-client-wrap .dz-client-l {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--mu);
+  white-space: nowrap;
+}
+
+html body #m .ae-client-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 22ch;
+  min-width: 0;
+  min-height: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--tx);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+html body #m .ae-client-trigger:hover {
+  color: var(--ac);
+}
+
+html body #m .ae-client-trigger:focus-visible {
+  outline: 2px solid var(--ac);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.ae-client-val {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Slide-Over Expense Clients Drawer */
+.aep-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  justify-content: flex-end;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(2px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+}
+
+.aep-overlay[hidden] {
+  display: none;
+}
+
+.aep-overlay.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.aep-drawer {
+  display: flex;
+  flex-direction: column;
+  width: min(820px, 100vw);
+  height: 100%;
+  height: 100dvh;
+  max-width: 100vw;
+  background: var(--bg);
+  border-left: 1px solid var(--bd);
+  box-shadow: -10px 0 32px rgba(15, 23, 42, 0.14);
+  transform: translateX(18px);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow: hidden;
+}
+
+.aep-overlay.is-open .aep-drawer {
+  transform: translateX(0);
+}
+
+.aep-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  background: var(--card);
+  border-bottom: 1px solid var(--bd);
+  flex: none;
+}
+
+.aep-head-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.aep-head-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ac) 10%, var(--card));
+  color: var(--ac);
+  flex: none;
+}
+
+.aep-head-copy {
+  min-width: 0;
+}
+
+.aep-head-copy h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--tx);
+  line-height: 1.25;
+}
+
+.aep-head-copy p {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--mu);
+}
+
+.aep-head-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.aep-add-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  min-height: 36px;
+  padding: 0 14px;
+}
+
+.aep-close-btn {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  border-radius: 8px;
+  border: 1px solid var(--bd);
+  background: var(--card);
+  color: var(--tx);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.aep-close-btn:hover {
+  background: color-mix(in srgb, var(--bg) 60%, var(--card));
+}
+
+.aep-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 16px 20px calc(20px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+
+.aep-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.aep-search {
+  position: relative;
+  flex: 1 1 220px;
+  max-width: 320px;
+  margin: 0;
+}
+
+.aep-search svg {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  width: 15px;
+  height: 15px;
+  transform: translateY(-50%);
+  color: var(--mu);
+  pointer-events: none;
+}
+
+.aep-search input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 36px;
+  height: 36px;
+  padding: 6px 12px 6px 34px;
+  border-radius: 8px;
+  border: 1px solid var(--bd);
+  background: var(--card);
+  color: var(--tx);
+  font-size: 13px;
+}
+
+.aep-tb-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.aep-sel-hint {
+  font-size: 12.5px;
+  color: var(--mu);
+  white-space: nowrap;
+}
+
+.aep-act-txt {
+  background: transparent;
+  border: 1px solid var(--bd);
+  border-radius: 8px;
+  color: var(--tx);
+  font-size: 12.5px;
+  font-weight: 600;
+  min-height: 34px;
+  padding: 0 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.aep-act-txt:hover {
+  background: color-mix(in srgb, var(--bg) 55%, var(--card));
+}
+
+.aep-compare-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--ac);
+  background: var(--ac);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.aep-compare-btn:disabled {
+  background: var(--card);
+  border-color: var(--bd);
+  color: var(--mu);
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.aep-table-wrap {
+  background: var(--card);
+  border: 1px solid var(--bd);
+  border-radius: 12px;
+  overflow-x: auto;
+}
+
+.aep-table,
+.aep-cmp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.aep-table thead th,
+.aep-cmp-table thead th {
+  padding: 11px 12px;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--tx) 76%, var(--mu));
+  background: color-mix(in srgb, var(--bg) 55%, var(--card));
+  border-bottom: 1px solid var(--bd);
+  white-space: nowrap;
+}
+
+.aep-table thead th.ae-num,
+.aep-cmp-table thead th.ae-num {
+  text-align: right;
+}
+
+.aep-table thead th.aep-c-act-hd {
+  text-align: center;
+}
+
+.aep-table tbody td,
+.aep-cmp-table tbody td,
+.aep-cmp-table tbody th {
+  padding: 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--bd) 78%, transparent);
+  color: var(--tx);
+  vertical-align: middle;
+}
+
+.aep-table tbody tr:last-child td,
+.aep-cmp-table tbody tr:last-child td,
+.aep-cmp-table tbody tr:last-child th {
+  border-bottom: 0;
+}
+
+.aep-table tbody tr.is-active td {
+  background: color-mix(in srgb, var(--ac) 5%, var(--card));
+}
+
+.aep-table tbody tr:hover td {
+  background: color-mix(in srgb, var(--ac) 4%, var(--card));
+}
+
+.aep-c-sel {
+  width: 36px;
+  text-align: center;
+}
+
+.aep-chk {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+}
+
+.aep-client-select {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  min-height: 0;
+  color: var(--tx);
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+}
+
+.aep-client-select:hover {
+  color: var(--ac);
+  text-decoration: underline;
+}
+
+.aep-c-sub {
+  font-size: 11.5px;
+  color: var(--mu);
+  margin-top: 2px;
+}
+
+.aep-acts {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.aep-act-btn {
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  min-height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--mu);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.aep-act-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--bg) 65%, var(--card));
+  color: var(--tx);
+}
+
+.aep-act-btn.is-del {
+  color: var(--er, #dc2626);
+}
+
+.aep-act-btn:disabled,
+.aep-add-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.aep-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.aep-empty {
+  padding: 32px 16px;
+  text-align: center;
+  color: var(--mu);
+  border: 1px dashed var(--bd);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.aep-compare {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.aep-cmp-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.aep-cmp-bar h3 {
+  margin: 0;
+  font-size: 16px;
+  color: var(--tx);
+}
+
+.aep-cmp-table tbody th {
+  font-weight: 600;
+  color: var(--mu);
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--bg) 35%, var(--card));
+}
+
+.aep-cmp-table td.is-top {
+  background: color-mix(in srgb, var(--ac) 7%, var(--card));
+}
+
+.aep-cmp-sub {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ac);
+  margin-top: 2px;
+}
+
+.aep-top-lbl {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ac);
+  margin-top: 2px;
+}
+
+/* Add Client Dialog Additions */
+.aep-suggest {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.aep-suggest-lbl {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mu);
+}
+
+.aep-suggest-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.aep-suggest-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--bd);
+  background: var(--card);
+  color: var(--tx);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.aep-suggest-btn small {
+  color: var(--mu);
+  font-size: 11.5px;
+}
+
+.aep-suggest-btn:hover {
+  border-color: var(--ac);
+  color: var(--ac);
+}
+
+.aep-seed-opt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--tx);
+  cursor: pointer;
+}
+
+.aep-seed-opt input {
+  width: auto;
+  min-height: 0;
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aep-overlay,
+  .aep-drawer {
+    transition: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .ae-head-acts {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .ae-client-wrap {
+    width: 100%;
+    justify-content: space-between;
+    min-height: 44px;
+    height: 44px;
+  }
+
+  html body #m .ae-client-trigger {
+    flex: 1 1 auto;
+    max-width: none;
+    justify-content: flex-end;
+    min-height: 40px;
+    height: 40px;
+    font-size: 14px;
+  }
+
+  .aep-drawer {
+    width: 100vw;
+    border-left: 0;
+  }
+
+  .aep-head {
+    padding: 12px 14px;
+    flex-wrap: wrap;
+  }
+
+  .aep-head-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .aep-add-btn {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-height: 44px;
+  }
+
+  .aep-close-btn {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .aep-body {
+    padding: 12px 12px calc(18px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .aep-search {
+    max-width: none;
+    width: 100%;
+  }
+
+  .aep-search input {
+    min-height: 44px;
+    height: 44px;
+    font-size: 16px;
+  }
+
+  .aep-compare-btn,
+  .aep-act-txt {
+    min-height: 42px;
+  }
+
+  .aep-table thead {
+    display: none;
+  }
+
+  .aep-table,
+  .aep-table tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .aep-table tbody tr.aep-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px 12px;
+    padding: 12px 12px 12px 42px;
+    border-bottom: 1px solid var(--bd);
+  }
+
+  .aep-table tbody tr.aep-row td {
+    display: block;
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+
+  .aep-table tbody tr.aep-row td::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--mu);
+    margin-bottom: 2px;
+  }
+
+  .aep-table tbody tr.aep-row td.aep-c-sel {
+    position: absolute;
+    left: 12px;
+    top: 14px;
+    width: 22px;
+  }
+
+  .aep-table tbody tr.aep-row td.aep-c-sel::before,
+  .aep-table tbody tr.aep-row td.aep-c-name::before,
+  .aep-table tbody tr.aep-row td.aep-c-act::before {
+    content: none;
+  }
+
+  .aep-table tbody tr.aep-row td.aep-c-name,
+  .aep-table tbody tr.aep-row td.aep-c-act {
+    grid-column: 1 / -1;
+  }
+
+  .aep-acts {
+    justify-content: flex-start;
+    gap: 8px;
+  }
+
+  .aep-act-btn {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    min-height: 40px;
+    border: 1px solid var(--bd);
+  }
+}
+

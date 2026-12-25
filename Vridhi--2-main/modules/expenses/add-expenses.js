@@ -1,8 +1,13 @@
-/* Add Expenses Module — standalone left-menu workspace aligned with Portfolio Holdings table & card UX */
+/* Add Expenses Module — client-driven household expense tracker with Goal/Retirement Planner-style client drawer */
 (function () {
   "use strict";
 
   var TAB = "Add Expenses";
+  var MAX_CLIENTS = 30;
+  var MAX_CLIENT_NAME = 30;
+  var MIN_COMPARE = 2;
+  var MAX_COMPARE = 5;
+
   var DEFAULT_CATEGORIES = [
     "Housing",
     "Utilities",
@@ -79,6 +84,16 @@
   var toolsOpen = false;
   var boundMain = null;
 
+  var drawerOpen = false;
+  var drawerQuery = "";
+  var cmpMode = false;
+  var cmpSel = [];
+  var boundPortal = null;
+  var boundKeydown = false;
+  var activeClientOverride = null;
+  var activeClientOverrideUser = "";
+  var roCollapsedOverride = Object.create(null);
+
   function ic(size, stroke, body) {
     return (
       '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size +
@@ -91,6 +106,7 @@
   var ICON_ADD = ic(18, "2.2", '<path d="M12 5v14M5 12h14"/>');
   var ICON_EDIT = ic(16, "1.8", '<path d="m15 5 4 4"/><path d="M4 20l4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16l-1 4Z"/>');
   var ICON_DEL = ic(16, "1.8", '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/>');
+  var ICON_DUP = ic(16, "1.8", '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>');
   var ICON_SEARCH = ic(15, "2", '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>');
   var ICON_GROUP = ic(16, "1.85", '<path d="M12 3 3 8l9 5 9-5-9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 17l9 5 9-5"/>');
   var ICON_EXPAND = ic(16, "1.85", '<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M21 16v3a2 2 0 0 1-2 2h-3"/>');
@@ -98,6 +114,10 @@
   var ICON_CATS = ic(16, "1.85", '<path d="M4 6h16M4 12h16M4 18h10"/>');
   var ICON_CSV = ic(16, "1.85", '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>');
   var ICON_MORE = ic(18, "2", '<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>');
+  var ICON_USERS = ic(20, "1.8", '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>');
+  var ICON_CLOSE = ic(18, "2", '<path d="M18 6 6 18M6 6l12 12"/>');
+  var ICON_COMPARE = ic(15, "1.85", '<path d="M8 4H4v16h4M16 4h4v16h-4M9 8h6M9 12h6M9 16h6"/>');
+  var ICON_CHEVRON = '<svg class="client-chevron" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 6 5 5 5-5"/></svg>';
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -119,6 +139,7 @@
     return "default";
   }
 
+  function clientsStorageKey() { return "vr-add-expenses-clients-" + userKeySuffix(); }
   function storageKey() { return "vr-add-expenses-" + userKeySuffix(); }
   function seedStorageKey() { return "vr-add-expenses-seeded-" + userKeySuffix(); }
   function catStorageKey() { return "vr-add-expenses-cats-" + userKeySuffix(); }
@@ -150,16 +171,305 @@
     } catch (e) {}
   }
 
-  function colorForCategory(cat) {
-    if (Object.prototype.hasOwnProperty.call(CATEGORY_COLORS, cat)) {
-      return CATEGORY_COLORS[cat];
+  function hasOwn(obj, key) {
+    return Object.prototype.hasOwnProperty.call(obj, key);
+  }
+
+  function normalizeCategoryName(raw) {
+    return String(raw == null ? "" : raw).replace(/\s+/g, " ").trim().slice(0, 30);
+  }
+
+  function normalizeClientName(raw) {
+    return String(raw == null ? "" : raw).replace(/\s+/g, " ").trim().slice(0, MAX_CLIENT_NAME);
+  }
+
+  function slugId(name) {
+    return String(name || "").toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 24) || "client";
+  }
+
+  function uniqueClientId(name, profiles) {
+    var base = slugId(name);
+    var id = base;
+    var i = 2;
+    while (id in Object.prototype || hasOwn(profiles, id)) {
+      id = base.slice(0, 20) + "-" + i++;
     }
+    return id;
+  }
+
+  function fileSafeClientName(name) {
+    return String(name || "").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+  }
+
+  function colorForCategory(cat) {
+    if (hasOwn(CATEGORY_COLORS, cat)) return CATEGORY_COLORS[cat];
     var hash = 0;
     var str = String(cat || "");
-    for (var i = 0; i < str.length; i++) {
-      hash = (hash * 31 + str.charCodeAt(i)) | 0;
-    }
+    for (var i = 0; i < str.length; i++) hash = (hash * 31 + str.charCodeAt(i)) | 0;
     return EXTRA_CAT_COLORS[Math.abs(hash) % EXTRA_CAT_COLORS.length];
+  }
+
+  function sanitizeCustomCategories(arr) {
+    if (!Array.isArray(arr)) return [];
+    var seen = Object.create(null);
+    for (var d = 0; d < DEFAULT_CATEGORIES.length; d++) seen[DEFAULT_CATEGORIES[d].toLowerCase()] = true;
+    seen.all = true;
+    var out = [];
+    for (var i = 0; i < arr.length && out.length < 50; i++) {
+      var name = normalizeCategoryName(arr[i]);
+      if (!name) continue;
+      var key = name.toLowerCase();
+      if (seen[key]) continue;
+      seen[key] = true;
+      out.push(name);
+    }
+    return out;
+  }
+
+  function categoriesForList(customList) {
+    var custom = sanitizeCustomCategories(customList);
+    if (!custom.length) return DEFAULT_CATEGORIES.slice();
+    var out = DEFAULT_CATEGORIES.slice(0, -1);
+    for (var i = 0; i < custom.length; i++) out.push(custom[i]);
+    out.push("Other");
+    return out;
+  }
+
+  function matchCategoryIn(raw, validCats) {
+    var norm = normalizeCategoryName(raw);
+    if (!norm) return "Other";
+    var target = norm.toLowerCase();
+    for (var i = 0; i < validCats.length; i++) {
+      if (validCats[i].toLowerCase() === target) return validCats[i];
+    }
+    return "Other";
+  }
+
+  function cleanItemWithCats(raw, validCats) {
+    if (!raw || typeof raw !== "object") return null;
+    var name = String(raw.name == null ? "" : raw.name).replace(/\s+/g, " ").trim().slice(0, 60);
+    if (!name) return null;
+    var category = matchCategoryIn(raw.category, validCats || DEFAULT_CATEGORIES);
+    var frequency = raw.frequency === "annual" ? "annual" : "monthly";
+    var annual = Number(raw.annual);
+    var monthly = Number(raw.monthly);
+    if (!isFinite(annual) || annual < 0) annual = 0;
+    if (!isFinite(monthly) || monthly < 0) monthly = 0;
+    if (frequency === "monthly") {
+      if (!(monthly > 0) && annual > 0) monthly = Math.round(annual / 12);
+      monthly = Math.min(1e11, Math.round(monthly));
+      annual = Math.min(1e12, Math.round(monthly * 12));
+    } else {
+      if (!(annual > 0) && monthly > 0) annual = Math.round(monthly * 12);
+      annual = Math.min(1e12, Math.round(annual));
+      monthly = Math.round(annual / 12);
+    }
+    var note = String(raw.note == null ? "" : raw.note).replace(/\s+/g, " ").trim().slice(0, 120);
+    var id = String(raw.id == null ? "" : raw.id).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 32);
+    if (!id) id = "exp_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    return { id: id, name: name, category: category, frequency: frequency, monthly: monthly, annual: annual, note: note };
+  }
+
+  function cleanItemsList(arr, customCats) {
+    if (!Array.isArray(arr)) return [];
+    var validCats = categoriesForList(customCats);
+    var seen = Object.create(null);
+    var out = [];
+    for (var i = 0; i < arr.length && out.length < 200; i++) {
+      var item = cleanItemWithCats(arr[i], validCats);
+      if (!item || seen[item.id]) continue;
+      seen[item.id] = true;
+      out.push(item);
+    }
+    return out;
+  }
+
+  function cleanCollapsedMap(raw) {
+    var out = {};
+    if (!raw || typeof raw !== "object") return out;
+    Object.keys(raw).forEach(function (k) {
+      if (raw[k] === true) out[k] = true;
+    });
+    return out;
+  }
+
+  function buildDefaultExpenses() {
+    var out = [];
+    for (var i = 0; i < DEFAULT_EXPENSES.length; i++) {
+      var item = cleanItemWithCats(DEFAULT_EXPENSES[i], DEFAULT_CATEGORIES);
+      if (item) out.push(item);
+    }
+    return out;
+  }
+
+  function defaultInitialClientName() {
+    try {
+      if (typeof window.gppActiveName === "function") {
+        var gn = normalizeClientName(window.gppActiveName());
+        if (gn) return gn;
+      }
+    } catch (e) {}
+    try {
+      if (typeof window.fhpClientList === "function") {
+        var fl = window.fhpClientList();
+        if (Array.isArray(fl) && fl.length && fl[0] && fl[0].name) {
+          var fn = normalizeClientName(fl[0].name);
+          if (fn && fn.toLowerCase() !== "my plan") return fn;
+        }
+      }
+    } catch (e) {}
+    return "Primary Household";
+  }
+
+  function readLegacyCollapsed() {
+    try {
+      var raw = localStorage.getItem(gcStorageKey());
+      return raw ? cleanCollapsedMap(JSON.parse(raw)) : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function readLegacyCategories() {
+    try {
+      var raw = localStorage.getItem(catStorageKey());
+      return raw ? sanitizeCustomCategories(JSON.parse(raw)) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function normalizeProfile(id, raw) {
+    if (!raw || typeof raw !== "object") return null;
+    var name = normalizeClientName(raw.name) || "Client";
+    var customCategories = sanitizeCustomCategories(raw.customCategories);
+    var items = cleanItemsList(raw.items, customCategories);
+    var created = Number(raw.created);
+    var updated = Number(raw.updated);
+    return {
+      id: id,
+      name: name,
+      items: items,
+      customCategories: customCategories,
+      seeded: !!raw.seeded,
+      collapsed: cleanCollapsedMap(raw.collapsed),
+      source: typeof raw.source === "string" ? raw.source : "custom",
+      created: isFinite(created) && created > 0 ? created : Date.now(),
+      updated: isFinite(updated) && updated > 0 ? updated : Date.now()
+    };
+  }
+
+  function buildInitialStore() {
+    var legacyCustomCats = readLegacyCategories();
+    var legacyCollapsed = readLegacyCollapsed();
+    var legacyRaw = null;
+    var legacySeeded = false;
+    try {
+      legacyRaw = localStorage.getItem(storageKey());
+      legacySeeded = localStorage.getItem(seedStorageKey()) === "1";
+    } catch (e) {}
+
+    var items = [];
+    var seeded = legacySeeded;
+    var source = "legacy";
+    if (legacyRaw === null || (!legacySeeded && (!legacyRaw || legacyRaw === "[]"))) {
+      items = buildDefaultExpenses();
+      seeded = true;
+    } else if (legacyRaw) {
+      try {
+        var parsed = JSON.parse(legacyRaw);
+        items = cleanItemsList(parsed, legacyCustomCats);
+      } catch (e) {
+        items = [];
+      }
+    }
+
+    var now = Date.now();
+    var initName = defaultInitialClientName();
+    var id = slugId(initName);
+    var profiles = {};
+    profiles[id] = {
+      id: id,
+      name: initName,
+      items: items,
+      customCategories: legacyCustomCats,
+      seeded: seeded,
+      collapsed: legacyCollapsed,
+      source: source,
+      created: now,
+      updated: now
+    };
+    return { active: id, profiles: profiles };
+  }
+
+  function persistStore(store) {
+    if (!canWrite()) return false;
+    try {
+      localStorage.setItem(clientsStorageKey(), JSON.stringify(store));
+      var activeProf = store.profiles[store.active];
+      if (activeProf) {
+        localStorage.setItem(storageKey(), JSON.stringify(activeProf.items));
+        localStorage.setItem(catStorageKey(), JSON.stringify(activeProf.customCategories));
+        localStorage.setItem(gcStorageKey(), JSON.stringify(activeProf.collapsed || {}));
+        if (activeProf.seeded) localStorage.setItem(seedStorageKey(), "1");
+      }
+      return true;
+    } catch (e) {
+      notify("Unable to save expenses locally.");
+      return false;
+    }
+  }
+
+  function effectiveActiveId(store) {
+    var uk = userKeySuffix();
+    if (activeClientOverrideUser !== uk) {
+      activeClientOverride = null;
+      activeClientOverrideUser = uk;
+      roCollapsedOverride = Object.create(null);
+    }
+    if (activeClientOverride && hasOwn(store.profiles, activeClientOverride)) {
+      return activeClientOverride;
+    }
+    if (store.active && hasOwn(store.profiles, store.active)) {
+      return store.active;
+    }
+    var keys = Object.keys(store.profiles);
+    return keys[0] || "";
+  }
+
+  function loadStore() {
+    if (!canRead()) return { active: "", profiles: {} };
+    try {
+      var raw = localStorage.getItem(clientsStorageKey());
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object" && parsed.profiles && typeof parsed.profiles === "object") {
+          var cleanProfiles = {};
+          var ids = Object.keys(parsed.profiles);
+          for (var i = 0; i < ids.length && i < MAX_CLIENTS; i++) {
+            var id = String(ids[i] || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 32);
+            if (!id) continue;
+            var prof = normalizeProfile(id, parsed.profiles[ids[i]]);
+            if (prof) cleanProfiles[id] = prof;
+          }
+          var keys = Object.keys(cleanProfiles);
+          if (keys.length) {
+            var act = hasOwn(cleanProfiles, parsed.active) ? parsed.active : keys[0];
+            return { active: act, profiles: cleanProfiles };
+          }
+        }
+      }
+    } catch (e) {}
+
+    var initial = buildInitialStore();
+    if (canWrite()) persistStore(initial);
+    return initial;
+  }
+
+  function activeProfile(store) {
+    var st = store || loadStore();
+    var id = effectiveActiveId(st);
+    return id && hasOwn(st.profiles, id) ? st.profiles[id] : null;
   }
 
   function isGrouped() {
@@ -177,56 +487,37 @@
   }
 
   function loadCollapsedMap() {
-    try {
-      var raw = localStorage.getItem(gcStorageKey());
-      if (!raw) return {};
-      var parsed = JSON.parse(raw);
-      if (!parsed || typeof parsed !== "object") return {};
-      var out = {};
-      Object.keys(parsed).forEach(function (k) {
-        if (parsed[k] === true) out[k] = true;
-      });
-      return out;
-    } catch (e) {
-      return {};
+    var st = loadStore();
+    var prof = activeProfile(st);
+    if (!prof) return {};
+    if (!canWrite() && hasOwn(roCollapsedOverride, prof.id)) {
+      return Object.assign({}, roCollapsedOverride[prof.id]);
     }
+    return Object.assign({}, prof.collapsed || {});
   }
 
   function saveCollapsedMap(map) {
-    try {
-      localStorage.setItem(gcStorageKey(), JSON.stringify(map || {}));
-    } catch (e) {}
-  }
-
-  function normalizeCategoryName(raw) {
-    return String(raw == null ? "" : raw).replace(/\s+/g, " ").trim().slice(0, 30);
+    var st = loadStore();
+    var prof = activeProfile(st);
+    if (!prof) return;
+    var cleaned = cleanCollapsedMap(map);
+    if (!canWrite()) {
+      roCollapsedOverride[prof.id] = cleaned;
+      return;
+    }
+    prof.collapsed = cleaned;
+    prof.updated = Date.now();
+    persistStore(st);
   }
 
   function loadCustomCategories() {
     if (!canRead()) return [];
-    try {
-      var raw = localStorage.getItem(catStorageKey());
-      if (!raw) return [];
-      var arr = JSON.parse(raw);
-      if (!Array.isArray(arr)) return [];
-      var seen = Object.create(null);
-      for (var d = 0; d < DEFAULT_CATEGORIES.length; d++) {
-        seen[DEFAULT_CATEGORIES[d].toLowerCase()] = true;
-      }
-      seen.all = true;
-      var out = [];
-      for (var i = 0; i < arr.length && out.length < 50; i++) {
-        var name = normalizeCategoryName(arr[i]);
-        if (!name) continue;
-        var key = name.toLowerCase();
-        if (seen[key]) continue;
-        seen[key] = true;
-        out.push(name);
-      }
-      return out;
-    } catch (e) {
-      return [];
-    }
+    var prof = activeProfile();
+    return prof ? prof.customCategories.slice() : [];
+  }
+
+  function allCategories() {
+    return categoriesForList(loadCustomCategories());
   }
 
   function saveCustomCategories(list) {
@@ -234,33 +525,12 @@
       notify("This account has read-only access.");
       return false;
     }
-    try {
-      localStorage.setItem(catStorageKey(), JSON.stringify(list));
-      return true;
-    } catch (e) {
-      notify("Unable to save categories locally.");
-      return false;
-    }
-  }
-
-  function allCategories() {
-    var custom = loadCustomCategories();
-    if (!custom.length) return DEFAULT_CATEGORIES.slice();
-    var out = DEFAULT_CATEGORIES.slice(0, -1);
-    for (var i = 0; i < custom.length; i++) out.push(custom[i]);
-    out.push("Other");
-    return out;
-  }
-
-  function matchCategory(raw) {
-    var norm = normalizeCategoryName(raw);
-    if (!norm) return "Other";
-    var target = norm.toLowerCase();
-    var cats = allCategories();
-    for (var i = 0; i < cats.length; i++) {
-      if (cats[i].toLowerCase() === target) return cats[i];
-    }
-    return "Other";
+    var st = loadStore();
+    var prof = activeProfile(st);
+    if (!prof) return false;
+    prof.customCategories = sanitizeCustomCategories(list);
+    prof.updated = Date.now();
+    return persistStore(st);
   }
 
   function addCategory(rawName) {
@@ -292,96 +562,41 @@
     }
     var norm = normalizeCategoryName(catName);
     var target = norm.toLowerCase();
-    var custom = loadCustomCategories();
+    var st = loadStore();
+    var prof = activeProfile(st);
+    if (!prof) return { ok: false, error: "No active client found." };
     var idx = -1;
     var exact = norm;
-    for (var i = 0; i < custom.length; i++) {
-      if (custom[i].toLowerCase() === target) {
+    for (var i = 0; i < prof.customCategories.length; i++) {
+      if (prof.customCategories[i].toLowerCase() === target) {
         idx = i;
-        exact = custom[i];
+        exact = prof.customCategories[i];
         break;
       }
     }
     if (idx < 0) return { ok: false, error: "Built-in categories cannot be deleted." };
-    var expenses = loadExpenses();
-    custom.splice(idx, 1);
-    if (!saveCustomCategories(custom)) return { ok: false, error: "Unable to save categories locally." };
+    prof.customCategories.splice(idx, 1);
     var reassigned = 0;
-    for (var j = 0; j < expenses.length; j++) {
-      if (expenses[j].category.toLowerCase() === target) {
-        expenses[j].category = "Other";
+    for (var j = 0; j < prof.items.length; j++) {
+      if (prof.items[j].category.toLowerCase() === target) {
+        prof.items[j].category = "Other";
         reassigned++;
       }
     }
-    if (reassigned > 0) saveExpenses(expenses);
+    prof.updated = Date.now();
+    if (!persistStore(st)) return { ok: false, error: "Unable to save categories locally." };
     if (categoryFilter.toLowerCase() === target) categoryFilter = "All";
     return { ok: true, name: exact, reassigned: reassigned };
   }
 
   function cleanItem(raw) {
-    if (!raw || typeof raw !== "object") return null;
-    var name = String(raw.name == null ? "" : raw.name).replace(/\s+/g, " ").trim().slice(0, 60);
-    if (!name) return null;
-    var category = matchCategory(raw.category);
-    var frequency = raw.frequency === "annual" ? "annual" : "monthly";
-    var annual = Number(raw.annual);
-    var monthly = Number(raw.monthly);
-    if (!isFinite(annual) || annual < 0) annual = 0;
-    if (!isFinite(monthly) || monthly < 0) monthly = 0;
-    if (frequency === "monthly") {
-      if (!(monthly > 0) && annual > 0) monthly = Math.round(annual / 12);
-      monthly = Math.min(1e11, Math.round(monthly));
-      annual = Math.min(1e12, Math.round(monthly * 12));
-    } else {
-      if (!(annual > 0) && monthly > 0) annual = Math.round(monthly * 12);
-      annual = Math.min(1e12, Math.round(annual));
-      monthly = Math.round(annual / 12);
-    }
-    var note = String(raw.note == null ? "" : raw.note).replace(/\s+/g, " ").trim().slice(0, 120);
-    var id = String(raw.id == null ? "" : raw.id).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 32);
-    if (!id) id = "exp_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    return { id: id, name: name, category: category, frequency: frequency, monthly: monthly, annual: annual, note: note };
-  }
-
-  function buildDefaultExpenses() {
-    var out = [];
-    for (var i = 0; i < DEFAULT_EXPENSES.length; i++) {
-      var item = cleanItem(DEFAULT_EXPENSES[i]);
-      if (item) out.push(item);
-    }
-    return out;
+    return cleanItemWithCats(raw, allCategories());
   }
 
   function loadExpenses() {
     if (!canRead()) return [];
-    try {
-      var raw = localStorage.getItem(storageKey());
-      var seededFlag = localStorage.getItem(seedStorageKey()) === "1";
-      if (raw === null || (!seededFlag && (!raw || raw === "[]"))) {
-        var seeded = buildDefaultExpenses();
-        if (canWrite()) {
-          try {
-            localStorage.setItem(storageKey(), JSON.stringify(seeded));
-            localStorage.setItem(seedStorageKey(), "1");
-          } catch (err) {}
-        }
-        return seeded;
-      }
-      if (!raw) return [];
-      var arr = JSON.parse(raw);
-      if (!Array.isArray(arr)) return [];
-      var seen = Object.create(null);
-      var out = [];
-      for (var i = 0; i < arr.length && out.length < 200; i++) {
-        var item = cleanItem(arr[i]);
-        if (!item || seen[item.id]) continue;
-        seen[item.id] = true;
-        out.push(item);
-      }
-      return out;
-    } catch (e) {
-      return [];
-    }
+    var prof = activeProfile();
+    return prof ? prof.items.map(function (it) { return Object.assign({}, it); }) : [];
   }
 
   function saveExpenses(items) {
@@ -389,29 +604,255 @@
       notify("This account has read-only access.");
       return false;
     }
-    try {
-      localStorage.setItem(storageKey(), JSON.stringify(items));
-      localStorage.setItem(seedStorageKey(), "1");
-      return true;
-    } catch (e) {
-      notify("Unable to save expenses locally.");
-      return false;
-    }
+    var st = loadStore();
+    var prof = activeProfile(st);
+    if (!prof) return false;
+    prof.items = cleanItemsList(items, prof.customCategories);
+    prof.seeded = true;
+    prof.updated = Date.now();
+    return persistStore(st);
   }
 
   function computeSummary(items) {
     var totalAnnual = 0;
     var catSet = Object.create(null);
+    var catTotals = Object.create(null);
     for (var i = 0; i < items.length; i++) {
-      totalAnnual += Number(items[i].annual) || 0;
+      var a = Number(items[i].annual) || 0;
+      totalAnnual += a;
       catSet[items[i].category] = true;
+      catTotals[items[i].category] = (catTotals[items[i].category] || 0) + a;
     }
+    var topCategory = "";
+    var topAnnual = 0;
+    Object.keys(catTotals).forEach(function (c) {
+      if (catTotals[c] > topAnnual) {
+        topAnnual = catTotals[c];
+        topCategory = c;
+      }
+    });
     return {
       totalAnnual: Math.round(totalAnnual),
       avgMonthly: Math.round(totalAnnual / 12),
       count: items.length,
-      categoryCount: Object.keys(catSet).length
+      categoryCount: Object.keys(catSet).length,
+      topCategory: topCategory,
+      topAnnual: Math.round(topAnnual),
+      topShare: totalAnnual > 0 ? (topAnnual / totalAnnual) * 100 : 0
     };
+  }
+
+  function buildClientSummary(prof, activeId) {
+    var s = computeSummary(prof.items || []);
+    return {
+      id: prof.id,
+      name: prof.name,
+      active: prof.id === activeId,
+      itemCount: s.count,
+      categoryCount: s.categoryCount,
+      totalAnnual: s.totalAnnual,
+      avgMonthly: s.avgMonthly,
+      topCategory: s.topCategory,
+      topShare: s.topShare,
+      customCategoryCount: (prof.customCategories || []).length,
+      seeded: !!prof.seeded,
+      source: prof.source || "custom",
+      created: prof.created,
+      updated: prof.updated
+    };
+  }
+
+  function getClients() {
+    if (!canRead()) return [];
+    var st = loadStore();
+    var act = effectiveActiveId(st);
+    return Object.keys(st.profiles).map(function (id) {
+      return buildClientSummary(st.profiles[id], act);
+    });
+  }
+
+  function getActiveClient() {
+    var st = loadStore();
+    var act = effectiveActiveId(st);
+    return act && hasOwn(st.profiles, act) ? buildClientSummary(st.profiles[act], act) : null;
+  }
+
+  function availablePlannerClients() {
+    var existing = Object.create(null);
+    getClients().forEach(function (c) { existing[c.name.toLowerCase()] = true; });
+    var byKey = Object.create(null);
+    var out = [];
+
+    function collect(fn, label) {
+      if (typeof fn !== "function") return;
+      var arr = null;
+      try { arr = fn(); } catch (e) { arr = null; }
+      if (!Array.isArray(arr)) return;
+      for (var i = 0; i < arr.length; i++) {
+        var name = normalizeClientName(arr[i] && arr[i].name);
+        if (!name) continue;
+        var key = name.toLowerCase();
+        if (existing[key]) continue;
+        if (!byKey[key]) {
+          byKey[key] = { name: name, sources: [label] };
+          out.push(byKey[key]);
+        } else if (byKey[key].sources.indexOf(label) < 0) {
+          byKey[key].sources.push(label);
+        }
+      }
+    }
+
+    collect(window.gppClientList, "Goal Planner");
+    collect(window.fhpClientList, "Retirement Planner");
+    return out;
+  }
+
+  function nameTaken(name, profiles, excludeId) {
+    var target = name.toLowerCase();
+    return Object.keys(profiles).some(function (id) {
+      return id !== excludeId && profiles[id].name.toLowerCase() === target;
+    });
+  }
+
+  function switchClient(id) {
+    var st = loadStore();
+    if (!hasOwn(st.profiles, id)) return false;
+    activeClientOverrideUser = userKeySuffix();
+    if (canWrite()) {
+      st.active = id;
+      activeClientOverride = null;
+      persistStore(st);
+    } else {
+      activeClientOverride = id;
+    }
+    searchQuery = "";
+    categoryFilter = "All";
+    refreshViewInPlace();
+    syncDrawerPortal();
+    return true;
+  }
+
+  function addClient(rawName, opts) {
+    if (!canWrite()) {
+      notify("This account has read-only access.");
+      return { ok: false, error: "This account has read-only access." };
+    }
+    var name = normalizeClientName(rawName);
+    if (!name) return { ok: false, error: "Enter a client name." };
+    var st = loadStore();
+    if (Object.keys(st.profiles).length >= MAX_CLIENTS) {
+      return { ok: false, error: "You can keep up to " + MAX_CLIENTS + " clients." };
+    }
+    if (nameTaken(name, st.profiles, null)) {
+      return { ok: false, error: "A client with this name already exists." };
+    }
+    var o = opts && typeof opts === "object" ? opts : {};
+    var seedDefaults = !!o.seedDefaults;
+    var source = typeof o.source === "string" && o.source ? o.source : "custom";
+    var id = uniqueClientId(name, st.profiles);
+    var now = Date.now();
+    st.profiles[id] = {
+      id: id,
+      name: name,
+      items: seedDefaults ? buildDefaultExpenses() : [],
+      customCategories: [],
+      seeded: seedDefaults,
+      collapsed: {},
+      source: source,
+      created: now,
+      updated: now
+    };
+    st.active = id;
+    activeClientOverride = null;
+    if (!persistStore(st)) return { ok: false, error: "Unable to save client locally." };
+    searchQuery = "";
+    categoryFilter = "All";
+    refreshViewInPlace();
+    syncDrawerPortal();
+    return { ok: true, client: buildClientSummary(st.profiles[id], id) };
+  }
+
+  function renameClient(id, rawName) {
+    if (!canWrite()) {
+      notify("This account has read-only access.");
+      return { ok: false, error: "This account has read-only access." };
+    }
+    var name = normalizeClientName(rawName);
+    if (!name) return { ok: false, error: "Enter a client name." };
+    var st = loadStore();
+    if (!hasOwn(st.profiles, id)) return { ok: false, error: "Client not found." };
+    if (nameTaken(name, st.profiles, id)) {
+      return { ok: false, error: "A client with this name already exists." };
+    }
+    st.profiles[id].name = name;
+    st.profiles[id].updated = Date.now();
+    if (!persistStore(st)) return { ok: false, error: "Unable to rename client locally." };
+    refreshViewInPlace();
+    syncDrawerPortal();
+    return { ok: true, client: buildClientSummary(st.profiles[id], effectiveActiveId(st)) };
+  }
+
+  function duplicateClient(id) {
+    if (!canWrite()) {
+      notify("This account has read-only access.");
+      return { ok: false, error: "This account has read-only access." };
+    }
+    var st = loadStore();
+    if (!hasOwn(st.profiles, id)) return { ok: false, error: "Client not found." };
+    if (Object.keys(st.profiles).length >= MAX_CLIENTS) {
+      return { ok: false, error: "You can keep up to " + MAX_CLIENTS + " clients." };
+    }
+    var src = st.profiles[id];
+    var copyName = normalizeClientName(src.name + " (copy)");
+    var i = 2;
+    while (nameTaken(copyName, st.profiles, null)) {
+      copyName = normalizeClientName(src.name.slice(0, MAX_CLIENT_NAME - 9) + " (copy " + i++ + ")");
+    }
+    var newId = uniqueClientId(copyName, st.profiles);
+    var now = Date.now();
+    st.profiles[newId] = {
+      id: newId,
+      name: copyName,
+      items: src.items.map(function (it) { return Object.assign({}, it); }),
+      customCategories: src.customCategories.slice(),
+      seeded: !!src.seeded,
+      collapsed: Object.assign({}, src.collapsed || {}),
+      source: "custom",
+      created: now,
+      updated: now
+    };
+    if (!persistStore(st)) return { ok: false, error: "Unable to duplicate client locally." };
+    refreshViewInPlace();
+    syncDrawerPortal();
+    return { ok: true, client: buildClientSummary(st.profiles[newId], effectiveActiveId(st)) };
+  }
+
+  function deleteClient(id) {
+    if (!canWrite()) {
+      notify("This account has read-only access.");
+      return { ok: false, error: "This account has read-only access." };
+    }
+    var st = loadStore();
+    if (!hasOwn(st.profiles, id)) return { ok: false, error: "Client not found." };
+    var keys = Object.keys(st.profiles);
+    if (keys.length < 2) {
+      return { ok: false, error: "You cannot delete the only remaining client." };
+    }
+    var deletedName = st.profiles[id].name;
+    var wasActive = effectiveActiveId(st) === id;
+    delete st.profiles[id];
+    cmpSel = cmpSel.filter(function (cid) { return cid !== id; });
+    if (cmpSel.length < MIN_COMPARE) cmpMode = false;
+    if (wasActive) {
+      st.active = Object.keys(st.profiles)[0];
+      activeClientOverride = null;
+      searchQuery = "";
+      categoryFilter = "All";
+    }
+    if (!persistStore(st)) return { ok: false, error: "Unable to delete client locally." };
+    refreshViewInPlace();
+    syncDrawerPortal();
+    return { ok: true, name: deletedName, active: st.active };
   }
 
   function filterItems(items) {
@@ -454,7 +895,7 @@
     var byCat = Object.create(null);
     for (var i = 0; i < sortedItems.length; i++) {
       var it = sortedItems[i];
-      if (!Object.prototype.hasOwnProperty.call(byCat, it.category)) {
+      if (!hasOwn(byCat, it.category)) {
         byCat[it.category] = { category: it.category, items: [], annual: 0, monthly: 0 };
         list.push(byCat[it.category]);
       }
@@ -513,8 +954,23 @@
     );
   }
 
+  function clientTriggerHTML(id, label) {
+    var display = label || "Primary Household";
+    return (
+      '<div class="dz-client ae-client-wrap">' +
+        '<span class="dz-client-l">Client</span>' +
+        '<button type="button" class="client-trigger ae-client-trigger" id="' + esc(id) + '" data-aep-drawer-trigger="1" aria-expanded="' + String(!!drawerOpen) + '" aria-controls="aep-drawer" title="Switch or manage expense clients — ' + esc(display) + '">' +
+          '<span class="client-trigger-value ae-client-val">' + esc(display) + "</span>" +
+          ICON_CHEVRON +
+        "</button>" +
+      "</div>"
+    );
+  }
+
   function renderWorkspaceHtml(allItems) {
     var writable = canWrite();
+    var active = getActiveClient();
+    var clientName = active ? active.name : "Primary Household";
     var categories = allCategories();
     if (categoryFilter !== "All" && categories.indexOf(categoryFilter) < 0) {
       categoryFilter = "All";
@@ -532,7 +988,7 @@
       bodyContent =
         '<div class="ae-empty">' +
           "<h2>No expenses added yet</h2>" +
-          "<p>Add your recurring monthly or annual household expenses to track total annual outflow.</p>" +
+          "<p>Add recurring monthly or annual household expenses for " + esc(clientName) + " to track annual outflow.</p>" +
           '<div class="ae-empty-acts">' +
             '<button type="button" class="p hp-add ae-add-btn" data-ae-add="1"' + disAttr + ">" + ICON_ADD + "<span>Add First Expense</span></button>" +
             '<button type="button" class="tbs" id="ae-seed-btn" data-ae-seed="1"' + disAttr + ">Load Default Expenses</button>" +
@@ -693,13 +1149,14 @@
         '<div class="rph ae-head">' +
           '<div class="ae-head-copy">' +
             '<h1 id="ae-title">Add Expenses</h1>' +
-            '<p class="mu">Record and manage recurring or annual household expenses in &#8377;.</p>' +
+            '<p class="mu">Household expenses for <b id="ae-active-client-name">' + esc(clientName) + "</b> \u00B7 Amounts in &#8377;.</p>" +
           "</div>" +
           '<div class="rpr ae-head-acts">' +
+            clientTriggerHTML("aep-sel", clientName) +
             '<button type="button" class="p hp-add ae-add-btn" id="ae-add-btn" data-ae-add="1"' + disAttr + ">" + ICON_ADD + "<span>Add Expense</span></button>" +
           "</div>" +
         "</div>" +
-        (!writable ? '<p class="ae-ro-note" role="status">This account has read-only access. Existing expenses can be viewed and filtered.</p>' : "") +
+        (!writable ? '<p class="ae-ro-note" role="status">This account has read-only access. Existing clients and expenses can be viewed, switched, filtered, and exported.</p>' : "") +
         '<div class="ae-kpis">' +
           '<div class="rpk-c ae-kpi"><p class="ae-kpi-lbl">Total Annual Expenditure</p><p class="ae-kpi-val" id="ae-kpi-annual">' + esc(formatInr(sum.totalAnnual)) + '</p><p class="ae-kpi-sub">Combined yearly outflow</p></div>' +
           '<div class="rpk-c ae-kpi"><p class="ae-kpi-lbl">Average Monthly Expenditure</p><p class="ae-kpi-val" id="ae-kpi-monthly">' + esc(formatInr(sum.avgMonthly)) + '</p><p class="ae-kpi-sub">Annual total divided by 12</p></div>' +
@@ -751,6 +1208,209 @@
     );
   }
 
+  function renderDrawerCompareHTML(allClients) {
+    var selected = cmpSel.map(function (id) {
+      return allClients.find(function (c) { return c.id === id; });
+    }).filter(Boolean);
+    if (selected.length < MIN_COMPARE) {
+      cmpMode = false;
+      return "";
+    }
+    var defs = [
+      ["Annual Expenses", function (c) { return formatInr(c.totalAnnual); }, function (c) { return c.totalAnnual; }, "high"],
+      ["Avg. Monthly", function (c) { return formatInr(c.avgMonthly); }, function (c) { return c.avgMonthly; }, "high"],
+      ["Expense Items", function (c) { return String(c.itemCount); }, function (c) { return c.itemCount; }, ""],
+      ["Categories", function (c) { return String(c.categoryCount); }, function (c) { return c.categoryCount; }, ""],
+      ["Top Category", function (c) { return c.topCategory || "\u2014"; }, null, ""],
+      ["Top Category Share", function (c) { return c.totalAnnual > 0 ? c.topShare.toFixed(1) + "%" : "0.0%"; }, function (c) { return c.topShare; }, ""]
+    ];
+    var head = selected.map(function (c) {
+      return '<th scope="col"><span class="aep-cmp-name">' + esc(c.name) + "</span>" + (c.active ? '<div class="aep-cmp-sub">Active</div>' : "") + "</th>";
+    }).join("");
+    var body = defs.map(function (d) {
+      var vals = d[2] ? selected.map(d[2]) : [];
+      var maxVal = d[3] === "high" && vals.length > 1 ? Math.max.apply(null, vals) : null;
+      var allEqual = maxVal != null && vals.every(function (v) { return v === maxVal; });
+      return (
+        "<tr>" +
+          '<th scope="row">' + esc(d[0]) + "</th>" +
+          selected.map(function (c, idx) {
+            var isMax = maxVal != null && !allEqual && vals[idx] === maxVal;
+            return (
+              '<td class="ae-num' + (isMax ? " is-top" : "") + '" data-label="' + esc(c.name) + '">' +
+                "<b>" + esc(d[1](c)) + "</b>" +
+                (isMax ? '<small class="aep-top-lbl">Highest</small>' : "") +
+              "</td>"
+            );
+          }).join("") +
+        "</tr>"
+      );
+    }).join("");
+    return (
+      '<section class="aep-compare" data-aep-compare="1" aria-label="Client expense comparison">' +
+        '<div class="aep-cmp-bar">' +
+          '<button type="button" class="aep-act-txt" data-aep="cmpback">\u2190 Back to clients</button>' +
+          "<h3>Compare clients (" + selected.length + ")</h3>" +
+        "</div>" +
+        '<div class="aep-table-wrap">' +
+          '<table class="aep-cmp-table"><thead><tr><th scope="col">Metric</th>' + head + "</tr></thead><tbody>" + body + "</tbody></table>" +
+        "</div>" +
+      "</section>"
+    );
+  }
+
+  function renderDrawerHTML() {
+    var writable = canWrite();
+    var disAttr = writable ? "" : ' disabled title="Read-only access"';
+    var clients = getClients();
+    var validIds = Object.create(null);
+    clients.forEach(function (c) { validIds[c.id] = true; });
+    cmpSel = cmpSel.filter(function (id) { return !!validIds[id]; });
+    var q = drawerQuery.trim().toLowerCase();
+    var filtered = q ? clients.filter(function (c) { return c.name.toLowerCase().indexOf(q) >= 0; }) : clients;
+    var showCmp = cmpMode && cmpSel.length >= MIN_COMPARE;
+    if (!showCmp) cmpMode = false;
+    var onlyOne = clients.length < 2;
+    var maxed = cmpSel.length >= MAX_COMPARE;
+
+    var mainHtml = "";
+    if (showCmp) {
+      mainHtml = renderDrawerCompareHTML(clients);
+    } else {
+      var listHtml = "";
+      if (!filtered.length) {
+        listHtml = '<div class="aep-empty"><p>No clients match your search.</p></div>';
+      } else {
+        var rows = filtered.map(function (c) {
+          var sel = cmpSel.indexOf(c.id) >= 0;
+          var chkDis = !sel && maxed;
+          var delDis = !writable || onlyOne;
+          var delTitle = !writable ? "Read-only access" : (onlyOne ? "Cannot delete the only client" : "Delete");
+          var subBits = [];
+          if (c.active) subBits.push("Active");
+          if (c.source === "goal") subBits.push("Goal Planner");
+          else if (c.source === "retirement") subBits.push("Retirement Planner");
+          else if (c.source === "legacy") subBits.push("Default");
+          var metaLine = subBits.length ? '<div class="aep-c-sub">' + esc(subBits.join(" \u00B7 ")) + "</div>" : "";
+          return (
+            '<tr class="aep-row' + (c.active ? " is-active" : "") + (sel ? " is-selected" : "") + '" data-aep-row="' + esc(c.id) + '">' +
+              '<td class="aep-c-sel">' +
+                '<input type="checkbox" class="aep-chk" data-aep-sel="' + esc(c.id) + '" aria-label="Select ' + esc(c.name) + ' to compare"' + (sel ? " checked" : "") + (chkDis ? ' disabled title="Compare up to 5 clients"' : "") + ">" +
+              "</td>" +
+              '<td class="aep-c-name">' +
+                '<button type="button" class="aep-client-select" data-aep="switch:' + esc(c.id) + '" title="Switch to ' + esc(c.name) + '">' + esc(c.name) + "</button>" +
+                metaLine +
+              "</td>" +
+              '<td class="ae-num" data-label="Annual">' + esc(formatInr(c.totalAnnual)) + "</td>" +
+              '<td class="ae-num" data-label="Monthly">' + esc(formatInr(c.avgMonthly)) + "</td>" +
+              '<td class="ae-num" data-label="Items">' + esc(String(c.itemCount)) + "</td>" +
+              '<td class="aep-c-top" data-label="Top Category">' + esc(c.topCategory || "\u2014") + "</td>" +
+              '<td class="aep-c-act">' +
+                '<div class="aep-acts">' +
+                  '<button type="button" class="vr-ib aep-act-btn" data-aep="ren:' + esc(c.id) + '" aria-label="Rename ' + esc(c.name) + '" title="Rename"' + disAttr + ">" + ICON_EDIT + "</button>" +
+                  '<button type="button" class="vr-ib aep-act-btn" data-aep="dup:' + esc(c.id) + '" aria-label="Duplicate ' + esc(c.name) + '" title="Duplicate"' + disAttr + ">" + ICON_DUP + "</button>" +
+                  '<button type="button" class="vr-ib aep-act-btn is-del" data-aep="del:' + esc(c.id) + '" aria-label="Delete ' + esc(c.name) + '" title="' + esc(delTitle) + '"' + (delDis ? " disabled" : "") + ">" + ICON_DEL + "</button>" +
+                "</div>" +
+              "</td>" +
+            "</tr>"
+          );
+        }).join("");
+
+        listHtml =
+          '<div class="aep-table-wrap" role="region" aria-label="Expense clients">' +
+            '<table class="aep-table">' +
+              "<thead><tr>" +
+                '<th class="aep-c-sel" scope="col"><span class="aep-sr">Select</span></th>' +
+                '<th scope="col">Client Name</th>' +
+                '<th scope="col" class="ae-num">Annual (\u20B9)</th>' +
+                '<th scope="col" class="ae-num">Monthly (\u20B9)</th>' +
+                '<th scope="col" class="ae-num">Items</th>' +
+                '<th scope="col">Top Category</th>' +
+                '<th scope="col" class="aep-c-act-hd">Actions</th>' +
+              "</tr></thead>" +
+              "<tbody>" + rows + "</tbody>" +
+            "</table>" +
+          "</div>";
+      }
+
+      var ready = cmpSel.length >= MIN_COMPARE;
+      var hint = cmpSel.length ? cmpSel.length + " selected" : "Select 2\u20135 clients to compare";
+      var toolbarHtml =
+        '<div class="aep-toolbar">' +
+          '<label class="aep-search">' +
+            ICON_SEARCH +
+            '<input type="search" id="aep-search" data-aep-search="1" placeholder="Search clients..." aria-label="Search clients" value="' + esc(drawerQuery) + '">' +
+          "</label>" +
+          '<div class="aep-tb-right">' +
+            '<span class="aep-sel-hint" aria-live="polite">' + esc(hint) + "</span>" +
+            '<button type="button" class="aep-act-txt" data-aep="cmpclear"' + (cmpSel.length ? "" : " hidden") + ">Clear</button>" +
+            '<button type="button" class="aep-compare-btn" data-aep="compare"' + (ready ? "" : " disabled") + ">" + ICON_COMPARE + "<span>Compare" + (cmpSel.length ? " (" + cmpSel.length + ")" : "") + "</span></button>" +
+          "</div>" +
+        "</div>";
+
+      mainHtml = toolbarHtml + listHtml;
+    }
+
+    return (
+      '<div class="aep-overlay' + (drawerOpen ? " is-open" : "") + '" id="aep-drawer-overlay" data-aep-overlay="1"' + (drawerOpen ? "" : " hidden") + ">" +
+        '<section class="aep-drawer" id="aep-drawer" role="dialog" aria-modal="true" aria-labelledby="aep-drawer-title" tabindex="-1">' +
+          '<header class="aep-head">' +
+            '<div class="aep-head-left">' +
+              '<span class="aep-head-icon" aria-hidden="true">' + ICON_USERS + "</span>" +
+              '<div class="aep-head-copy">' +
+                '<h2 id="aep-drawer-title">Expense Clients</h2>' +
+                '<p>' + clients.length + " client" + (clients.length === 1 ? "" : "s") + " \u00B7 Switch or compare household budgets</p>" +
+              "</div>" +
+            "</div>" +
+            '<div class="aep-head-right">' +
+              '<button type="button" class="p aep-add-btn" id="aep-add-client-btn" data-aep="add"' + disAttr + ">" + ICON_ADD + "<span>Add Client</span></button>" +
+              '<button type="button" class="vr-ib aep-close-btn" data-aep-close="1" aria-label="Close clients drawer" title="Close">' + ICON_CLOSE + "</button>" +
+            "</div>" +
+          "</header>" +
+          '<div class="aep-body">' + mainHtml + "</div>" +
+        "</section>" +
+      "</div>"
+    );
+  }
+
+  function ensurePortal() {
+    var portal = document.getElementById("aep-drawer-portal");
+    if (!portal) {
+      portal = document.createElement("div");
+      portal.id = "aep-drawer-portal";
+      if (document.body && typeof document.body.appendChild === "function") {
+        document.body.appendChild(portal);
+      }
+    }
+    bindPortalEvents(portal);
+    return portal;
+  }
+
+  function syncDrawerPortal(focusSel) {
+    var portal = ensurePortal();
+    if (!portal) return;
+    portal.innerHTML = renderDrawerHTML();
+    var trigger = document.getElementById("aep-sel");
+    if (trigger) trigger.setAttribute("aria-expanded", String(!!drawerOpen));
+    if (focusSel) {
+      var target = portal.querySelector(focusSel);
+      if (target && typeof target.focus === "function") target.focus();
+    }
+  }
+
+  function openDrawer() {
+    if (!canRead()) return;
+    drawerOpen = true;
+    syncDrawerPortal("#aep-drawer");
+  }
+
+  function closeDrawer() {
+    drawerOpen = false;
+    syncDrawerPortal();
+    var trigger = document.getElementById("aep-sel");
+    if (trigger && typeof trigger.focus === "function") trigger.focus();
+  }
+
   function refreshViewInPlace(focusSel) {
     var root = document.getElementById("add-exp-pg");
     if (!root) return;
@@ -774,14 +1434,18 @@
   }
 
   function exportExpensesCsv() {
-    var items = sortItems(filterItems(loadExpenses()));
-    var sumAll = computeSummary(loadExpenses());
+    var active = getActiveClient();
+    var clientName = active ? active.name : "Primary Household";
+    var allItems = loadExpenses();
+    var items = sortItems(filterItems(allItems));
+    var sumAll = computeSummary(allItems);
     var sumFiltered = computeSummary(items);
-    var header = ["S.No.", "Expense Item", "Category", "Frequency", "Annual (INR)", "Monthly (INR)", "% Share", "Note"].map(csvSafeCell).join(",");
+    var header = ["S.No.", "Client", "Expense Item", "Category", "Frequency", "Annual (INR)", "Monthly (INR)", "% Share", "Note"].map(csvSafeCell).join(",");
     var rows = items.map(function (it, idx) {
       var share = sumAll.totalAnnual > 0 ? ((it.annual / sumAll.totalAnnual) * 100).toFixed(1) + "%" : "0.0%";
       return [
         idx + 1,
+        csvSafeCell(clientName),
         csvSafeCell(it.name),
         csvSafeCell(it.category),
         csvSafeCell(it.frequency === "monthly" ? "Monthly" : "Annual"),
@@ -794,6 +1458,7 @@
     var footShare = sumAll.totalAnnual > 0 ? ((sumFiltered.totalAnnual / sumAll.totalAnnual) * 100).toFixed(1) + "%" : "0.0%";
     rows.push([
       "",
+      csvSafeCell(clientName),
       csvSafeCell("Total"),
       "",
       "",
@@ -803,21 +1468,24 @@
       ""
     ].join(","));
     var csv = "\uFEFF" + [header].concat(rows).join("\n");
+    var safeName = fileSafeClientName(clientName);
+    var fileName = safeName ? ("Vriddhi-Expenses-" + safeName + ".csv") : "Vriddhi-Expenses.csv";
     try {
       if (typeof Blob !== "undefined" && typeof URL !== "undefined" && typeof URL.createObjectURL === "function") {
         var url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
         var a = document.createElement("a");
         a.href = url;
-        a.download = "Vriddhi-Expenses.csv";
+        a.download = fileName;
         document.body.appendChild(a);
         a.click();
         a.remove();
         setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 4000);
-        notify("Downloaded Vriddhi-Expenses.csv");
-        return;
+        notify("Downloaded " + fileName);
+        return fileName;
       }
     } catch (e) {}
     notify("CSV ready");
+    return fileName;
   }
 
   function openConfirmDialog(msg, onConfirm) {
@@ -840,6 +1508,95 @@
     if (ok) ok.onclick = function () { dg.close(); onConfirm(); };
   }
 
+  function openClientNameDialog(mode, id) {
+    if (!canWrite()) {
+      notify("This account has read-only access.");
+      return;
+    }
+    var st = loadStore();
+    var existing = mode === "ren" && hasOwn(st.profiles, id) ? st.profiles[id] : null;
+    if (mode === "ren" && !existing) return;
+    var dg = document.getElementById("dg");
+    if (!dg || typeof dg.showModal !== "function") return;
+
+    var suggestions = mode === "add" ? availablePlannerClients() : [];
+    var suggestHtml = suggestions.length
+      ? '<div class="aep-suggest">' +
+          '<span class="aep-suggest-lbl">From Goal / Retirement Planner</span>' +
+          '<div class="aep-suggest-list">' +
+            suggestions.map(function (s) {
+              var srcCode = s.sources.indexOf("Goal Planner") >= 0 ? "goal" : "retirement";
+              return (
+                '<button type="button" class="aep-suggest-btn" data-aep-pick="' + esc(s.name) + '" data-aep-src="' + esc(srcCode) + '">' +
+                  esc(s.name) + " <small>(" + esc(s.sources.join(", ")) + ")</small>" +
+                "</button>"
+              );
+            }).join("") +
+          "</div>" +
+        "</div>"
+      : "";
+
+    var seedOptHtml = mode === "add"
+      ? '<label class="aep-seed-opt"><input type="checkbox" id="aep-f-seed"> <span>Load 23 default household expenses for this client</span></label>'
+      : "";
+
+    dg.className = "";
+    dg.innerHTML =
+      '<form id="aep-client-form" class="ae-form" novalidate>' +
+        "<h2>" + (existing ? "Rename Client" : "Add Expense Client") + "</h2>" +
+        '<div class="ae-field">' +
+          '<label for="aep-f-name">Client Name</label>' +
+          '<input id="aep-f-name" type="text" maxlength="' + MAX_CLIENT_NAME + '" placeholder="e.g. Sharma Family" value="' + esc(existing ? existing.name : "") + '" required>' +
+        "</div>" +
+        suggestHtml +
+        seedOptHtml +
+        '<div id="aep-form-err" class="er ae-form-err" role="alert"></div>' +
+        '<div class="tb ae-form-acts">' +
+          '<button type="button" id="aep-f-cancel">Cancel</button>' +
+          '<button type="submit" class="p" id="aep-f-save">' + (existing ? "Save Name" : "Add Client") + "</button>" +
+        "</div>" +
+      "</form>";
+
+    dg.showModal();
+
+    var formEl = document.getElementById("aep-client-form");
+    var nameEl = document.getElementById("aep-f-name");
+    var seedEl = document.getElementById("aep-f-seed");
+    var errEl = document.getElementById("aep-form-err");
+    var cnBtn = document.getElementById("aep-f-cancel");
+    var pickedSource = "custom";
+
+    if (formEl) {
+      formEl.addEventListener("click", function (ev) {
+        var t = ev.target && ev.target.nodeType === 3 ? ev.target.parentElement : ev.target;
+        var pickBtn = t && t.closest ? t.closest("[data-aep-pick]") : null;
+        if (!pickBtn) return;
+        if (nameEl) nameEl.value = pickBtn.getAttribute("data-aep-pick") || "";
+        pickedSource = pickBtn.getAttribute("data-aep-src") || "custom";
+        if (errEl) errEl.textContent = "";
+      });
+
+      formEl.addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        if (errEl) errEl.textContent = "";
+        var raw = nameEl ? nameEl.value : "";
+        var res = existing
+          ? renameClient(existing.id, raw)
+          : addClient(raw, { seedDefaults: !!(seedEl && seedEl.checked), source: pickedSource });
+        if (!res.ok) {
+          if (errEl) errEl.textContent = res.error;
+          if (nameEl && nameEl.focus) nameEl.focus();
+          return;
+        }
+        dg.close();
+        notify(existing ? "Client renamed" : ('Switched to "' + res.client.name + '"'));
+      });
+    }
+
+    if (cnBtn) cnBtn.onclick = function () { dg.close(); };
+    if (nameEl && nameEl.focus) nameEl.focus();
+  }
+
   function openCategoriesDialog() {
     if (!canWrite()) {
       notify("This account has read-only access.");
@@ -851,6 +1608,7 @@
     function renderCatsModal() {
       var custom = loadCustomCategories();
       var expenses = loadExpenses();
+      var active = getActiveClient();
       var counts = Object.create(null);
       for (var i = 0; i < expenses.length; i++) {
         var k = expenses[i].category;
@@ -868,7 +1626,7 @@
               );
             }).join("") +
           "</ul>"
-        : '<p class="ae-cat-empty">No custom categories yet. Add one above to organize expenses your way.</p>';
+        : '<p class="ae-cat-empty">No custom categories yet for ' + esc(active ? active.name : "this client") + ". Add one above to organize expenses your way.</p>";
 
       var builtInHtml = DEFAULT_CATEGORIES.map(function (c) {
         return '<span class="ae-cat-chip">' + esc(c) + "</span>";
@@ -878,23 +1636,15 @@
       dg.innerHTML =
         '<form id="ae-cat-form" class="ae-form" novalidate>' +
           "<h2>Manage Categories</h2>" +
-          '<p class="mu ae-cat-desc">Add custom expense categories for your household budget.</p>' +
+          '<p class="mu ae-cat-desc">Custom expense categories for ' + esc(active ? active.name : "this client") + ".</p>" +
           '<div class="ae-cat-addrow">' +
             '<input id="ae-cat-new" type="text" maxlength="30" placeholder="e.g. Subscriptions, Pets, Travel" aria-label="New category name" required>' +
             '<button type="submit" class="p" id="ae-cat-add-ok">Add Category</button>' +
           "</div>" +
           '<div id="ae-cat-err" class="er ae-form-err" role="alert"></div>' +
-          '<div class="ae-cat-sec">' +
-            "<h3>Custom Categories</h3>" +
-            customHtml +
-          "</div>" +
-          '<div class="ae-cat-sec">' +
-            "<h3>Default Categories</h3>" +
-            '<div class="ae-cat-chips">' + builtInHtml + "</div>" +
-          "</div>" +
-          '<div class="tb ae-form-acts">' +
-            '<button type="button" class="p" id="ae-cat-done">Done</button>' +
-          "</div>" +
+          '<div class="ae-cat-sec"><h3>Custom Categories</h3>' + customHtml + "</div>" +
+          '<div class="ae-cat-sec"><h3>Default Categories</h3><div class="ae-cat-chips">' + builtInHtml + "</div></div>" +
+          '<div class="tb ae-form-acts"><button type="button" class="p" id="ae-cat-done">Done</button></div>' +
         "</form>";
 
       var form = document.getElementById("ae-cat-form");
@@ -1142,6 +1892,128 @@
     if (nameEl && nameEl.focus) nameEl.focus();
   }
 
+  function bindPortalEvents(portal) {
+    if (!portal || boundPortal === portal) return;
+    boundPortal = portal;
+
+    portal.addEventListener("click", function (e) {
+      var tgt = e.target && e.target.nodeType === 3 ? e.target.parentElement : e.target;
+      if (!tgt) return;
+
+      if (tgt.id === "aep-drawer-overlay") {
+        closeDrawer();
+        return;
+      }
+
+      if (tgt.closest && tgt.closest("[data-aep-close]")) {
+        closeDrawer();
+        return;
+      }
+
+      var actBtn = tgt.closest ? tgt.closest("[data-aep]") : null;
+      if (!actBtn) return;
+      if (actBtn.disabled) return;
+      var cmd = actBtn.getAttribute("data-aep") || "";
+
+      if (cmd === "add") {
+        openClientNameDialog("add", null);
+        return;
+      }
+      if (cmd === "compare") {
+        if (cmpSel.length >= MIN_COMPARE) {
+          cmpMode = true;
+          syncDrawerPortal();
+        }
+        return;
+      }
+      if (cmd === "cmpback") {
+        cmpMode = false;
+        syncDrawerPortal();
+        return;
+      }
+      if (cmd === "cmpclear") {
+        cmpSel = [];
+        cmpMode = false;
+        syncDrawerPortal();
+        return;
+      }
+      if (cmd.indexOf("switch:") === 0) {
+        var swId = cmd.slice(7);
+        if (switchClient(swId)) {
+          var active = getActiveClient();
+          closeDrawer();
+          if (active) notify('Switched to "' + active.name + '"');
+        }
+        return;
+      }
+      if (cmd.indexOf("ren:") === 0) {
+        openClientNameDialog("ren", cmd.slice(4));
+        return;
+      }
+      if (cmd.indexOf("dup:") === 0) {
+        var dupRes = duplicateClient(cmd.slice(4));
+        if (dupRes.ok) notify('Duplicated as "' + dupRes.client.name + '"');
+        else if (dupRes.error) notify(dupRes.error);
+        return;
+      }
+      if (cmd.indexOf("del:") === 0) {
+        var delId = cmd.slice(4);
+        var st = loadStore();
+        if (!hasOwn(st.profiles, delId)) return;
+        var nm = st.profiles[delId].name;
+        if (Object.keys(st.profiles).length < 2) {
+          notify("You cannot delete the only remaining client.");
+          return;
+        }
+        openConfirmDialog('Delete client "' + nm + '" and all their expenses? This cannot be undone.', function () {
+          var dRes = deleteClient(delId);
+          if (dRes.ok) notify('Client "' + dRes.name + '" deleted');
+          else if (dRes.error) notify(dRes.error);
+        });
+      }
+    });
+
+    portal.addEventListener("input", function (e) {
+      var t = e.target;
+      if (!t || t.id !== "aep-search") return;
+      drawerQuery = t.value || "";
+      syncDrawerPortal();
+      var nextIn = document.getElementById("aep-search");
+      if (nextIn && nextIn.focus) {
+        nextIn.focus();
+        if (typeof nextIn.setSelectionRange === "function") {
+          var len = nextIn.value.length;
+          try { nextIn.setSelectionRange(len, len); } catch (err) {}
+        }
+      }
+    });
+
+    portal.addEventListener("change", function (e) {
+      var t = e.target;
+      if (!t || !t.getAttribute) return;
+      var selId = t.getAttribute("data-aep-sel");
+      if (!selId) return;
+      var idx = cmpSel.indexOf(selId);
+      if (t.checked) {
+        if (idx < 0 && cmpSel.length < MAX_COMPARE) cmpSel.push(selId);
+      } else if (idx >= 0) {
+        cmpSel.splice(idx, 1);
+      }
+      syncDrawerPortal();
+    });
+
+    if (!boundKeydown && typeof document.addEventListener === "function") {
+      boundKeydown = true;
+      document.addEventListener("keydown", function (ev) {
+        if (ev.key === "Escape" && drawerOpen) {
+          var dg = document.getElementById("dg");
+          if (dg && dg.open) return;
+          closeDrawer();
+        }
+      });
+    }
+  }
+
   function bindMainEvents() {
     var m = document.getElementById("m");
     if (!m || boundMain === m) return;
@@ -1153,12 +2025,17 @@
       var tgt = e.target && e.target.nodeType === 3 ? e.target.parentElement : e.target;
       if (!tgt || !tgt.closest || !pg.contains(tgt)) return;
 
+      if (tgt.closest("[data-aep-drawer-trigger]")) {
+        if (drawerOpen) closeDrawer();
+        else openDrawer();
+        return;
+      }
+
       var sortBtn = tgt.closest("[data-ae-sort]");
       if (sortBtn) {
         var nextK = sortBtn.getAttribute("data-ae-sort") || "annual";
-        if (sortKey === nextK) {
-          sortDir = -sortDir;
-        } else {
+        if (sortKey === nextK) sortDir = -sortDir;
+        else {
           sortKey = nextK;
           sortDir = (nextK === "annual" || nextK === "monthly" || nextK === "share") ? -1 : 1;
         }
@@ -1328,8 +2205,13 @@
         "</div>"
       );
     }
+    syncDrawerPortal();
     return renderWorkspaceHtml(loadExpenses());
   }
+
+  window.expClientList = function () {
+    return getClients().map(function (c) { return { id: c.id, name: c.name }; });
+  };
 
   window.VRMODULES = (window.VRMODULES || []).concat([
     { tab: TAB, label: TAB, bar: bar, page: page, nav: nav }
@@ -1337,6 +2219,15 @@
 
   var apiObj = {
     tab: TAB,
+    getClients: getClients,
+    getActiveClient: getActiveClient,
+    switchClient: switchClient,
+    addClient: addClient,
+    renameClient: renameClient,
+    duplicateClient: duplicateClient,
+    deleteClient: deleteClient,
+    openClientsDrawer: openDrawer,
+    closeClientsDrawer: closeDrawer,
     getCategories: allCategories,
     getCustomCategories: loadCustomCategories,
     getDefaultExpenses: buildDefaultExpenses,
