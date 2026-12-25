@@ -1,4 +1,4 @@
-/* Add Expenses Module Styles — aligned with Vridhi Design System tokens & Appearance preferences */
+/* Add Expenses Module Styles — aligned with Portfolio Holdings table, toolbar & mobile card guidelines */
 #add-exp-pg {
   display: flex;
   flex-direction: column;
@@ -83,100 +83,388 @@
   margin: 0;
 }
 
-.ae-card {
-  margin-bottom: 0;
+/* Holdings-style table card & toolbar */
+html body #m .ae-card {
+  display: block;
+  padding: 0;
+  margin: 0;
+  border: 1px solid var(--bd);
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  overflow: hidden;
   min-width: 0;
 }
 
-.ae-toolbar {
+html body #m .ae-tools {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  flex-wrap: wrap;
-  margin-bottom: 14px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--bd);
+  background: var(--card);
 }
 
-.ae-toolbar input[type="search"] {
+.ae-search {
+  position: relative;
   flex: 1 1 220px;
+  max-width: 300px;
+  min-width: 180px;
+  margin: 0;
+}
+
+.ae-search svg {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  width: 15px;
+  height: 15px;
+  transform: translateY(-50%);
+  color: var(--mu);
+  pointer-events: none;
+}
+
+html body #m .ae-search input {
+  box-sizing: border-box;
+  width: 100%;
   min-width: 0;
+  min-height: 36px;
+  height: 36px;
+  padding: 6px 12px 6px 36px;
+  border-radius: 8px;
+  border: 1px solid var(--bd);
+  font-size: 13px;
+  background: var(--card);
+  -webkit-appearance: none;
+  appearance: none;
 }
 
-.ae-toolbar select {
-  flex: 0 1 200px;
-  min-width: 150px;
+.ae-cat-wrap {
+  flex: 0 1 180px;
+  min-width: 140px;
 }
 
-.ae-cat-btn {
-  flex: 0 0 auto;
-  min-height: var(--ds-ctl-h, 38px);
-  padding: 0 14px;
+html body #m .ae-cat-wrap select {
+  width: 100%;
+  min-height: 36px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--bd);
+  font-size: 13px;
+  background: var(--card);
+}
+
+.ae-mob {
+  display: none;
+}
+
+.ae-more {
+  display: flex;
+  flex: 0 1 auto;
+  margin-left: auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.ae-sort,
+.ae-portfolio-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+
+html body #m .ae-more button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 36px;
+  height: 36px;
+  width: auto;
+  padding: 0 12px;
+  border: 1px solid var(--bd);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--tx);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+html body #m .ae-more button:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--tx) 28%, var(--bd));
+  background: color-mix(in srgb, var(--bg) 55%, var(--card));
+}
+
+html body #m .ae-more button.ae-tgl[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--ac) 45%, var(--bd));
+  background: color-mix(in srgb, var(--ac) 9%, var(--card));
+  color: var(--ac);
   font-weight: 600;
-  white-space: nowrap;
 }
 
-.ae-tw {
+html body #m .ae-more button.ae-grp-icon,
+html body #m .ae-more button.ae-csv-btn {
+  padding: 0 10px;
+}
+
+html body #m .ae-more button.ae-grp-icon {
+  width: 36px;
+  min-width: 36px;
+  padding: 0;
+}
+
+html body #m .ae-more button:disabled,
+.ae-act-btn:disabled,
+.ae-add-btn:disabled,
+#ae-seed-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Holdings-style desktop table */
+html body #m .ae-card .ae-tw {
   width: 100%;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow-x: auto;
 }
 
-.ae-t {
+html body #m .ae-card .ae-t {
   width: 100%;
-  min-width: 680px;
+  min-width: 720px;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
 }
 
-.ae-t th,
-.ae-t td {
-  text-align: right;
-}
-
-.ae-t th:nth-child(1),
-.ae-t td:nth-child(1),
-.ae-t th:nth-child(2),
-.ae-t td:nth-child(2),
-.ae-t th:nth-child(3),
-.ae-t td:nth-child(3),
-.ae-t th:nth-child(4),
-.ae-t td:nth-child(4) {
+html body #m .ae-card .ae-t thead th {
+  height: 42px;
+  padding: 10px 16px;
+  background: color-mix(in srgb, var(--bg) 55%, var(--card));
+  color: color-mix(in srgb, var(--tx) 76%, var(--mu));
+  border-bottom: 1px solid var(--bd);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
   text-align: left;
+  vertical-align: middle;
 }
 
-.ae-t td:nth-child(1),
-.ae-t td:nth-child(5),
-.ae-t td:nth-child(6),
-.ae-t td:nth-child(7) {
-  font-variant-numeric: tabular-nums lining-nums;
-  white-space: nowrap;
-}
-
-.ae-t th.ae-act-hd,
-.ae-t td.ae-act-cell {
+html body #m .ae-card .ae-t thead th.ae-num {
   text-align: right;
+}
+
+html body #m .ae-card .ae-t thead th.ae-act-hd {
+  text-align: center;
+}
+
+html body #m .ae-card .ae-t thead th button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+html body #m .ae-card .ae-t thead th.ae-num button {
+  justify-content: flex-end;
+  margin-left: auto;
+}
+
+.ae-sort-arr {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 2px;
+  opacity: 0.85;
+}
+
+html body #m .ae-card .ae-t th:nth-child(1),
+html body #m .ae-card .ae-t td:nth-child(1) { width: 34%; }
+html body #m .ae-card .ae-t th:nth-child(2),
+html body #m .ae-card .ae-t td:nth-child(2) { width: 16%; text-align: right; }
+html body #m .ae-card .ae-t th:nth-child(3),
+html body #m .ae-card .ae-t td:nth-child(3) { width: 15%; text-align: right; }
+html body #m .ae-card .ae-t th:nth-child(4),
+html body #m .ae-card .ae-t td:nth-child(4) { width: 13%; text-align: left; }
+html body #m .ae-card .ae-t th:nth-child(5),
+html body #m .ae-card .ae-t td:nth-child(5) { width: 10%; text-align: right; }
+html body #m .ae-card .ae-t th:nth-child(6),
+html body #m .ae-card .ae-t td:nth-child(6) { width: 12%; text-align: center; }
+
+html body #m .ae-card .ae-t td {
+  min-height: 54px;
+  padding: 13px 16px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--tx);
+  vertical-align: middle;
+  border-bottom: 1px solid color-mix(in srgb, var(--bd) 80%, transparent);
+}
+
+.ae-num {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum";
   white-space: nowrap;
-  width: 104px;
+}
+
+.ae-item-cell {
+  min-width: 0;
 }
 
 .ae-item-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--tx);
+  overflow-wrap: anywhere;
+}
+
+.ae-subline,
+.ae-item-note {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--mu);
+  margin-top: 2px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Group header & child rows matching Portfolio Holdings */
+html body #m .ae-card .ae-t tr.gh td {
+  padding: 11px 16px;
+  background: var(--card);
+  border-top: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--bd) 80%, transparent);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+html body #m .ae-card .ae-t tr.gh td:first-child {
+  border-left: 3px solid var(--c, var(--ac));
+  padding-left: 13px;
+}
+
+html body #m .ae-card .ae-t tr.gh .gtg,
+.ae-hgh .gtg {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 26px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--tx);
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+
+.gtg .gar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--mu);
+  flex: none;
+}
+
+.gtg[aria-expanded="true"] .gar,
+.gtg[aria-expanded="true"] .ae-gh-name {
+  color: var(--c, var(--ac));
+}
+
+.ae-gh-name {
+  font-size: 13.5px;
   font-weight: 600;
   color: var(--tx);
 }
 
-.ae-item-note {
+.gtg small {
   font-size: 12px;
+  font-weight: 400;
   color: var(--mu);
-  margin-top: 2px;
-  white-space: normal;
+  margin-left: 2px;
+}
+
+html body #m .ae-card .ae-t tr.gh td.ae-dash {
+  color: var(--mu);
+  font-weight: 400;
+  text-align: center;
+}
+
+html body #m .ae-card .ae-t tr.gh td:nth-child(4).ae-dash {
+  text-align: left;
+}
+
+html body #m .ae-card .ae-t tr.ae-child-row td {
+  background: color-mix(in srgb, var(--bg) 35%, var(--card));
+}
+
+html body #m .ae-card .ae-t tr.ae-child-row td:first-child {
+  padding-left: 38px;
+}
+
+html body #m .ae-card .ae-t tr:not(.t):not(.gh):hover td {
+  background: color-mix(in srgb, var(--ac) 4%, var(--card));
+}
+
+html body #m .ae-card .ae-t tr.ae-child-row:hover td {
+  background: color-mix(in srgb, var(--ac) 4%, var(--bg) 35%, var(--card));
+}
+
+html body #m .ae-card .ae-t tr.t td {
+  padding: 15px 16px;
+  background: var(--card);
+  border-top: 1px solid var(--bd);
+  border-bottom: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--tx);
 }
 
 .ae-acts {
   display: inline-flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
+  justify-content: center;
+  gap: 4px;
 }
 
-.ae-act-btn:disabled,
-.ae-add-btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
+html body #m .ae-card .ae-t .ae-act-btn,
+html body #m .ae-card .ae-t .ae-act-btn:hover,
+html body #m .ae-card .ae-t .ae-act-btn:active {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--mu);
+}
+
+html body #m .ae-card .ae-t .ae-act-btn:hover:not(:disabled) {
+  color: var(--tx);
+}
+
+html body #m .ae-card .ae-t .ae-act-btn.is-del,
+html body #m .ae-card .ae-t .ae-act-btn.is-del:hover:not(:disabled) {
+  color: var(--er, #dc2626);
 }
 
 .ae-cards {
@@ -186,6 +474,7 @@
 .ae-empty {
   text-align: center;
   padding: 36px 16px;
+  margin: 14px;
   border: 1px dashed var(--ds-border-strong, var(--bd));
   border-radius: var(--ds-r-box, 10px);
   background: var(--ds-surface-2, var(--card));
@@ -328,15 +617,15 @@ html[data-minimal-theme="true"] .ae-mcard {
 }
 
 .ae-link-btn {
-  background: transparent !important;
-  border: 0 !important;
-  box-shadow: none !important;
-  padding: 2px 4px !important;
-  min-height: 0 !important;
-  height: auto !important;
-  color: var(--ds-accent, var(--ac)) !important;
-  font-size: 12px !important;
-  font-weight: 700 !important;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 2px 4px;
+  min-height: 0;
+  height: auto;
+  color: var(--ds-accent, var(--ac));
+  font-size: 12px;
+  font-weight: 700;
   cursor: pointer;
 }
 
@@ -352,7 +641,7 @@ html[data-minimal-theme="true"] .ae-mcard {
 }
 
 .ae-cat-inline[hidden] {
-  display: none !important;
+  display: none;
 }
 
 .ae-cat-inline input {
@@ -466,7 +755,99 @@ html[data-minimal-theme="true"] .ae-mcard {
   color: var(--mu);
 }
 
-@media (max-width: 720px) {
+/* Tablet & Mobile Toolbar (<= 900px) matching Holdings .hp-mob + .hp-more */
+@media (max-width: 900px) {
+  html body #m .ae-tools {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding: 12px;
+  }
+
+  .ae-search,
+  .ae-cat-wrap {
+    max-width: none;
+    width: 100%;
+    min-width: 0;
+  }
+
+  html body #m .ae-search input,
+  html body #m .ae-cat-wrap select {
+    min-height: 44px;
+    height: 44px;
+    font-size: 16px;
+  }
+
+  .ae-mob {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px 44px;
+    gap: 6px;
+    width: 100%;
+    align-items: center;
+  }
+
+  .ae-mob select {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    height: 44px;
+    padding: 0 9px;
+    border-radius: 10px;
+    border: 1px solid var(--bd);
+    background: var(--card);
+    font-size: 14px;
+  }
+
+  .ae-mob button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+    border-radius: 10px;
+    border: 1px solid var(--bd);
+    background: var(--card);
+    color: var(--tx);
+    font-weight: 600;
+  }
+
+  .ae-more {
+    display: none;
+    margin-left: 0;
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 9px;
+    border: 1px solid var(--bd);
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--bg) 35%, var(--card));
+  }
+
+  .ae-more.open {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .ae-more .ae-sort,
+  .ae-more .ae-portfolio-actions {
+    display: contents;
+  }
+
+  html body #m .ae-more button {
+    min-height: 44px;
+    height: 44px;
+    padding: 0 12px;
+  }
+
+  html body #m .ae-more button.ae-grp-icon {
+    width: 44px;
+    min-width: 44px;
+  }
+}
+
+/* Mobile Card View (<= 768px) matching Portfolio Holdings .hc / .hcard */
+@media (max-width: 768px) {
   .ae-head {
     align-items: stretch;
   }
@@ -481,15 +862,7 @@ html[data-minimal-theme="true"] .ae-mcard {
     grid-template-columns: 1fr;
   }
 
-  .ae-toolbar input[type="search"],
-  .ae-toolbar select,
-  .ae-cat-btn {
-    flex: 1 1 100%;
-    min-height: 44px;
-    font-size: 16px;
-  }
-
-  .ae-tw {
+  html body #m .ae-card .ae-tw {
     display: none;
   }
 
@@ -497,13 +870,42 @@ html[data-minimal-theme="true"] .ae-mcard {
     display: flex;
     flex-direction: column;
     gap: 10px;
+    padding: 10px 12px 14px;
+  }
+
+  .ae-hgh {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 12px;
+    margin-top: 4px;
+    border: 1px solid var(--bd);
+    border-left: 3px solid var(--c, var(--ac));
+    border-radius: 10px;
+    background: var(--card);
+  }
+
+  .ae-hgh .gtg {
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    min-height: 36px;
+  }
+
+  .ae-hgh > b {
+    flex: none;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    color: var(--tx);
   }
 
   .ae-mcard {
-    border: 1px solid var(--ds-border, var(--bd));
-    border-radius: var(--ds-r-box, 10px);
-    padding: 12px;
-    background: var(--ds-surface, var(--card));
+    border: 1px solid var(--bd);
+    border-left: 4px solid var(--c, var(--ac));
+    border-radius: 12px;
+    padding: 14px;
+    background: var(--card);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -514,7 +916,7 @@ html[data-minimal-theme="true"] .ae-mcard {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 10px;
+    gap: 12px;
   }
 
   .ae-mcard-title {
@@ -530,27 +932,68 @@ html[data-minimal-theme="true"] .ae-mcard {
     margin-top: 2px;
   }
 
-  .ae-mcard-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-    padding-top: 8px;
-    border-top: 1px solid var(--ds-border-subtle, var(--bd));
+  .ae-mcard-hero {
+    text-align: right;
+    flex: none;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ae-mcard-hero b {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--tx);
   }
 
   .ae-mcard-k {
-    font-size: 11px;
+    font-size: 10.5px;
     color: var(--mu);
     text-transform: uppercase;
     letter-spacing: 0.04em;
   }
 
-  .ae-mcard-v {
-    font-size: 14px;
-    font-weight: 700;
-    color: var(--tx);
-    font-variant-numeric: tabular-nums lining-nums;
+  .ae-mcard-kpis {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    padding: 9px 10px;
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--bg) 55%, var(--card));
+    border: 1px solid color-mix(in srgb, var(--bd) 70%, transparent);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ae-mcard-kpis > div {
+    min-width: 0;
+  }
+
+  .ae-mcard-kpis span {
+    display: block;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--mu);
+    line-height: 1.25;
+  }
+
+  .ae-mcard-kpis b {
+    display: block;
     margin-top: 2px;
+    font-size: 13px;
+    font-weight: 750;
+    color: var(--tx);
+    overflow-wrap: anywhere;
+  }
+
+  .ae-sbar {
+    height: 6px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--bd) 55%, transparent);
+  }
+
+  .ae-sbar i {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
   }
 
   .ae-mcard-acts {
@@ -566,6 +1009,12 @@ html[data-minimal-theme="true"] .ae-mcard {
     align-items: center;
     justify-content: center;
     gap: 6px;
+  }
+
+  .ae-mcard.ae-mtotal {
+    border: 1px solid color-mix(in srgb, var(--ac) 35%, var(--bd));
+    border-left: 4px solid var(--ac);
+    background: color-mix(in srgb, var(--ac) 6%, var(--card));
   }
 
   .ae-grid {

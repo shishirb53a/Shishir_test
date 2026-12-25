@@ -27,14 +27,14 @@ function test(name, fn) {
 console.log('Running Add Expenses Left-Menu & Module tests...');
 
 test('asset registration, CSP cleanliness, CSS brace balance, and cache-busting', () => {
-  assert.ok(html.includes('modules/expenses/add-expenses.css?v=4'), 'index.html loads add-expenses.css?v=4');
-  assert.ok(html.includes('modules/expenses/add-expenses.js?v=5'), 'index.html loads add-expenses.js?v=5');
-  assert.ok(html.includes('modules/app-core/app.js?v=196'), 'index.html bumps app.js to v=196');
+  assert.ok(html.includes('modules/expenses/add-expenses.css?v=5'), 'index.html loads add-expenses.css?v=5');
+  assert.ok(html.includes('modules/expenses/add-expenses.js?v=7'), 'index.html loads add-expenses.js?v=7');
+  assert.ok(html.includes('modules/app-core/app.js?v=197'), 'index.html bumps app.js to v=197');
   assert.ok(html.includes('modules/app-shell/mobile-drawer.css?v=8'), 'index.html bumps mobile-drawer.css to v=8');
   assert.ok(html.includes('modules/app-shell/mobile-drawer.js?v=9'), 'index.html bumps mobile-drawer.js to v=9');
   assert.ok(html.includes('modules/nav-sidebar/nav-sidebar.css?v=5'), 'index.html bumps nav-sidebar.css to v=5');
   assert.ok(html.includes('modules/nav-sidebar/nav-sidebar.js?v=3'), 'index.html bumps nav-sidebar.js to v=3');
-  assert.ok(sw.includes("CACHE_NAME = 'vriddhi-shell-v8'"), 'sw.js bumps CACHE_NAME to vriddhi-shell-v8');
+  assert.ok(sw.includes("CACHE_NAME = 'vriddhi-shell-v10'"), 'sw.js bumps CACHE_NAME to vriddhi-shell-v10');
 
   new vm.Script(expJs, { filename: 'add-expenses.js' });
   assert.strictEqual((expCss.match(/\{/g) || []).length, (expCss.match(/\}/g) || []).length, 'Unbalanced braces in add-expenses.css');
@@ -160,6 +160,12 @@ function makeDomHarness(opts = {}) {
       }
       return old;
     }
+    remove() {
+      if (!this.parentElement) return;
+      const idx = this.parentElement.children.indexOf(this);
+      if (idx >= 0) this.parentElement.children.splice(idx, 1);
+      this.parentElement = null;
+    }
     get parentNode() { return this.parentElement; }
     get firstElementChild() { return this.children[0] || null; }
     addEventListener(type, fn) {
@@ -281,6 +287,7 @@ function makeDomHarness(opts = {}) {
       if (k === 'disabled') el.disabled = true;
       else if (k === 'hidden') el.hidden = true;
       else if (k === 'checked') el.checked = true;
+      else if (k === 'selected') el.selected = true;
       else el.setAttribute(k, v);
     }
   }
@@ -300,6 +307,10 @@ function makeDomHarness(opts = {}) {
         const el = new MockEl(tag);
         if (m[3]) parseAttrs(m[3], el);
         parent.appendChild(el);
+        if (parent.tagName === 'SELECT' && tag === 'option') {
+          const ov = el.getAttribute('value');
+          if (el.selected || parent.value === '') parent.value = ov !== null ? ov : '';
+        }
         const selfClose = m[4] === '/' || ['input', 'line', 'circle', 'rect', 'polygon', 'polyline', 'path', 'br'].includes(tag);
         if (!selfClose && tag !== 'svg') stack.push(el);
         else if (tag === 'svg') {
@@ -391,6 +402,14 @@ function makeDomHarness(opts = {}) {
     },
     canReadData: () => !ctx.VR_PROD || !!(ctx.VR_ACCESS && !ctx.VR_ACCESS.error && ctx.VR_ACCESS.permissions.includes('read_data')),
     canManageUsers: () => false,
+    Blob: function MockBlob(parts) { this.parts = parts; },
+    URL: {
+      createObjectURL: (blob) => {
+        ctx.__lastCsvBlob = blob;
+        return 'blob:vriddhi-test';
+      },
+      revokeObjectURL: () => {}
+    },
     console, Date, JSON, Math, Array, Number, String, Object, RegExp, isFinite,
     setTimeout: fn => { fn(); return 1; }
   };
@@ -499,6 +518,18 @@ test('Default 23 expenses seed on first load with exact amounts, categories, and
   hLegacy.ctx.UI.tab = 'Add Expenses';
   hLegacy.ctx.render();
   assert.strictEqual(hLegacy.doc.getElementById('ae-kpi-count').textContent, '23', 'Pre-existing empty storage without seed flag receives 23 defaults');
+  assert.strictEqual(hLegacy.doc.getElementById('ae-seed-top-btn'), null, 'Toolbar hides Load Default Expenses when all 23 defaults are present');
+
+  // Pre-existing non-empty custom items show toolbar Load Default Expenses and merge without overwriting
+  const hCustom = makeDomHarness({ prod: true });
+  hCustom.win.VRAddExpenses.save([{ id: 'c1', name: 'Test Item', category: 'Other', frequency: 'monthly', monthly: 1000 }]);
+  hCustom.ctx.UI.tab = 'Add Expenses';
+  hCustom.ctx.render();
+  const topSeedBtn = hCustom.doc.getElementById('ae-seed-top-btn');
+  assert.ok(topSeedBtn, 'Toolbar displays Load Default Expenses when defaults are not yet loaded');
+  topSeedBtn.click();
+  assert.strictEqual(hCustom.doc.getElementById('ae-kpi-count').textContent, '24', 'Clicking toolbar Load Default Expenses merges 23 defaults with existing custom items');
+  assert.strictEqual(hCustom.doc.getElementById('ae-seed-top-btn'), null, 'Toolbar button hides once all 23 defaults are loaded');
 });
 
 test('Add Expenses CRUD, live Monthly/Annual calculation, filters, and read-only RBAC work end-to-end', () => {
@@ -622,6 +653,107 @@ test('Custom categories support Manage Categories, inline editor creation, persi
   h.ctx.render();
   assert.strictEqual(h.doc.getElementById('ae-cat-btn').disabled, true, '+ Add Category button disabled for read-only user');
   assert.strictEqual(h.win.VRAddExpenses.addCategory('Travel').ok, false, 'Read-only user cannot add custom category');
+});
+
+test('Holdings-style column sorting, mobile sort & tools drawer, category grouping, CSV export, and read-only RBAC controls', () => {
+  const h = makeDomHarness({ prod: true });
+  h.ctx.UI.tab = 'Add Expenses';
+  h.ctx.render();
+
+  const m = h.doc.getElementById('m');
+  assert.ok(!m.querySelector('table.vp-t'), 'Add Expenses table does not use .vp-t');
+  assert.ok(m.querySelector('table.ut.ae-t'), 'Add Expenses renders desktop .ae-t table');
+  assert.ok(m.querySelector('.ae-cards .ae-mcard'), 'Add Expenses renders mobile .ae-cards and .ae-mcard layout');
+  assert.ok(m.querySelector('.ae-cards .ae-hgh'), 'Grouped mobile view renders .ae-hgh category headers');
+  assert.ok(m.querySelector('.ae-cards .ae-mtotal'), 'Mobile view renders .ae-mtotal summary card');
+  assert.ok(m.querySelector('.ae-mcard-kpis') && m.querySelector('.ae-sbar'), 'Mobile cards include 3-column KPI strip and share bar');
+
+  // Grouped by default with tr.gh headers and indented .ae-child-row items
+  const groupRows = m.querySelectorAll('table.ae-t tr.gh');
+  const childRows = m.querySelectorAll('table.ae-t tr.ae-child-row');
+  assert.ok(groupRows.length >= 8, 'Grouped desktop table renders category group header rows');
+  assert.strictEqual(childRows.length, 23, 'Expanded groups show all 23 expense rows');
+  assert.strictEqual(h.doc.getElementById('ae-grp-btn').getAttribute('aria-pressed'), 'true');
+
+  // Collapse a single group header & persist in localStorage
+  const firstGhBtn = m.querySelector('table.ae-t tr.gh [data-ae-gh]');
+  const firstCat = firstGhBtn.getAttribute('data-ae-gh');
+  firstGhBtn.click();
+  const collapsedBtn = m.querySelector('table.ae-t tr.gh [data-ae-gh="' + firstCat + '"]');
+  assert.strictEqual(collapsedBtn.getAttribute('aria-expanded'), 'false', 'Clicking group header collapses that category');
+  assert.ok(m.querySelectorAll('table.ae-t tr.ae-child-row').length < 23, 'Collapsed group hides its child rows');
+
+  // Expand all / Collapse all controls
+  m.querySelector('[data-ae-gh-all="collapse"]').click();
+  assert.strictEqual(m.querySelectorAll('table.ae-t tr.ae-child-row').length, 0, 'Collapse all hides all child rows');
+  m.querySelector('[data-ae-gh-all="expand"]').click();
+  assert.strictEqual(m.querySelectorAll('table.ae-t tr.ae-child-row').length, 23, 'Expand all restores all 23 child rows');
+
+  // Toggle Group by category off -> flat rows with .ae-subline category labels & persisted flag
+  h.doc.getElementById('ae-grp-btn').click();
+  assert.strictEqual(h.doc.getElementById('ae-grp-btn').getAttribute('aria-pressed'), 'false');
+  assert.strictEqual(h.store.get('vr-add-expenses-grp-u1'), '0', 'Grouping preference persists in localStorage');
+  assert.strictEqual(m.querySelectorAll('table.ae-t tr.gh').length, 0, 'Ungrouped view removes group headers');
+  assert.strictEqual(m.querySelectorAll('table.ae-t tr[data-ae-row]').length, 23, 'Ungrouped view renders 23 flat rows');
+  assert.ok(m.querySelector('table.ae-t .ae-subline'), 'Ungrouped rows display category in .ae-subline');
+
+  // Column header sorting: click Expense Item sorts ascending, click again sorts descending
+  m.querySelector('[data-ae-sort="name"]').click();
+  const nameThAsc = m.querySelector('[data-ae-sort="name"]').parentElement;
+  assert.strictEqual(nameThAsc.getAttribute('aria-sort'), 'ascending', 'Name sort starts ascending');
+  const firstAscName = m.querySelector('table.ae-t tr[data-ae-row] .ae-item-name').textContent;
+  assert.strictEqual(firstAscName, 'Car-Insurance', 'Ascending alphabetical sort puts Car-Insurance first');
+
+  m.querySelector('[data-ae-sort="name"]').click();
+  const nameThDesc = m.querySelector('[data-ae-sort="name"]').parentElement;
+  assert.strictEqual(nameThDesc.getAttribute('aria-sort'), 'descending', 'Second click reverses name sort to descending');
+  const firstDescName = m.querySelector('table.ae-t tr[data-ae-row] .ae-item-name').textContent;
+  assert.strictEqual(firstDescName, 'travel', 'Descending alphabetical sort puts travel first');
+
+  // Click Annual header sorts descending (highest first = grossery 400000)
+  m.querySelector('[data-ae-sort="annual"]').click();
+  assert.strictEqual(m.querySelector('[data-ae-sort="annual"]').parentElement.getAttribute('aria-sort'), 'descending');
+  assert.strictEqual(m.querySelector('table.ae-t tr[data-ae-row] .ae-item-name').textContent, 'grossery');
+
+  // Synced mobile sort select + direction toggle + More tools drawer
+  const sortSel = h.doc.getElementById('ae-sort-sel');
+  assert.strictEqual(sortSel.value, 'annual', 'Mobile sort select stays synced with table sort key');
+  sortSel.value = 'monthly';
+  m._listeners.change.forEach(fn => fn({ target: sortSel }));
+  assert.strictEqual(h.win.VRAddExpenses.getSort().key, 'monthly');
+  assert.strictEqual(m.querySelector('[data-ae-sort="monthly"]').parentElement.getAttribute('aria-sort'), 'descending');
+
+  h.doc.getElementById('ae-sort-dir').click();
+  assert.strictEqual(h.win.VRAddExpenses.getSort().dir, 1);
+  assert.strictEqual(m.querySelector('[data-ae-sort="monthly"]').parentElement.getAttribute('aria-sort'), 'ascending');
+  assert.strictEqual(h.doc.getElementById('ae-sort-dir').textContent, '▲');
+
+  const toolsBtn = h.doc.getElementById('ae-tools-btn');
+  assert.strictEqual(toolsBtn.getAttribute('aria-expanded'), 'false');
+  toolsBtn.click();
+  assert.strictEqual(toolsBtn.getAttribute('aria-expanded'), 'true');
+  assert.ok(h.doc.getElementById('ae-more').classList.contains('open'), 'More tools drawer toggles open');
+
+  // Formula-safe CSV export via #ae-csv-btn
+  h.doc.getElementById('ae-csv-btn').click();
+  assert.ok(h.ctx.__lastCsvBlob && h.ctx.__lastCsvBlob.parts[0].includes('S.No.'), 'CSV export generates Blob with header');
+  assert.ok(h.ctx.__lastCsvBlob.parts[0].includes('"grossery"'), 'CSV export includes expense items');
+  assert.ok(h.ctx.__lastCsvBlob.parts[0].includes('"Total"'), 'CSV export includes summary row');
+
+  // Read-only RBAC allows sorting/grouping/expand/CSV while disabling write actions
+  assert.ok(
+    appJs.includes('[data-ae-sort],[data-ae-sortdir],[data-ae-tools],[data-ae-grp],[data-ae-gh],[data-ae-gh-all],[data-ae-csv],[data-ae-reset]'),
+    'app.js read-only allowlist permits non-mutating Add Expenses table & toolbar controls'
+  );
+  h.win.VR_ACCESS = { permissions: ['read_data', 'access_goal_planner', 'access_policies'] };
+  h.ctx.VR_ACCESS = h.win.VR_ACCESS;
+  h.ctx.render();
+  assert.strictEqual(h.doc.getElementById('ae-add-btn').disabled, true, 'Write buttons disabled for read-only user');
+  assert.strictEqual(h.doc.getElementById('ae-cat-btn').disabled, true, '+ Add Category disabled for read-only user');
+  assert.strictEqual(h.doc.getElementById('ae-csv-btn').disabled, false, 'CSV export remains enabled for read-only user');
+  assert.strictEqual(h.doc.getElementById('ae-grp-btn').disabled, false, 'Group toggle remains enabled for read-only user');
+  h.doc.getElementById('ae-grp-btn').click();
+  assert.strictEqual(h.win.VRAddExpenses.getGrouped(), true, 'Read-only user can toggle category grouping');
 });
 
 console.log(`\nAll ${passed}/${passed} Add Expenses tests passed.`);

@@ -1,4 +1,4 @@
-/* Add Expenses Module — standalone left-menu workspace for recording household expenses */
+/* Add Expenses Module — standalone left-menu workspace aligned with Portfolio Holdings table & card UX */
 (function () {
   "use strict";
 
@@ -13,6 +13,29 @@
     "Insurance",
     "Lifestyle",
     "Other"
+  ];
+
+  var CATEGORY_COLORS = {
+    Education: "#2563eb",
+    Groceries: "#059669",
+    Housing: "#d97706",
+    Transport: "#0891b2",
+    Healthcare: "#dc2626",
+    Lifestyle: "#7c3aed",
+    Insurance: "#0d9488",
+    Utilities: "#4f46e5",
+    Other: "#64748b"
+  };
+
+  var EXTRA_CAT_COLORS = [
+    "#2563eb",
+    "#059669",
+    "#d97706",
+    "#0891b2",
+    "#7c3aed",
+    "#db2777",
+    "#0d9488",
+    "#4f46e5"
   ];
 
   var DEFAULT_EXPENSES = [
@@ -41,27 +64,40 @@
     { id: "exp_def_23", name: "Others", category: "Other", frequency: "annual", annual: 40000, monthly: 3333 }
   ];
 
+  var SORT_OPTIONS = [
+    ["annual", "Annual amount"],
+    ["monthly", "Monthly amount"],
+    ["name", "Expense item"],
+    ["category", "Category"],
+    ["frequency", "Frequency"]
+  ];
+
   var searchQuery = "";
   var categoryFilter = "All";
+  var sortKey = "annual";
+  var sortDir = -1;
+  var toolsOpen = false;
   var boundMain = null;
 
-  var ICON_ADD =
-    '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
-      '<path d="M12 5v14M5 12h14"/>' +
-    "</svg>";
+  function ic(size, stroke, body) {
+    return (
+      '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size +
+      '" fill="none" stroke="currentColor" stroke-width="' + stroke +
+      '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
+      body + "</svg>"
+    );
+  }
 
-  var ICON_EDIT =
-    '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
-      '<path d="M12 20h9"/>' +
-      '<path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/>' +
-    "</svg>";
-
-  var ICON_DEL =
-    '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
-      '<path d="M3 6h18"/>' +
-      '<path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/>' +
-      '<path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>' +
-    "</svg>";
+  var ICON_ADD = ic(18, "2.2", '<path d="M12 5v14M5 12h14"/>');
+  var ICON_EDIT = ic(16, "1.8", '<path d="m15 5 4 4"/><path d="M4 20l4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16l-1 4Z"/>');
+  var ICON_DEL = ic(16, "1.8", '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/>');
+  var ICON_SEARCH = ic(15, "2", '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>');
+  var ICON_GROUP = ic(16, "1.85", '<path d="M12 3 3 8l9 5 9-5-9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 17l9 5 9-5"/>');
+  var ICON_EXPAND = ic(16, "1.85", '<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M21 16v3a2 2 0 0 1-2 2h-3"/>');
+  var ICON_COLLAPSE = ic(16, "1.85", '<path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M16 3v3a2 2 0 0 0 2 2h3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/>');
+  var ICON_CATS = ic(16, "1.85", '<path d="M4 6h16M4 12h16M4 18h10"/>');
+  var ICON_CSV = ic(16, "1.85", '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>');
+  var ICON_MORE = ic(18, "2", '<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>');
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -83,17 +119,11 @@
     return "default";
   }
 
-  function storageKey() {
-    return "vr-add-expenses-" + userKeySuffix();
-  }
-
-  function seedStorageKey() {
-    return "vr-add-expenses-seeded-" + userKeySuffix();
-  }
-
-  function catStorageKey() {
-    return "vr-add-expenses-cats-" + userKeySuffix();
-  }
+  function storageKey() { return "vr-add-expenses-" + userKeySuffix(); }
+  function seedStorageKey() { return "vr-add-expenses-seeded-" + userKeySuffix(); }
+  function catStorageKey() { return "vr-add-expenses-cats-" + userKeySuffix(); }
+  function grpStorageKey() { return "vr-add-expenses-grp-" + userKeySuffix(); }
+  function gcStorageKey() { return "vr-add-expenses-gc-" + userKeySuffix(); }
 
   function canRead() {
     if (window.VR_PROD && window.VRSB) {
@@ -117,6 +147,54 @@
     try {
       if (typeof toast === "function") { toast(msg); return; }
       if (window.toast) { window.toast(msg); return; }
+    } catch (e) {}
+  }
+
+  function colorForCategory(cat) {
+    if (Object.prototype.hasOwnProperty.call(CATEGORY_COLORS, cat)) {
+      return CATEGORY_COLORS[cat];
+    }
+    var hash = 0;
+    var str = String(cat || "");
+    for (var i = 0; i < str.length; i++) {
+      hash = (hash * 31 + str.charCodeAt(i)) | 0;
+    }
+    return EXTRA_CAT_COLORS[Math.abs(hash) % EXTRA_CAT_COLORS.length];
+  }
+
+  function isGrouped() {
+    try {
+      return localStorage.getItem(grpStorageKey()) !== "0";
+    } catch (e) {
+      return true;
+    }
+  }
+
+  function setGrouped(on) {
+    try {
+      localStorage.setItem(grpStorageKey(), on ? "1" : "0");
+    } catch (e) {}
+  }
+
+  function loadCollapsedMap() {
+    try {
+      var raw = localStorage.getItem(gcStorageKey());
+      if (!raw) return {};
+      var parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object") return {};
+      var out = {};
+      Object.keys(parsed).forEach(function (k) {
+        if (parsed[k] === true) out[k] = true;
+      });
+      return out;
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveCollapsedMap(map) {
+    try {
+      localStorage.setItem(gcStorageKey(), JSON.stringify(map || {}));
     } catch (e) {}
   }
 
@@ -151,13 +229,13 @@
     }
   }
 
-  function saveCustomCategories(cats) {
+  function saveCustomCategories(list) {
     if (!canWrite()) {
       notify("This account has read-only access.");
       return false;
     }
     try {
-      localStorage.setItem(catStorageKey(), JSON.stringify(cats));
+      localStorage.setItem(catStorageKey(), JSON.stringify(list));
       return true;
     } catch (e) {
       notify("Unable to save categories locally.");
@@ -167,7 +245,11 @@
 
   function allCategories() {
     var custom = loadCustomCategories();
-    return DEFAULT_CATEGORIES.slice(0, -1).concat(custom, ["Other"]);
+    if (!custom.length) return DEFAULT_CATEGORIES.slice();
+    var out = DEFAULT_CATEGORIES.slice(0, -1);
+    for (var i = 0; i < custom.length; i++) out.push(custom[i]);
+    out.push("Other");
+    return out;
   }
 
   function matchCategory(raw) {
@@ -187,27 +269,19 @@
       return { ok: false, error: "This account has read-only access." };
     }
     var name = normalizeCategoryName(rawName);
-    if (!name) {
-      return { ok: false, error: "Please enter a category name." };
-    }
-    if (name.toLowerCase() === "all") {
-      return { ok: false, error: '"All" is reserved for filtering.' };
-    }
+    if (!name) return { ok: false, error: "Please enter a category name." };
+    var lower = name.toLowerCase();
+    if (lower === "all") return { ok: false, error: 'Category name "All" is reserved.' };
     var cats = allCategories();
-    var target = name.toLowerCase();
     for (var i = 0; i < cats.length; i++) {
-      if (cats[i].toLowerCase() === target) {
+      if (cats[i].toLowerCase() === lower) {
         return { ok: false, error: 'Category "' + cats[i] + '" already exists.' };
       }
     }
     var custom = loadCustomCategories();
-    if (custom.length >= 50) {
-      return { ok: false, error: "Maximum of 50 custom categories reached." };
-    }
+    if (custom.length >= 50) return { ok: false, error: "Maximum of 50 custom categories reached." };
     custom.push(name);
-    if (!saveCustomCategories(custom)) {
-      return { ok: false, error: "Unable to save categories locally." };
-    }
+    if (!saveCustomCategories(custom)) return { ok: false, error: "Unable to save categories locally." };
     return { ok: true, name: name, categories: allCategories() };
   }
 
@@ -228,14 +302,10 @@
         break;
       }
     }
-    if (idx < 0) {
-      return { ok: false, error: "Built-in categories cannot be deleted." };
-    }
+    if (idx < 0) return { ok: false, error: "Built-in categories cannot be deleted." };
     var expenses = loadExpenses();
     custom.splice(idx, 1);
-    if (!saveCustomCategories(custom)) {
-      return { ok: false, error: "Unable to save categories locally." };
-    }
+    if (!saveCustomCategories(custom)) return { ok: false, error: "Unable to save categories locally." };
     var reassigned = 0;
     for (var j = 0; j < expenses.length; j++) {
       if (expenses[j].category.toLowerCase() === target) {
@@ -243,12 +313,8 @@
         reassigned++;
       }
     }
-    if (reassigned > 0) {
-      saveExpenses(expenses);
-    }
-    if (categoryFilter.toLowerCase() === target) {
-      categoryFilter = "All";
-    }
+    if (reassigned > 0) saveExpenses(expenses);
+    if (categoryFilter.toLowerCase() === target) categoryFilter = "All";
     return { ok: true, name: exact, reassigned: reassigned };
   }
 
@@ -274,15 +340,7 @@
     var note = String(raw.note == null ? "" : raw.note).replace(/\s+/g, " ").trim().slice(0, 120);
     var id = String(raw.id == null ? "" : raw.id).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 32);
     if (!id) id = "exp_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    return {
-      id: id,
-      name: name,
-      category: category,
-      frequency: frequency,
-      monthly: monthly,
-      annual: annual,
-      note: note
-    };
+    return { id: id, name: name, category: category, frequency: frequency, monthly: monthly, annual: annual, note: note };
   }
 
   function buildDefaultExpenses() {
@@ -369,6 +427,92 @@
     });
   }
 
+  function sortVal(it, key) {
+    if (key === "annual" || key === "share") return Number(it.annual) || 0;
+    if (key === "monthly") return Number(it.monthly) || 0;
+    if (key === "category") return String(it.category || "").toLowerCase();
+    if (key === "frequency") return String(it.frequency || "").toLowerCase();
+    return String(it.name || "").toLowerCase();
+  }
+
+  function sortItems(items) {
+    var copy = items.slice();
+    copy.sort(function (a, b) {
+      var av = sortVal(a, sortKey);
+      var bv = sortVal(b, sortKey);
+      if (av > bv) return sortDir;
+      if (av < bv) return -sortDir;
+      var an = String(a.name || "").toLowerCase();
+      var bn = String(b.name || "").toLowerCase();
+      return an > bn ? 1 : an < bn ? -1 : 0;
+    });
+    return copy;
+  }
+
+  function buildGroups(sortedItems, grandTotalAnnual, collapsedMap) {
+    var list = [];
+    var byCat = Object.create(null);
+    for (var i = 0; i < sortedItems.length; i++) {
+      var it = sortedItems[i];
+      if (!Object.prototype.hasOwnProperty.call(byCat, it.category)) {
+        byCat[it.category] = { category: it.category, items: [], annual: 0, monthly: 0 };
+        list.push(byCat[it.category]);
+      }
+      byCat[it.category].items.push(it);
+      byCat[it.category].annual += Number(it.annual) || 0;
+      byCat[it.category].monthly += Number(it.monthly) || 0;
+    }
+    list.sort(function (a, b) {
+      if (b.annual !== a.annual) return b.annual - a.annual;
+      return a.category > b.category ? 1 : a.category < b.category ? -1 : 0;
+    });
+    for (var g = 0; g < list.length; g++) {
+      list[g].collapsed = !!collapsedMap[list[g].category];
+      list[g].color = colorForCategory(list[g].category);
+      list[g].share = grandTotalAnnual > 0 ? ((list[g].annual / grandTotalAnnual) * 100).toFixed(1) + "%" : "0.0%";
+    }
+    return list;
+  }
+
+  function missingDefaultExpenses(items) {
+    var seenIds = Object.create(null);
+    var seenNames = Object.create(null);
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].id) seenIds[items[i].id] = true;
+      if (items[i].name) seenNames[items[i].name.toLowerCase()] = true;
+    }
+    var defaults = buildDefaultExpenses();
+    var out = [];
+    for (var j = 0; j < defaults.length; j++) {
+      var d = defaults[j];
+      if (seenIds[d.id] || seenNames[d.name.toLowerCase()]) continue;
+      out.push(d);
+    }
+    return out;
+  }
+
+  function sortArrowSvg(key) {
+    if (sortKey !== key) return "";
+    return (
+      '<span class="ae-sort-arr" aria-hidden="true">' +
+      (sortDir > 0
+        ? '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 10 4-4 4 4"/></svg>'
+        : '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 4 4 4-4"/></svg>') +
+      "</span>"
+    );
+  }
+
+  function thBtn(key, label, cls) {
+    var ariaSort = sortKey === key ? (sortDir > 0 ? "ascending" : "descending") : "none";
+    return (
+      "<th" + (cls ? ' class="' + cls + '"' : "") + ' aria-sort="' + ariaSort + '">' +
+        '<button type="button" data-ae-sort="' + key + '">' +
+          "<span>" + label + "</span>" + sortArrowSvg(key) +
+        "</button>" +
+      "</th>"
+    );
+  }
+
   function renderWorkspaceHtml(allItems) {
     var writable = canWrite();
     var categories = allCategories();
@@ -377,7 +521,11 @@
     }
     var sum = computeSummary(allItems);
     var filtered = filterItems(allItems);
+    var sorted = sortItems(filtered);
+    var grouped = isGrouped() && categoryFilter === "All";
+    var collapsedMap = loadCollapsedMap();
     var disAttr = writable ? "" : ' disabled title="Read-only access"';
+    var hasMissingDefaults = missingDefaultExpenses(allItems).length > 0;
 
     var bodyContent = "";
     if (!allItems.length) {
@@ -390,7 +538,7 @@
             '<button type="button" class="tbs" id="ae-seed-btn" data-ae-seed="1"' + disAttr + ">Load Default Expenses</button>" +
           "</div>" +
         "</div>";
-    } else if (!filtered.length) {
+    } else if (!sorted.length) {
       bodyContent =
         '<div class="ae-empty">' +
           "<h2>No matching expenses</h2>" +
@@ -398,77 +546,148 @@
           '<button type="button" data-ae-reset="1">Clear Filters</button>' +
         "</div>";
     } else {
-      var rowsHtml = filtered.map(function (it, idx) {
+      var groups = grouped ? buildGroups(sorted, sum.totalAnnual, collapsedMap) : null;
+
+      function renderRow(it, rowClass) {
         var share = sum.totalAnnual > 0 ? ((it.annual / sum.totalAnnual) * 100).toFixed(1) + "%" : "0.0%";
+        var subParts = [];
+        if (!grouped) subParts.push(esc(it.category));
+        if (it.note) subParts.push(esc(it.note));
+        var subHtml = subParts.length ? '<div class="ae-subline">' + subParts.join(" \u00B7 ") + "</div>" : "";
         return (
-          '<tr data-ae-row="' + esc(it.id) + '">' +
-            "<td>" + (idx + 1) + "</td>" +
-            '<td><div class="ae-item-name">' + esc(it.name) + "</div>" + (it.note ? '<div class="ae-item-note">' + esc(it.note) + "</div>" : "") + "</td>" +
-            "<td>" + esc(it.category) + "</td>" +
+          '<tr data-ae-row="' + esc(it.id) + '"' + (rowClass ? ' class="' + rowClass + '"' : "") + ">" +
+            "<td>" +
+              '<div class="ae-item-cell">' +
+                '<div class="ae-item-name">' + esc(it.name) + "</div>" +
+                subHtml +
+              "</div>" +
+            "</td>" +
+            '<td class="ae-num">' + esc(formatInr(it.annual)) + "</td>" +
+            '<td class="ae-num">' + esc(formatInr(it.monthly)) + "</td>" +
             "<td>" + (it.frequency === "monthly" ? "Monthly" : "Annual") + "</td>" +
-            "<td>" + esc(formatInr(it.annual)) + "</td>" +
-            "<td>" + esc(formatInr(it.monthly)) + "</td>" +
-            "<td>" + share + "</td>" +
+            '<td class="ae-num">' + share + "</td>" +
             '<td class="ae-act-cell"><div class="ae-acts">' +
               '<button type="button" class="vr-ib ae-act-btn" data-ae-edit="' + esc(it.id) + '" aria-label="Edit ' + esc(it.name) + '" title="Edit"' + disAttr + ">" + ICON_EDIT + "</button>" +
-              '<button type="button" class="vr-ib d ae-act-btn is-del" data-ae-del="' + esc(it.id) + '" aria-label="Delete ' + esc(it.name) + '" title="Delete"' + disAttr + ">" + ICON_DEL + "</button>" +
+              '<button type="button" class="vr-ib ae-act-btn is-del" data-ae-del="' + esc(it.id) + '" aria-label="Delete ' + esc(it.name) + '" title="Delete"' + disAttr + ">" + ICON_DEL + "</button>" +
             "</div></td>" +
           "</tr>"
         );
-      }).join("");
+      }
 
-      var fSum = computeSummary(filtered);
+      var rowsHtml = "";
+      if (grouped) {
+        rowsHtml = groups.map(function (g) {
+          var garSvg = g.collapsed
+            ? '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 4 4 4-4 4"/></svg>'
+            : '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 4 4 4-4"/></svg>';
+          var hdr =
+            '<tr class="gh' + (g.collapsed ? " is-collapsed" : " is-open") + '" style="--c:' + esc(g.color) + '">' +
+              "<td>" +
+                '<button type="button" class="gtg" data-ae-gh="' + esc(g.category) + '" aria-expanded="' + String(!g.collapsed) + '" title="' + (g.collapsed ? "Expand" : "Collapse") + " " + esc(g.category) + '">' +
+                  '<span class="gar" aria-hidden="true">' + garSvg + "</span>" +
+                  '<span class="ae-gh-name">' + esc(g.category) + "</span>" +
+                  "<small>" + g.items.length + " item" + (g.items.length === 1 ? "" : "s") + " \u2022 " + g.share + "</small>" +
+                "</button>" +
+              "</td>" +
+              '<td class="ae-num">' + esc(formatInr(g.annual)) + "</td>" +
+              '<td class="ae-num">' + esc(formatInr(Math.round(g.annual / 12))) + "</td>" +
+              '<td class="ae-dash">\u2014</td>' +
+              '<td class="ae-num">' + g.share + "</td>" +
+              '<td class="ae-dash">\u2014</td>' +
+            "</tr>";
+          if (g.collapsed) return hdr;
+          return hdr + g.items.map(function (it) { return renderRow(it, "ae-child-row"); }).join("");
+        }).join("");
+      } else {
+        rowsHtml = sorted.map(function (it) { return renderRow(it, ""); }).join("");
+      }
+
+      var fSum = computeSummary(sorted);
       var footShare = sum.totalAnnual > 0 ? ((fSum.totalAnnual / sum.totalAnnual) * 100).toFixed(1) + "%" : "0.0%";
+      var totalLabel = "Total (" + sorted.length + " Expense Item" + (sorted.length === 1 ? "" : "s") + (sorted.length < allItems.length ? ", Filtered" : "") + ")";
+
       var tableHtml =
         '<div class="tw ae-tw" role="region" aria-label="Expenses table" tabindex="0">' +
           '<table class="ut ae-t">' +
             "<thead><tr>" +
-              "<th>S.No.</th>" +
-              "<th>Expense Item</th>" +
-              "<th>Category</th>" +
-              "<th>Frequency</th>" +
-              "<th>Annual (&#8377;)</th>" +
-              "<th>Monthly (&#8377;)</th>" +
-              "<th>% Share</th>" +
+              thBtn("name", "Expense Item", "") +
+              thBtn("annual", "Annual (\u20B9)", "ae-num") +
+              thBtn("monthly", "Monthly (\u20B9)", "ae-num") +
+              thBtn("frequency", "Frequency", "") +
+              thBtn("share", "% Share", "ae-num") +
               '<th class="ae-act-hd">Action</th>' +
             "</tr></thead>" +
             "<tbody>" + rowsHtml + "</tbody>" +
             '<tfoot><tr class="t">' +
-              '<td colspan="4">Total' + (filtered.length < allItems.length ? " (Filtered)" : "") + "</td>" +
-              "<td>" + esc(formatInr(fSum.totalAnnual)) + "</td>" +
-              "<td>" + esc(formatInr(fSum.avgMonthly)) + "</td>" +
-              "<td>" + footShare + "</td>" +
+              "<td>" + esc(totalLabel) + "</td>" +
+              '<td class="ae-num">' + esc(formatInr(fSum.totalAnnual)) + "</td>" +
+              '<td class="ae-num">' + esc(formatInr(fSum.avgMonthly)) + "</td>" +
+              "<td></td>" +
+              '<td class="ae-num">' + footShare + "</td>" +
               "<td></td>" +
             "</tr></tfoot>" +
           "</table>" +
         "</div>";
 
-      var cardsHtml =
-        '<div class="ae-cards">' +
-          filtered.map(function (it) {
-            var share = sum.totalAnnual > 0 ? ((it.annual / sum.totalAnnual) * 100).toFixed(1) + "%" : "0.0%";
-            return (
-              '<article class="ae-mcard" data-ae-card="' + esc(it.id) + '">' +
-                '<div class="ae-mcard-top">' +
-                  '<div><div class="ae-mcard-title">' + esc(it.name) + '</div><div class="ae-mcard-cat">' + esc(it.category) + " \u00B7 " + (it.frequency === "monthly" ? "Monthly" : "Annual") + " \u00B7 " + share + "</div></div>" +
-                "</div>" +
-                (it.note ? '<div class="ae-item-note">' + esc(it.note) + "</div>" : "") +
-                '<div class="ae-mcard-grid">' +
-                  '<div><div class="ae-mcard-k">Annual</div><div class="ae-mcard-v">' + esc(formatInr(it.annual)) + "</div></div>" +
-                  '<div><div class="ae-mcard-k">Monthly</div><div class="ae-mcard-v">' + esc(formatInr(it.monthly)) + "</div></div>" +
-                "</div>" +
-                '<div class="ae-mcard-acts">' +
-                  '<button type="button" class="tbs" data-ae-edit="' + esc(it.id) + '"' + disAttr + ">" + ICON_EDIT + "<span>Edit</span></button>" +
-                  '<button type="button" class="tbs d" data-ae-del="' + esc(it.id) + '"' + disAttr + ">" + ICON_DEL + "<span>Delete</span></button>" +
-                "</div>" +
-              "</article>"
-            );
-          }).join("") +
+      function renderCard(it) {
+        var pctVal = sum.totalAnnual > 0 ? (it.annual / sum.totalAnnual) * 100 : 0;
+        var share = pctVal.toFixed(1) + "%";
+        var col = colorForCategory(it.category);
+        return (
+          '<article class="ae-mcard" data-ae-card="' + esc(it.id) + '" style="--c:' + esc(col) + '">' +
+            '<div class="ae-mcard-top">' +
+              '<div><div class="ae-mcard-title">' + esc(it.name) + '</div><div class="ae-mcard-cat">' + esc(it.category) + " \u00B7 " + (it.frequency === "monthly" ? "Monthly" : "Annual") + "</div></div>" +
+              '<div class="ae-mcard-hero"><b>' + esc(formatInr(it.annual)) + '</b><div class="ae-mcard-k">Annual</div></div>' +
+            "</div>" +
+            '<div class="ae-mcard-kpis">' +
+              '<div><span>Monthly</span><b>' + esc(formatInr(it.monthly)) + "</b></div>" +
+              '<div><span>Frequency</span><b>' + (it.frequency === "monthly" ? "Monthly" : "Annual") + "</b></div>" +
+              '<div><span>Share</span><b>' + share + "</b></div>" +
+            "</div>" +
+            '<div class="ae-sbar" aria-hidden="true"><i style="width:' + Math.min(100, pctVal).toFixed(1) + "%;background:" + esc(col) + '"></i></div>' +
+            (it.note ? '<div class="ae-item-note">' + esc(it.note) + "</div>" : "") +
+            '<div class="ae-mcard-acts">' +
+              '<button type="button" class="tbs" data-ae-edit="' + esc(it.id) + '"' + disAttr + ">" + ICON_EDIT + "<span>Edit</span></button>" +
+              '<button type="button" class="tbs d" data-ae-del="' + esc(it.id) + '"' + disAttr + ">" + ICON_DEL + "<span>Delete</span></button>" +
+            "</div>" +
+          "</article>"
+        );
+      }
+
+      var cardsListHtml = "";
+      if (grouped) {
+        cardsListHtml = groups.map(function (g) {
+          var garSvg = g.collapsed
+            ? '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 4 4 4-4 4"/></svg>'
+            : '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 4 4 4-4"/></svg>';
+          var ch =
+            '<div class="ae-hgh" style="--c:' + esc(g.color) + '">' +
+              '<button type="button" class="gtg" data-ae-gh="' + esc(g.category) + '" aria-expanded="' + String(!g.collapsed) + '">' +
+                '<span class="gar" aria-hidden="true">' + garSvg + "</span>" +
+                '<span class="ae-gh-name">' + esc(g.category) + "</span>" +
+                "<small>" + g.items.length + " item" + (g.items.length === 1 ? "" : "s") + " \u2022 " + g.share + "</small>" +
+              "</button>" +
+              "<b>" + esc(formatInr(g.annual)) + "</b>" +
+            "</div>";
+          if (g.collapsed) return ch;
+          return ch + g.items.map(renderCard).join("");
+        }).join("");
+      } else {
+        cardsListHtml = sorted.map(renderCard).join("");
+      }
+
+      var totalCardHtml =
+        '<div class="ae-mcard ae-mtotal">' +
+          '<div class="ae-mcard-top">' +
+            '<div><div class="ae-mcard-title">' + esc(totalLabel) + '</div><div class="ae-mcard-cat">Avg. Monthly: ' + esc(formatInr(fSum.avgMonthly)) + "</div></div>" +
+            '<div class="ae-mcard-hero"><b>' + esc(formatInr(fSum.totalAnnual)) + '</b><div class="ae-mcard-k">Total Annual</div></div>' +
+          "</div>" +
         "</div>";
 
-      bodyContent = tableHtml + cardsHtml;
+      bodyContent = tableHtml + '<div class="ae-cards">' + cardsListHtml + totalCardHtml + "</div>";
     }
 
+    var grpPressed = isGrouped();
     return (
       '<section id="add-exp-pg" aria-labelledby="ae-title">' +
         '<div class="rph ae-head">' +
@@ -487,15 +706,44 @@
           '<div class="rpk-c ae-kpi"><p class="ae-kpi-lbl">Total Expense Items</p><p class="ae-kpi-val" id="ae-kpi-count">' + esc(String(sum.count)) + '</p><p class="ae-kpi-sub">' + esc(String(sum.categoryCount)) + " categor" + (sum.categoryCount === 1 ? "y" : "ies") + "</p></div>" +
         "</div>" +
         '<div class="card ae-card">' +
-          '<div class="ae-toolbar">' +
-            '<input type="search" id="ae-search" data-filter="1" placeholder="Search expense item or note..." aria-label="Search expenses" value="' + esc(searchQuery) + '">' +
-            '<select id="ae-cat-filter" data-filter="1" aria-label="Filter by category">' +
-              '<option value="All"' + (categoryFilter === "All" ? " selected" : "") + ">All Categories</option>" +
-              categories.map(function (c) {
-                return '<option value="' + esc(c) + '"' + (categoryFilter === c ? " selected" : "") + ">" + esc(c) + "</option>";
-              }).join("") +
-            "</select>" +
-            '<button type="button" class="tbs ae-cat-btn" id="ae-cat-btn" data-ae-cats="1"' + disAttr + ">+ Add Category</button>" +
+          '<div class="ae-tools">' +
+            '<label class="ae-search">' +
+              ICON_SEARCH +
+              '<input type="search" id="ae-search" data-filter="1" placeholder="Search expenses..." aria-label="Search expenses" value="' + esc(searchQuery) + '">' +
+            "</label>" +
+            '<div class="ae-cat-wrap">' +
+              '<select id="ae-cat-filter" data-filter="1" aria-label="Filter by category">' +
+                '<option value="All"' + (categoryFilter === "All" ? " selected" : "") + ">All Categories</option>" +
+                categories.map(function (c) {
+                  return '<option value="' + esc(c) + '"' + (categoryFilter === c ? " selected" : "") + ">" + esc(c) + "</option>";
+                }).join("") +
+              "</select>" +
+            "</div>" +
+            '<div class="ae-mob">' +
+              '<select id="ae-sort-sel" data-filter="1" aria-label="Sort expenses by">' +
+                SORT_OPTIONS.map(function (opt) {
+                  return '<option value="' + opt[0] + '"' + (sortKey === opt[0] ? " selected" : "") + ">Sort: " + opt[1] + "</option>";
+                }).join("") +
+              "</select>" +
+              '<button type="button" id="ae-sort-dir" class="ae-sd" data-ae-sortdir="1" aria-label="Toggle sort direction" title="Toggle sort direction">' + (sortDir > 0 ? "\u25B2" : "\u25BC") + "</button>" +
+              '<button type="button" id="ae-tools-btn" class="ae-tools-btn" data-ae-tools="1" aria-label="More expense tools" title="More expense tools" aria-expanded="' + String(!!toolsOpen) + '" aria-controls="ae-more">' + ICON_MORE + "</button>" +
+            "</div>" +
+            '<div class="ae-more' + (toolsOpen ? " open" : "") + '" id="ae-more">' +
+              '<div class="ae-sort">' +
+                '<button type="button" id="ae-grp-btn" class="ae-tgl" data-ae-grp="1" aria-pressed="' + String(grpPressed) + '" aria-label="Group expenses by category" title="Group expenses by category">' +
+                  ICON_GROUP + "<span>Group by category</span>" +
+                "</button>" +
+                (grpPressed
+                  ? '<button type="button" class="ae-grp-icon" data-ae-gh-all="expand" aria-label="Expand all categories" title="Expand all categories">' + ICON_EXPAND + "</button>" +
+                    '<button type="button" class="ae-grp-icon" data-ae-gh-all="collapse" aria-label="Collapse all categories" title="Collapse all categories">' + ICON_COLLAPSE + "</button>"
+                  : "") +
+              "</div>" +
+              '<div class="ae-portfolio-actions">' +
+                '<button type="button" class="ae-cat-btn" id="ae-cat-btn" data-ae-cats="1"' + disAttr + ">" + ICON_CATS + "<span>+ Add Category</span></button>" +
+                (hasMissingDefaults ? '<button type="button" class="ae-cat-btn" id="ae-seed-top-btn" data-ae-seed="1"' + disAttr + "><span>Load Default Expenses</span></button>" : "") +
+                '<button type="button" class="ae-cat-btn ae-csv-btn" id="ae-csv-btn" data-ae-csv="1" aria-label="Export CSV" title="Export expenses to a CSV file">' + ICON_CSV + '<span class="ae-csv-lbl">CSV</span></button>' +
+              "</div>" +
+            "</div>" +
           "</div>" +
           '<div id="ae-body">' + bodyContent + "</div>" +
         "</div>" +
@@ -503,7 +751,7 @@
     );
   }
 
-  function refreshViewInPlace() {
+  function refreshViewInPlace(focusSel) {
     var root = document.getElementById("add-exp-pg");
     if (!root) return;
     var items = loadExpenses();
@@ -513,6 +761,63 @@
     if (nextPg && root.parentNode) {
       root.parentNode.replaceChild(nextPg, root);
     }
+    if (focusSel) {
+      var target = document.querySelector(focusSel);
+      if (target && typeof target.focus === "function") target.focus();
+    }
+  }
+
+  function csvSafeCell(v) {
+    var s = String(v == null ? "" : v);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return '"' + s.replace(/"/g, '""') + '"';
+  }
+
+  function exportExpensesCsv() {
+    var items = sortItems(filterItems(loadExpenses()));
+    var sumAll = computeSummary(loadExpenses());
+    var sumFiltered = computeSummary(items);
+    var header = ["S.No.", "Expense Item", "Category", "Frequency", "Annual (INR)", "Monthly (INR)", "% Share", "Note"].map(csvSafeCell).join(",");
+    var rows = items.map(function (it, idx) {
+      var share = sumAll.totalAnnual > 0 ? ((it.annual / sumAll.totalAnnual) * 100).toFixed(1) + "%" : "0.0%";
+      return [
+        idx + 1,
+        csvSafeCell(it.name),
+        csvSafeCell(it.category),
+        csvSafeCell(it.frequency === "monthly" ? "Monthly" : "Annual"),
+        Math.round(it.annual),
+        Math.round(it.monthly),
+        csvSafeCell(share),
+        csvSafeCell(it.note || "")
+      ].join(",");
+    });
+    var footShare = sumAll.totalAnnual > 0 ? ((sumFiltered.totalAnnual / sumAll.totalAnnual) * 100).toFixed(1) + "%" : "0.0%";
+    rows.push([
+      "",
+      csvSafeCell("Total"),
+      "",
+      "",
+      sumFiltered.totalAnnual,
+      sumFiltered.avgMonthly,
+      csvSafeCell(footShare),
+      ""
+    ].join(","));
+    var csv = "\uFEFF" + [header].concat(rows).join("\n");
+    try {
+      if (typeof Blob !== "undefined" && typeof URL !== "undefined" && typeof URL.createObjectURL === "function") {
+        var url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = "Vriddhi-Expenses.csv";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 4000);
+        notify("Downloaded Vriddhi-Expenses.csv");
+        return;
+      }
+    } catch (e) {}
+    notify("CSV ready");
   }
 
   function openConfirmDialog(msg, onConfirm) {
@@ -769,9 +1074,7 @@
         setInlineVisible(false);
       };
     }
-    if (catInlineOk) {
-      catInlineOk.onclick = commitInlineCategory;
-    }
+    if (catInlineOk) catInlineOk.onclick = commitInlineCategory;
 
     function selectedFreq() {
       var checked = formEl ? formEl.querySelector('input[name="ae-freq"]:checked') : null;
@@ -850,6 +1153,70 @@
       var tgt = e.target && e.target.nodeType === 3 ? e.target.parentElement : e.target;
       if (!tgt || !tgt.closest || !pg.contains(tgt)) return;
 
+      var sortBtn = tgt.closest("[data-ae-sort]");
+      if (sortBtn) {
+        var nextK = sortBtn.getAttribute("data-ae-sort") || "annual";
+        if (sortKey === nextK) {
+          sortDir = -sortDir;
+        } else {
+          sortKey = nextK;
+          sortDir = (nextK === "annual" || nextK === "monthly" || nextK === "share") ? -1 : 1;
+        }
+        refreshViewInPlace('[data-ae-sort="' + nextK + '"]');
+        return;
+      }
+
+      if (tgt.closest("[data-ae-sortdir]")) {
+        sortDir = -sortDir;
+        refreshViewInPlace("#ae-sort-dir");
+        return;
+      }
+
+      if (tgt.closest("[data-ae-tools]")) {
+        toolsOpen = !toolsOpen;
+        var moreEl = document.getElementById("ae-more");
+        var toolsBtn = document.getElementById("ae-tools-btn");
+        if (moreEl) moreEl.classList.toggle("open", toolsOpen);
+        if (toolsBtn) toolsBtn.setAttribute("aria-expanded", String(toolsOpen));
+        return;
+      }
+
+      if (tgt.closest("[data-ae-grp]")) {
+        setGrouped(!isGrouped());
+        refreshViewInPlace("#ae-grp-btn");
+        return;
+      }
+
+      var ghAllBtn = tgt.closest("[data-ae-gh-all]");
+      if (ghAllBtn) {
+        var expandAll = ghAllBtn.getAttribute("data-ae-gh-all") === "expand";
+        var nextMap = {};
+        if (!expandAll) {
+          var items = loadExpenses();
+          for (var i = 0; i < items.length; i++) nextMap[items[i].category] = true;
+        }
+        saveCollapsedMap(nextMap);
+        refreshViewInPlace('[data-ae-gh-all="' + (expandAll ? "expand" : "collapse") + '"]');
+        return;
+      }
+
+      var ghBtn = tgt.closest("[data-ae-gh]");
+      if (ghBtn) {
+        var cat = ghBtn.getAttribute("data-ae-gh");
+        if (cat) {
+          var gc = loadCollapsedMap();
+          gc[cat] = !gc[cat];
+          saveCollapsedMap(gc);
+          refreshViewInPlace();
+        }
+        return;
+      }
+
+      if (tgt.closest("[data-ae-csv]")) {
+        exportExpensesCsv();
+        return;
+      }
+
       var addBtn = tgt.closest("[data-ae-add]");
       if (addBtn) {
         if (addBtn.disabled) return;
@@ -895,12 +1262,14 @@
       var seedBtn = tgt.closest("[data-ae-seed]");
       if (seedBtn) {
         if (seedBtn.disabled) return;
-        var defaults = buildDefaultExpenses();
-        if (saveExpenses(defaults)) {
+        var currentList = loadExpenses();
+        var missing = missingDefaultExpenses(currentList);
+        var nextList = currentList.concat(missing);
+        if (saveExpenses(nextList)) {
           searchQuery = "";
           categoryFilter = "All";
           refreshViewInPlace();
-          notify("Default expenses loaded");
+          notify(missing.length ? ("Loaded " + missing.length + " default expenses") : "Default expenses already loaded");
         }
         return;
       }
@@ -931,21 +1300,23 @@
     m.addEventListener("change", function (e) {
       if (!document.getElementById("add-exp-pg")) return;
       var t = e.target;
-      if (!t || t.id !== "ae-cat-filter") return;
-      categoryFilter = t.value || "All";
-      refreshViewInPlace();
-      var nextCat = document.getElementById("ae-cat-filter");
-      if (nextCat && nextCat.focus) nextCat.focus();
+      if (!t) return;
+      if (t.id === "ae-cat-filter") {
+        categoryFilter = t.value || "All";
+        refreshViewInPlace("#ae-cat-filter");
+        return;
+      }
+      if (t.id === "ae-sort-sel") {
+        var k = t.value || "annual";
+        sortKey = k;
+        sortDir = (k === "annual" || k === "monthly" || k === "share") ? -1 : 1;
+        refreshViewInPlace("#ae-sort-sel");
+      }
     });
   }
 
-  function bar() {
-    return "";
-  }
-
-  function nav() {
-    return "";
-  }
+  function bar() { return ""; }
+  function nav() { return ""; }
 
   function page() {
     bindMainEvents();
@@ -977,9 +1348,15 @@
     refresh: refreshViewInPlace,
     openEditor: openEditorDialog,
     openCategories: openCategoriesDialog,
-    getFilters: function () {
-      return { search: searchQuery, category: categoryFilter };
+    exportCsv: exportExpensesCsv,
+    getGrouped: isGrouped,
+    setGrouped: setGrouped,
+    getSort: function () { return { key: sortKey, dir: sortDir }; },
+    setSort: function (k, d) {
+      if (typeof k === "string" && k) sortKey = k;
+      if (d === 1 || d === -1) sortDir = d;
     },
+    getFilters: function () { return { search: searchQuery, category: categoryFilter }; },
     setFilters: function (next) {
       if (next && typeof next.search === "string") searchQuery = next.search;
       if (next && typeof next.category === "string") categoryFilter = next.category;
