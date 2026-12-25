@@ -610,6 +610,16 @@
     text-decoration: none !important;
   }
 
+  html:not(#vrx) body .vr-acc-trigger.vr-acc-direct[aria-current="page"] {
+    background: var(--ac) !important;
+    color: var(--ac2, #fff) !important;
+    font-weight: 600 !important;
+  }
+
+  html:not(#vrx) body .vr-acc-trigger.vr-acc-direct[aria-current="page"] .vr-acc-ic {
+    color: var(--ac2, #fff) !important;
+  }
+
   /* Honours Settings -> Appearance: Icons Off */
   html[data-uic="off"]:not(#vrx) body .vr-acc-ic,
   html[data-uic="off"]:not(#vrx) body .rp2-nav button > span:first-child {

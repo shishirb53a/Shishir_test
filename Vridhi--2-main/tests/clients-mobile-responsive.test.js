@@ -46,8 +46,8 @@ test('CSS syntax and cache-busting versions are valid', () => {
   assert.ok(balancedBraces(drawerCss), 'mobile-drawer.css must have balanced braces');
   assert.ok(indexHtml.includes('modules/goal-planner-clients/client-compare.css?v=14'),
     'index.html loads updated client-compare.css?v=14');
-  assert.ok(indexHtml.includes('modules/app-shell/mobile-drawer.css?v=6'),
-    'index.html loads updated mobile-drawer.css?v=6');
+  assert.ok(indexHtml.includes('modules/app-shell/mobile-drawer.css?v=8'),
+    'index.html loads updated mobile-drawer.css?v=8');
 });
 
 test('both Client screens use balanced mobile card grids with >=44px touch targets and zero orphaned cells', () => {

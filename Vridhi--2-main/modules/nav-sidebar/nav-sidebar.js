@@ -20,8 +20,13 @@
   function isMobileViewport() { return typeof window.innerWidth === "number" && window.innerWidth <= 960; }
 
   function signedIn() {
+    if (typeof document !== "undefined" && document.documentElement && document.documentElement.classList && document.documentElement.classList.contains("lk")) return false;
     var lg = document.getElementById("lg");
     if (lg && lg.classList.contains("on")) return false;
+    if (window.VR_PROD && window.VRSB) {
+      var a = window.VR_ACCESS;
+      if (!a || a.error) return false;
+    }
     var nav = document.getElementById("nav");
     return !!(nav && nav.children.length > 0);
   }
@@ -119,6 +124,15 @@
 
     var nav = side.querySelector(".vr-side-nav");
     var navHtml = groups.map(function (g) {
+      if (g.directId) {
+        var isDirectActive = g.directId === cur.id;
+        return '<section class="vr-side-grp is-direct' + (isDirectActive ? " has-active" : "") + '" data-side-group="' + esc(g.id) + '">' +
+          '<button type="button" class="vr-side-trg vr-side-direct" data-side-nav="' + esc(g.directId) + '"' + (isDirectActive ? ' aria-current="page"' : "") + ">" +
+            '<span class="vr-side-ic" aria-hidden="true">' + g.icon + "</span>" +
+            '<span class="vr-side-lbl">' + esc(g.label) + "</span>" +
+          "</button>" +
+        "</section>";
+      }
       var isOpen = openId === g.id;
       var hasActive = g.items.some(function (it) { return it.id === cur.id; });
       var panel = "vr-side-pnl-" + g.id;
@@ -174,6 +188,7 @@
     }
     var item = tgt.closest("[data-side-nav]");
     if (item && api()) {
+      lastGroup = null;
       api().navigate(item.getAttribute("data-side-nav"));
       scheduleRender();
     }
@@ -192,9 +207,16 @@
         }
         return true;
       }
+      var lastLk = !!(document.documentElement && document.documentElement.classList && document.documentElement.classList.contains("lk"));
       var mo = new MutationObserver(function (recs) {
         if (isMobileViewport()) return;
         if (Array.isArray(recs) && recs.length) {
+          var onlyRootClass = recs.every(function (r) {
+            return r.target === document.documentElement && r.attributeName === "class";
+          });
+          var curLk = !!(document.documentElement && document.documentElement.classList && document.documentElement.classList.contains("lk"));
+          if (onlyRootClass && curLk === lastLk) return;
+          lastLk = curLk;
           var allNoise = true;
           for (var i = 0; i < recs.length; i++) {
             var r = recs[i], t = r.target;
@@ -221,6 +243,10 @@
       if (lgEl) mo.observe(lgEl, {
         attributes: true,
         attributeFilter: ["hidden", "class"]
+      });
+      if (document.documentElement) mo.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ["class"]
       });
     }
     document.addEventListener("vr:accesschange", scheduleRender);

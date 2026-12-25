@@ -237,6 +237,16 @@
     text-decoration: none;
   }
 
+  html.vr-side-on:not(#vrx) body .vr-side-trg.vr-side-direct[aria-current="page"] {
+    background: var(--ac) !important;
+    color: var(--ac2, #fff) !important;
+    font-weight: 600;
+  }
+
+  html.vr-side-on:not(#vrx) body .vr-side-trg.vr-side-direct[aria-current="page"] .vr-side-ic {
+    color: var(--ac2, #fff) !important;
+  }
+
   html.vr-side-on:not(#vrx) body .vr-side-trg:focus-visible,
   html.vr-side-on:not(#vrx) body .vr-side-item:focus-visible,
   html.vr-side-on:not(#vrx) body .vr-side-ft-link:focus-visible {

@@ -33,7 +33,8 @@
     table: ic(18, '<rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/>'),
     engine: ic(18, '<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/>'),
     edit: ic(18, '<path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/>'),
-    target: ic(18, '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>')
+    target: ic(18, '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>'),
+    expenses: ic(18, '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/>')
   };
 
   var openGroup = null;
@@ -69,6 +70,15 @@
 
   function allowData() {
     try {
+      if (typeof document !== "undefined" && document.documentElement && document.documentElement.classList && document.documentElement.classList.contains("lk")) {
+        return false;
+      }
+      if (window.VR_PROD && window.VRSB) {
+        var a = window.VR_ACCESS;
+        if (!a || a.error) return false;
+        if (typeof canReadData === "function") return !!canReadData();
+        return Array.isArray(a.permissions) && a.permissions.indexOf("read_data") >= 0;
+      }
       if (window.VR_PROD && window.VR_ACCESS && typeof canReadData === "function") {
         return !!canReadData();
       }
@@ -91,6 +101,7 @@
   function currentRoute() {
     var ui = null;
     try { if (typeof UI !== "undefined" && UI) ui = UI; } catch (e) {}
+    if (!ui && typeof window !== "undefined" && window.UI) ui = window.UI;
     var tab = ui ? ui.tab : "Dashboard";
     var rv = ui && ui.rv ? ui.rv : "year";
     var rp = window.RPUI || { tab: "status", rv: "clients" };
@@ -187,6 +198,9 @@
       }
       return { id: "pol:list", group: "policy", title: "Policies \u00B7 My policies", crumbs: ["Policies", "My policies"] };
     }
+    if (tab === "Add Expenses") {
+      return { id: "exp:add", group: "add-expenses", title: "Add Expenses", crumbs: ["Add Expenses"] };
+    }
     if (tab === "Settings") {
       var stLabels = { plan: "Plan", reports: "Reports", appearance: "Appearance", data: "Data & backup" };
       var k = stLabels[activeSetTab] ? activeSetTab : "plan";
@@ -263,6 +277,18 @@
           { id: "pol:rep:fy", label: "Premiums & payouts by year" },
           { id: "pol:rep:mat", label: "Maturity report" },
           { id: "pol:rep:sum", label: "Policy summary" }
+        ]
+      });
+    }
+
+    if (dataOk && hasModule("Add Expenses") && canAccess("Add Expenses")) {
+      groups.push({
+        id: "add-expenses",
+        label: "Add Expenses",
+        icon: ICONS.expenses,
+        directId: "exp:add",
+        items: [
+          { id: "exp:add", label: "Add Expenses" }
         ]
       });
     }
@@ -381,8 +407,13 @@
   }
 
   function isSignedIn() {
+    if (typeof document !== "undefined" && document.documentElement && document.documentElement.classList && document.documentElement.classList.contains("lk")) return false;
     var lg = document.getElementById("lg");
     if (lg && lg.classList.contains("on")) return false;
+    if (window.VR_PROD && window.VRSB) {
+      var a = window.VR_ACCESS;
+      if (!a || a.error) return false;
+    }
     var nav = document.getElementById("nav");
     return !!(nav && nav.children.length > 0);
   }
@@ -409,6 +440,17 @@
     var groups = buildGroups();
 
     var bodyHtml = groups.map(function (g) {
+      if (g.directId) {
+        var isDirectActive = g.directId === cur.id;
+        return '<section class="vr-acc-group is-direct' + (isDirectActive ? " has-active" : "") + '" data-vr-group="' + g.id + '">' +
+          '<button type="button" class="vr-acc-trigger vr-acc-direct" data-vr-nav="' + esc(g.directId) + '"' + (isDirectActive ? ' aria-current="page"' : "") + ">" +
+            '<span class="vr-acc-lead">' +
+              '<span class="vr-acc-ic" aria-hidden="true">' + g.icon + "</span>" +
+              '<span class="vr-acc-lbl">' + esc(g.label) + "</span>" +
+            "</span>" +
+          "</button>" +
+        "</section>";
+      }
       var hasActive = g.items.some(function (it) { return it.id === cur.id; });
       var isOpen = openGroup === g.id;
       var panelId = "vr-acc-panel-" + g.id;
@@ -497,7 +539,7 @@
       }
     } catch (e) {}
 
-    var targetFocus = drawer.querySelector('.vr-nav-item[aria-current="page"]') || document.getElementById("vr-drawer-close");
+    var targetFocus = drawer.querySelector('.vr-nav-item[aria-current="page"], .vr-acc-direct[aria-current="page"]') || document.getElementById("vr-drawer-close");
     if (targetFocus && targetFocus.focus) {
       setTimeout(function () {
         if (!drawerOpen) return;
@@ -737,6 +779,28 @@
         }
         var navPol = document.querySelector('#nav [data-t="Policies"]');
         if (navPol) { navPol.click(); return; }
+      }
+      if (kind === "exp") {
+        openGroup = "add-expenses";
+        var uiObj = null;
+        try { if (typeof UI !== "undefined" && UI) uiObj = UI; } catch (e) {}
+        if (!uiObj && typeof window !== "undefined" && window.UI) uiObj = window.UI;
+        if (uiObj) {
+          uiObj.tab = "Add Expenses";
+          uiObj.hv = null;
+          if (typeof render === "function") {
+            render();
+            if (window.scrollTo) window.scrollTo(0, 0);
+            return;
+          }
+          if (typeof window.render === "function") {
+            window.render();
+            if (window.scrollTo) window.scrollTo(0, 0);
+            return;
+          }
+        }
+        var navExp = document.querySelector('#nav [data-t="Add Expenses"]');
+        if (navExp) { navExp.click(); return; }
       }
       if (kind === "set") {
         if (["plan", "reports", "appearance", "data"].indexOf(val) >= 0) {
@@ -1130,7 +1194,16 @@
     }
 
     if (typeof MutationObserver === "function") {
+      var lastLk = !!(document.documentElement && document.documentElement.classList && document.documentElement.classList.contains("lk"));
       var mo = new MutationObserver(function (recs) {
+        if (Array.isArray(recs) && recs.length) {
+          var onlyRootClass = recs.every(function (r) {
+            return r.target === document.documentElement && r.attributeName === "class";
+          });
+          var curLk = !!(document.documentElement && document.documentElement.classList && document.documentElement.classList.contains("lk"));
+          if (onlyRootClass && curLk === lastLk) return;
+          lastLk = curLk;
+        }
         if (isInternalReportNoise(recs)) return;
         syncSoon();
       });
@@ -1140,7 +1213,7 @@
       });
       var lgEl = document.getElementById("lg");
       if (lgEl) mo.observe(lgEl, { attributes: true, attributeFilter: ["hidden", "class"] });
-      mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-uic"] });
+      mo.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme", "data-uic"] });
     }
     document.addEventListener("vr:accesschange", syncSoon);
   }

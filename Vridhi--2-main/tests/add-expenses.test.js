@@ -1,0 +1,627 @@
+#!/usr/bin/env node
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const assert = require('assert');
+
+const ROOT = path.join(__dirname, '..');
+const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+const appJs = fs.readFileSync(path.join(ROOT, 'modules', 'app-core', 'app.js'), 'utf8');
+const drawerJs = fs.readFileSync(path.join(ROOT, 'modules', 'app-shell', 'mobile-drawer.js'), 'utf8');
+const drawerCss = fs.readFileSync(path.join(ROOT, 'modules', 'app-shell', 'mobile-drawer.css'), 'utf8');
+const sideJs = fs.readFileSync(path.join(ROOT, 'modules', 'nav-sidebar', 'nav-sidebar.js'), 'utf8');
+const sideCss = fs.readFileSync(path.join(ROOT, 'modules', 'nav-sidebar', 'nav-sidebar.css'), 'utf8');
+const expJs = fs.readFileSync(path.join(ROOT, 'modules', 'expenses', 'add-expenses.js'), 'utf8');
+const expCss = fs.readFileSync(path.join(ROOT, 'modules', 'expenses', 'add-expenses.css'), 'utf8');
+
+let passed = 0;
+function test(name, fn) {
+  fn();
+  passed++;
+  console.log('  PASS:', name);
+}
+
+console.log('Running Add Expenses Left-Menu & Module tests...');
+
+test('asset registration, CSP cleanliness, CSS brace balance, and cache-busting', () => {
+  assert.ok(html.includes('modules/expenses/add-expenses.css?v=4'), 'index.html loads add-expenses.css?v=4');
+  assert.ok(html.includes('modules/expenses/add-expenses.js?v=5'), 'index.html loads add-expenses.js?v=5');
+  assert.ok(html.includes('modules/app-core/app.js?v=196'), 'index.html bumps app.js to v=196');
+  assert.ok(html.includes('modules/app-shell/mobile-drawer.css?v=8'), 'index.html bumps mobile-drawer.css to v=8');
+  assert.ok(html.includes('modules/app-shell/mobile-drawer.js?v=9'), 'index.html bumps mobile-drawer.js to v=9');
+  assert.ok(html.includes('modules/nav-sidebar/nav-sidebar.css?v=5'), 'index.html bumps nav-sidebar.css to v=5');
+  assert.ok(html.includes('modules/nav-sidebar/nav-sidebar.js?v=3'), 'index.html bumps nav-sidebar.js to v=3');
+  assert.ok(sw.includes("CACHE_NAME = 'vriddhi-shell-v8'"), 'sw.js bumps CACHE_NAME to vriddhi-shell-v8');
+
+  new vm.Script(expJs, { filename: 'add-expenses.js' });
+  assert.strictEqual((expCss.match(/\{/g) || []).length, (expCss.match(/\}/g) || []).length, 'Unbalanced braces in add-expenses.css');
+  assert.strictEqual((drawerCss.match(/\{/g) || []).length, (drawerCss.match(/\}/g) || []).length, 'Unbalanced braces in mobile-drawer.css');
+  assert.strictEqual((sideCss.match(/\{/g) || []).length, (sideCss.match(/\}/g) || []).length, 'Unbalanced braces in nav-sidebar.css');
+
+  assert.ok(!/\son(?:click|change|input|submit)\s*=/i.test(expJs), 'add-expenses.js must not emit inline DOM event handlers');
+  assert.ok(!/\bwindow\.alert\s*\(/.test(expJs), 'add-expenses.js must not call window.alert');
+});
+
+test('app.js permission gating, pre-auth render guard, and vrCompleteSignIn default landing tab', () => {
+  const secPermMatch = appJs.match(/function sectionPermission\(tab\)\{[^\n]+\}/);
+  assert.ok(secPermMatch, 'sectionPermission(tab) exists in app.js');
+  const ctx = {};
+  vm.createContext(ctx);
+  vm.runInContext(
+    "const GP=['Holdings','Reports','Dashboard','Family'];const SET=['Settings','Help','Users'];\n" + secPermMatch[0],
+    ctx
+  );
+  assert.strictEqual(ctx.sectionPermission('Add Expenses'), 'read_data', 'Add Expenses requires read_data permission');
+  assert.strictEqual(ctx.sectionPermission('Policies'), 'access_policies');
+
+  assert.ok(
+    appJs.includes("function render(){if(window.VR_PROD&&window.VRSB&&!window.VR_ACCESS){$('#nav').innerHTML='';$('#m').innerHTML='';return}"),
+    'render() returns early without mutating UI.tab when VR_PROD && VRSB && !VR_ACCESS'
+  );
+  const signInBlock = appJs.slice(appJs.indexOf('window.vrCompleteSignIn=async function'), appJs.indexOf('async function startApp()'));
+  assert.ok(
+    signInBlock.includes('UI.tab=GP[0];UI.hv=null;appReady=true;(window.render||render)();'),
+    'vrCompleteSignIn resets landing route to GP[0] (Holdings) before render()'
+  );
+});
+
+function makeDomHarness(opts = {}) {
+  const listeners = new Map();
+  const rootClasses = new Set(opts.locked ? ['lk'] : []);
+  const rootAttrs = { 'data-theme': 'light' };
+
+  function addListener(map, type, fn) {
+    if (!map.has(type)) map.set(type, []);
+    map.get(type).push(fn);
+  }
+  function dispatch(map, evt) {
+    const arr = map.get(evt.type) || [];
+    for (const fn of arr) fn(evt);
+  }
+
+  class MockEl {
+    constructor(tag) {
+      this.tagName = String(tag || 'div').toUpperCase();
+      this.id = '';
+      this.className = '';
+      this.children = [];
+      this.parentElement = null;
+      this.attrs = {};
+      this.hidden = false;
+      this.disabled = false;
+      this.checked = false;
+      this.open = false;
+      this.value = '';
+      this._text = '';
+      this._innerHTML = '';
+      this._listeners = {};
+      this.style = {};
+      this.dataset = {};
+      this.classList = {
+        add: (...cls) => {
+          const cur = new Set(this.className.split(/\s+/).filter(Boolean));
+          cls.forEach(c => cur.add(c));
+          this.className = [...cur].join(' ');
+        },
+        remove: (...cls) => {
+          const cur = new Set(this.className.split(/\s+/).filter(Boolean));
+          cls.forEach(c => cur.delete(c));
+          this.className = [...cur].join(' ');
+        },
+        toggle: (c, force) => {
+          const has = this.classList.contains(c);
+          const next = force === undefined ? !has : !!force;
+          if (next) this.classList.add(c);
+          else this.classList.remove(c);
+          return next;
+        },
+        contains: (c) => this.className.split(/\s+/).filter(Boolean).includes(c)
+      };
+    }
+    setAttribute(k, v) {
+      const s = String(v);
+      this.attrs[k] = s;
+      if (k === 'id') this.id = s;
+      if (k === 'class') this.className = s;
+      if (k === 'hidden') this.hidden = true;
+      if (k === 'checked') this.checked = true;
+      if (k.startsWith('data-')) {
+        const camel = k.slice(5).replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+        this.dataset[camel] = s;
+      }
+    }
+    removeAttribute(k) {
+      delete this.attrs[k];
+      if (k === 'hidden') this.hidden = false;
+      if (k === 'checked') this.checked = false;
+    }
+    getAttribute(k) {
+      if (k === 'id' && this.id) return this.id;
+      if (k === 'class' && this.className) return this.className;
+      return Object.prototype.hasOwnProperty.call(this.attrs, k) ? this.attrs[k] : null;
+    }
+    appendChild(ch) { ch.parentElement = this; this.children.push(ch); return ch; }
+    insertBefore(ch, ref) {
+      ch.parentElement = this;
+      const idx = ref ? this.children.indexOf(ref) : -1;
+      if (idx >= 0) this.children.splice(idx, 0, ch);
+      else this.children.push(ch);
+      return ch;
+    }
+    replaceChild(next, old) {
+      const idx = this.children.indexOf(old);
+      if (idx >= 0) {
+        next.parentElement = this;
+        old.parentElement = null;
+        this.children[idx] = next;
+      }
+      return old;
+    }
+    get parentNode() { return this.parentElement; }
+    get firstElementChild() { return this.children[0] || null; }
+    addEventListener(type, fn) {
+      if (!this._listeners[type]) this._listeners[type] = [];
+      this._listeners[type].push(fn);
+    }
+    focus() {}
+    contains(node) {
+      let cur = node;
+      while (cur) {
+        if (cur === this) return true;
+        cur = cur.parentElement;
+      }
+      return false;
+    }
+    click() {
+      const ev = { target: this, preventDefault() {}, stopPropagation() {} };
+      if (typeof this.onclick === 'function') this.onclick(ev);
+      let cur = this;
+      while (cur) {
+        if (cur._listeners && cur._listeners.click) {
+          for (const fn of cur._listeners.click) fn(ev);
+        }
+        cur = cur.parentElement;
+      }
+      dispatch(listeners, { type: 'click', target: this, preventDefault() {}, stopPropagation() {} });
+    }
+    matches(selList) {
+      return selList.split(',').map(s => s.trim()).filter(Boolean).some(sel => matchSimple(this, sel));
+    }
+    closest(selList) {
+      let cur = this;
+      while (cur) {
+        if (cur.matches && cur.matches(selList)) return cur;
+        cur = cur.parentElement;
+      }
+      return null;
+    }
+    querySelector(sel) { return this.querySelectorAll(sel)[0] || null; }
+    querySelectorAll(selList) {
+      const out = [];
+      const walk = (el) => {
+        for (const ch of el.children) {
+          if (ch.matches(selList)) out.push(ch);
+          walk(ch);
+        }
+      };
+      walk(this);
+      return out;
+    }
+    get textContent() { return this._text + this.children.map(c => c.textContent).join(''); }
+    set textContent(v) { this._text = String(v == null ? '' : v); this.children = []; }
+    get innerHTML() { return this._innerHTML; }
+    set innerHTML(val) {
+      this._innerHTML = String(val || '');
+      this.children = [];
+      this._text = '';
+      parseInto(this, this._innerHTML);
+    }
+  }
+
+  function matchSingle(el, part) {
+    if (!part) return true;
+    let rest = part;
+    const tm = rest.match(/^([a-zA-Z0-9_-]+)/);
+    if (tm) {
+      if (el.tagName.toLowerCase() !== tm[1].toLowerCase()) return false;
+      rest = rest.slice(tm[0].length);
+    }
+    while (rest.length) {
+      if (rest[0] === '#') {
+        const m = rest.match(/^#([a-zA-Z0-9_-]+)/);
+        if (!m || el.id !== m[1]) return false;
+        rest = rest.slice(m[0].length);
+      } else if (rest[0] === '.') {
+        const m = rest.match(/^\.([a-zA-Z0-9_-]+)/);
+        if (!m || !el.classList.contains(m[1])) return false;
+        rest = rest.slice(m[0].length);
+      } else if (rest[0] === '[') {
+        const m = rest.match(/^\[([a-zA-Z0-9_-]+)(?:=["']([^"']*)["'])?\]/);
+        if (!m) return false;
+        const av = el.getAttribute(m[1]);
+        if (m[2] !== undefined) {
+          if (av !== m[2]) return false;
+        } else {
+          if (av === null && !(m[1] === 'hidden' && el.hidden) && !(m[1] === 'checked' && el.checked)) return false;
+        }
+        rest = rest.slice(m[0].length);
+      } else {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function matchSimple(el, sel) {
+    const tokens = sel.trim().split(/\s+/);
+    if (!matchSingle(el, tokens[tokens.length - 1])) return false;
+    let cur = el.parentElement;
+    for (let i = tokens.length - 2; i >= 0; i--) {
+      if (tokens[i] === '>') {
+        i--;
+        if (!cur || !matchSingle(cur, tokens[i])) return false;
+        cur = cur.parentElement;
+        continue;
+      }
+      while (cur && !matchSingle(cur, tokens[i])) cur = cur.parentElement;
+      if (!cur) return false;
+      cur = cur.parentElement;
+    }
+    return true;
+  }
+
+  function parseAttrs(str, el) {
+    const re = /([a-zA-Z0-9_-]+)(?:=(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g;
+    let m;
+    while ((m = re.exec(str))) {
+      const k = m[1], v = m[2] !== undefined ? m[2] : (m[3] !== undefined ? m[3] : (m[4] !== undefined ? m[4] : ''));
+      if (k === 'disabled') el.disabled = true;
+      else if (k === 'hidden') el.hidden = true;
+      else if (k === 'checked') el.checked = true;
+      else el.setAttribute(k, v);
+    }
+  }
+
+  function parseInto(rootEl, htmlStr) {
+    const stack = [rootEl];
+    const tokenRe = /<(\/?)([a-zA-Z0-9-]+)([^>]*?)(\/?)>|([^<]+)/g;
+    let m;
+    while ((m = tokenRe.exec(htmlStr))) {
+      const parent = stack[stack.length - 1];
+      if (m[5] !== undefined) {
+        parent._text += m[5].replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#8377;/g, '₹');
+      } else if (m[1] === '/') {
+        if (stack.length > 1) stack.pop();
+      } else {
+        const tag = m[2].toLowerCase();
+        const el = new MockEl(tag);
+        if (m[3]) parseAttrs(m[3], el);
+        parent.appendChild(el);
+        const selfClose = m[4] === '/' || ['input', 'line', 'circle', 'rect', 'polygon', 'polyline', 'path', 'br'].includes(tag);
+        if (!selfClose && tag !== 'svg') stack.push(el);
+        else if (tag === 'svg') {
+          const ci = htmlStr.indexOf('</svg>', tokenRe.lastIndex);
+          if (ci > -1) { el._innerHTML = htmlStr.slice(tokenRe.lastIndex, ci); tokenRe.lastIndex = ci + 6; }
+        }
+      }
+    }
+  }
+
+  const body = new MockEl('body');
+  body.innerHTML =
+    '<div id="lg"' + (opts.locked ? ' class="on"' : '') + '></div>' +
+    '<header class="hd"><div class="hdi">' +
+      '<div class="brand"><div class="logo"></div><div><div class="wm">Vriddhi</div></div></div>' +
+      '<nav id="nav">' + (opts.emptyNav ? '' : '<button data-t="Goal Planner">Goal</button><button data-t="Policies">Policies</button>') + '</nav>' +
+      '<div id="fhp"></div><span id="who">Adviser</span><div id="settings-menu-wrap"><div id="settings-menu"><button data-settings-tab="Settings">Settings</button></div></div><button id="so"></button>' +
+    '</div></header>' +
+    '<main id="m"></main>' +
+    '<dialog id="dg"></dialog>';
+
+  const dgEl = body.querySelector('#dg');
+  dgEl.showModal = function () { this.setAttribute('open', ''); this.open = true; };
+  dgEl.close = function () { this.removeAttribute('open'); this.open = false; };
+
+  const doc = {
+    readyState: 'complete',
+    body,
+    documentElement: {
+      setAttribute: (k, v) => { rootAttrs[k] = String(v); },
+      getAttribute: (k) => rootAttrs[k] || null,
+      classList: {
+        add: c => rootClasses.add(c),
+        remove: c => rootClasses.delete(c),
+        toggle: (c, f) => { const n = f === undefined ? !rootClasses.has(c) : !!f; if (n) rootClasses.add(c); else rootClasses.delete(c); return n; },
+        contains: c => rootClasses.has(c)
+      }
+    },
+    createElement: t => new MockEl(t),
+    getElementById: id => body.querySelector('#' + id),
+    querySelector: sel => body.querySelector(sel),
+    querySelectorAll: sel => body.querySelectorAll(sel),
+    addEventListener: (t, fn) => addListener(listeners, t, fn)
+  };
+
+  const store = new Map();
+  const toasts = [];
+  const win = {
+    innerWidth: opts.width || 1280,
+    document: doc,
+    __UK: 'u1',
+    VR_PROD: !!opts.prod,
+    VRSB: opts.prod ? {} : null,
+    VR_ACCESS: opts.access !== undefined ? opts.access : { permissions: ['read_data', 'write_data', 'access_goal_planner', 'access_policies', 'access_settings'] },
+    VRMODULES: [{ tab: 'Policies', label: 'Policies' }, { tab: 'Stress Test', label: 'Stress Test' }],
+    RPUI: { tab: 'status', rv: 'clients' },
+    UI: { tab: opts.initialTab || 'Holdings', rv: 'year', hv: null },
+    scrollTo() {},
+    addEventListener() {}
+  };
+
+  const ctx = {
+    window: win,
+    document: doc,
+    localStorage: {
+      getItem: k => store.has(k) ? store.get(k) : null,
+      setItem: (k, v) => store.set(k, String(v))
+    },
+    sessionStorage: { getItem: () => 'u1' },
+    UI: win.UI,
+    S: { theme: 'light', members: [{ name: 'Adviser' }], assets: [] },
+    VR_PROD: win.VR_PROD,
+    VRSB: win.VRSB,
+    VR_ACCESS: win.VR_ACCESS,
+    render: () => {
+      const mod = win.VRMODULES.find(m => m.tab === ctx.UI.tab);
+      doc.getElementById('m').innerHTML = mod ? mod.page() : '<div id="gp-pg">' + ctx.UI.tab + '</div>';
+      if (win.VRMobileDrawer && win.VRMobileDrawer.refresh) win.VRMobileDrawer.refresh();
+      if (win.VRNavSidebar && win.VRNavSidebar.refresh) win.VRNavSidebar.refresh();
+    },
+    toast: m => toasts.push(m),
+    canOpenSection: tab => {
+      if (!ctx.VR_PROD) return true;
+      const a = ctx.VR_ACCESS;
+      if (!a || a.error || !Array.isArray(a.permissions)) return false;
+      if (tab === 'Add Expenses') return a.permissions.includes('read_data');
+      if (tab === 'Policies') return a.permissions.includes('access_policies');
+      return a.permissions.includes('access_goal_planner');
+    },
+    canReadData: () => !ctx.VR_PROD || !!(ctx.VR_ACCESS && !ctx.VR_ACCESS.error && ctx.VR_ACCESS.permissions.includes('read_data')),
+    canManageUsers: () => false,
+    console, Date, JSON, Math, Array, Number, String, Object, RegExp, isFinite,
+    setTimeout: fn => { fn(); return 1; }
+  };
+  vm.createContext(ctx);
+  vm.runInContext(expJs, ctx);
+  vm.runInContext(drawerJs, ctx);
+  vm.runInContext(sideJs, ctx);
+
+  return { doc, win, ctx, store, toasts };
+}
+
+test('Add Expenses appears in left navigation directly after Policies and before Settings', () => {
+  const h = makeDomHarness({ prod: true });
+  const groups = h.win.VRMobileDrawer.getGroups();
+  assert.deepStrictEqual(
+    Array.from(groups.map(g => g.label)),
+    ['Goal Planner', 'Retirement Planner', 'Stress Test', 'Policies', 'Add Expenses', 'Settings'],
+    'Add Expenses sits immediately below Policies and above Settings'
+  );
+  const expGrp = groups.find(g => g.id === 'add-expenses');
+  assert.strictEqual(expGrp.directId, 'exp:add');
+});
+
+test('Pre-login / locked state hides left navigation chrome and denies protected groups', () => {
+  const h = makeDomHarness({ locked: true, prod: true, access: null, emptyNav: true });
+  assert.strictEqual(h.win.VRMobileDrawer.getGroups().length, 0, 'Locked state produces zero groups');
+  h.win.VRNavSidebar.refresh();
+  assert.ok(!h.doc.documentElement.classList.contains('vr-side-on'), 'Desktop sidebar stays hidden on locked screen');
+  assert.strictEqual(h.doc.getElementById('vr-mob-menu-btn').hidden, true, 'Mobile menu button stays hidden on locked screen');
+});
+
+test('Selecting Add Expenses highlights only Add Expenses, collapses Goal Planner, and updates breadcrumb', () => {
+  const h = makeDomHarness({ width: 1280, prod: true });
+  h.ctx.render();
+
+  const side = h.doc.getElementById('vr-side');
+  const goalPanel = side.querySelector('#vr-side-pnl-goal');
+  assert.strictEqual(goalPanel.hidden, false, 'Goal Planner starts open when on Holdings');
+
+  const expBtn = side.querySelector('[data-side-nav="exp:add"]');
+  assert.ok(expBtn, 'Desktop sidebar renders Add Expenses direct button');
+  expBtn.click();
+  h.win.VRNavSidebar.refresh();
+
+  assert.strictEqual(h.ctx.UI.tab, 'Add Expenses');
+  assert.strictEqual(h.win.VRMobileDrawer.getRoute().id, 'exp:add');
+  assert.strictEqual(side.querySelector('[data-side-nav="exp:add"]').getAttribute('aria-current'), 'page', 'Add Expenses button marked active');
+  assert.strictEqual(side.querySelectorAll('[aria-current="page"]').length, 1, 'Only Add Expenses is marked active');
+  assert.strictEqual(side.querySelector('#vr-side-pnl-goal').hidden, true, 'Goal Planner accordion collapses when Add Expenses is selected');
+  assert.ok(h.doc.getElementById('vr-side-bc').textContent.includes('Add Expenses'), 'Breadcrumb shows Add Expenses');
+
+  // Mobile drawer highlight & auto-close
+  h.win.innerWidth = 375;
+  h.ctx.UI.tab = 'Holdings';
+  h.ctx.render();
+  h.win.VRMobileDrawer.open();
+  const mobExpBtn = h.doc.querySelector('#vr-drawer [data-vr-nav="exp:add"]');
+  assert.ok(mobExpBtn && mobExpBtn.classList.contains('vr-acc-direct'), 'Mobile drawer renders direct Add Expenses button');
+  mobExpBtn.click();
+  assert.strictEqual(h.ctx.UI.tab, 'Add Expenses');
+  assert.ok(!h.doc.documentElement.classList.contains('vr-drawer-open'), 'Mobile drawer auto-closes on click');
+  h.win.VRMobileDrawer.open();
+  assert.strictEqual(h.doc.querySelector('#vr-drawer [data-vr-nav="exp:add"]').getAttribute('aria-current'), 'page');
+  assert.strictEqual(h.doc.querySelectorAll('#vr-drawer [aria-current="page"]').length, 1, 'Mobile drawer highlights only Add Expenses');
+});
+
+test('Default 23 expenses seed on first load with exact amounts, categories, and empty-save persistence', () => {
+  const h = makeDomHarness({ prod: true });
+  h.ctx.UI.tab = 'Add Expenses';
+  h.ctx.render();
+
+  assert.strictEqual(h.doc.getElementById('ae-kpi-count').textContent, '23', 'Seeds 23 default expenses on first open');
+  assert.strictEqual(h.doc.getElementById('ae-kpi-annual').textContent, '₹ 17,13,600', 'Annual KPI equals sum of all 23 items (17,13,600)');
+  assert.strictEqual(h.doc.getElementById('ae-kpi-monthly').textContent, '₹ 1,42,800', 'Monthly KPI equals 1,42,800');
+
+  const items = h.win.VRAddExpenses.load();
+  assert.strictEqual(items.length, 23);
+  assert.strictEqual(items[0].name, 'kids1 -Coaching');
+  assert.strictEqual(items[0].category, 'Education');
+  assert.strictEqual(items[0].annual, 100000);
+  assert.strictEqual(items[0].monthly, 8333);
+  assert.strictEqual(items[5].name, 'grossery');
+  assert.strictEqual(items[5].category, 'Groceries');
+  assert.strictEqual(items[5].annual, 400000);
+  assert.strictEqual(items[5].monthly, 33333);
+  assert.strictEqual(items[21].name, 'Medical');
+  assert.strictEqual(items[21].category, 'Healthcare');
+  assert.strictEqual(items[22].name, 'Others');
+  assert.strictEqual(items[22].category, 'Other');
+  assert.strictEqual(items.reduce((s, it) => s + it.annual, 0), 1713600);
+
+  // Explicitly clearing expenses must persist empty list rather than re-seeding
+  assert.strictEqual(h.win.VRAddExpenses.save([]), true);
+  assert.strictEqual(h.win.VRAddExpenses.load().length, 0, 'Deleting all expenses keeps list empty across reloads');
+
+  // Empty state exposes Load Default Expenses button which restores all 23 items
+  h.ctx.render();
+  const seedBtn = h.doc.getElementById('ae-seed-btn');
+  assert.ok(seedBtn, 'Empty state displays Load Default Expenses button');
+  seedBtn.click();
+  assert.strictEqual(h.doc.getElementById('ae-kpi-count').textContent, '23', 'Clicking Load Default Expenses restores 23 items');
+
+  // Pre-seed legacy empty storage ("[]" without seeded flag) seeds once on load
+  const hLegacy = makeDomHarness({ prod: true });
+  hLegacy.store.set('vr-add-expenses-u1', '[]');
+  hLegacy.ctx.UI.tab = 'Add Expenses';
+  hLegacy.ctx.render();
+  assert.strictEqual(hLegacy.doc.getElementById('ae-kpi-count').textContent, '23', 'Pre-existing empty storage without seed flag receives 23 defaults');
+});
+
+test('Add Expenses CRUD, live Monthly/Annual calculation, filters, and read-only RBAC work end-to-end', () => {
+  const h = makeDomHarness({ prod: true });
+  h.win.VRAddExpenses.save([]);
+  h.ctx.UI.tab = 'Add Expenses';
+  h.ctx.render();
+
+  assert.ok(h.doc.getElementById('add-exp-pg'), 'Add Expenses container renders inside #m');
+  assert.strictEqual(h.doc.getElementById('ae-kpi-count').textContent, '0');
+
+  // Open Add dialog and submit monthly item
+  h.doc.getElementById('ae-add-btn').click();
+  const dg = h.doc.getElementById('dg');
+  assert.strictEqual(dg.open, true, 'Add Expense opens #dg dialog');
+  h.doc.getElementById('ae-f-name').value = 'House Rent';
+  h.doc.getElementById('ae-f-cat').value = 'Housing';
+  h.doc.getElementById('ae-f-amt').value = '25000';
+  const form = h.doc.getElementById('ae-form');
+  form._listeners.input.forEach(fn => fn({ target: h.doc.getElementById('ae-f-amt') }));
+  assert.strictEqual(h.doc.getElementById('ae-pv-mo').textContent, '₹ 25,000');
+  assert.strictEqual(h.doc.getElementById('ae-pv-yr').textContent, '₹ 3,00,000');
+  form._listeners.submit.forEach(fn => fn({ preventDefault() {} }));
+
+  assert.strictEqual(dg.open, false);
+  assert.strictEqual(h.doc.getElementById('ae-kpi-count').textContent, '1');
+  assert.strictEqual(h.doc.getElementById('ae-kpi-annual').textContent, '₹ 3,00,000');
+  assert.strictEqual(h.doc.getElementById('ae-kpi-monthly').textContent, '₹ 25,000');
+  assert.ok(h.doc.querySelector('#add-exp-pg .rph.ae-head'), 'Uses standard .rph page header');
+  assert.ok(h.doc.querySelector('#add-exp-pg .rpk-c.ae-kpi'), 'Uses standard .rpk-c KPI cards');
+  assert.ok(h.doc.querySelector('#add-exp-pg .card.ae-card'), 'Uses standard .card workspace container');
+  assert.ok(h.doc.querySelector('#add-exp-pg .tw.ae-tw table.ut.ae-t'), 'Uses standard .tw and table.ut financial table classes');
+
+  // Filter search
+  const search = h.doc.getElementById('ae-search');
+  search.value = 'Nonexistent';
+  const m = h.doc.getElementById('m');
+  m._listeners.input.forEach(fn => fn({ target: search }));
+  assert.ok(m.textContent.includes('No matching expenses'), 'Search filters items in place');
+  h.doc.querySelector('[data-ae-reset="1"]').click();
+  assert.ok(m.textContent.includes('House Rent'), 'Clear Filters restores expense row');
+
+  // Delete confirmation
+  const delBtn = h.doc.querySelector('[data-ae-del]');
+  delBtn.click();
+  assert.strictEqual(dg.open, true, 'Delete requires confirmation dialog');
+  h.doc.getElementById('ae-del-ok').click();
+  assert.strictEqual(h.doc.getElementById('ae-kpi-count').textContent, '0');
+
+  // Read-only RBAC mode blocks add/save while still allowing read_data
+  h.win.VR_ACCESS = { permissions: ['read_data', 'access_goal_planner', 'access_policies'] };
+  h.ctx.VR_ACCESS = h.win.VR_ACCESS;
+  h.ctx.render();
+  assert.strictEqual(h.doc.getElementById('ae-add-btn').disabled, true, 'Add Expense button disabled for read-only user');
+  assert.strictEqual(h.win.VRAddExpenses.save([{ name: 'Blocked', category: 'Other', frequency: 'monthly', monthly: 100 }]), false, 'Read-only user cannot persist writes');
+});
+
+test('Custom categories support Manage Categories, inline editor creation, persistence, deletion fallback, and RBAC', () => {
+  const h = makeDomHarness({ prod: true });
+  h.win.VRAddExpenses.save([]);
+  h.ctx.UI.tab = 'Add Expenses';
+  h.ctx.render();
+
+  const dg = h.doc.getElementById('dg');
+  const catBtn = h.doc.getElementById('ae-cat-btn');
+  assert.ok(catBtn, 'Toolbar includes + Add Category button');
+  catBtn.click();
+  assert.strictEqual(dg.open, true, 'Clicking + Add Category opens Manage Categories dialog');
+
+  // Add custom category via modal form
+  const catIn = h.doc.getElementById('ae-cat-new');
+  catIn.value = '  Subscriptions  ';
+  h.doc.getElementById('ae-cat-form')._listeners.submit.forEach(fn => fn({ preventDefault() {} }));
+  assert.ok(h.win.VRAddExpenses.getCustomCategories().includes('Subscriptions'), 'Custom category saved normalized');
+  assert.ok(h.doc.getElementById('ae-cat-filter').textContent.includes('Subscriptions'), 'Filter dropdown includes custom category');
+
+  // Reject case-insensitive duplicate & reserved "All"
+  const dup = h.win.VRAddExpenses.addCategory('subscriptions');
+  assert.strictEqual(dup.ok, false, 'Case-insensitive duplicate rejected');
+  const builtInDup = h.win.VRAddExpenses.addCategory('housing');
+  assert.strictEqual(builtInDup.ok, false, 'Built-in category duplicate rejected');
+  const resAll = h.win.VRAddExpenses.addCategory('all');
+  assert.strictEqual(resAll.ok, false, 'Reserved filter sentinel "All" rejected');
+
+  h.doc.getElementById('ae-cat-done').click();
+  assert.strictEqual(dg.open, false);
+
+  // Inline + Add Category inside Add Expense dialog keeps existing typed fields and selects new category
+  h.doc.getElementById('ae-add-btn').click();
+  h.doc.getElementById('ae-f-name').value = 'Dog Food';
+  h.doc.getElementById('ae-f-amt').value = '3000';
+  h.doc.getElementById('ae-f-cat-add').click();
+  assert.strictEqual(h.doc.getElementById('ae-cat-inline').hidden, false, 'Inline category box opens');
+  h.doc.getElementById('ae-cat-inline-in').value = 'Pets';
+  h.doc.getElementById('ae-cat-inline-ok').click();
+  assert.strictEqual(h.doc.getElementById('ae-cat-inline').hidden, true, 'Inline category box closes on add');
+  assert.strictEqual(h.doc.getElementById('ae-f-cat').value, 'Pets', 'Newly created category is auto-selected');
+  assert.strictEqual(h.doc.getElementById('ae-f-name').value, 'Dog Food', 'In-progress expense item name preserved');
+  h.doc.getElementById('ae-form')._listeners.submit.forEach(fn => fn({ preventDefault() {} }));
+
+  const loaded = h.win.VRAddExpenses.load();
+  assert.strictEqual(loaded.length, 1);
+  assert.strictEqual(loaded[0].category, 'Pets', 'Custom category persists through cleanItem/load');
+
+  // Filter by custom category
+  h.win.VRAddExpenses.setFilters({ category: 'Pets' });
+  h.win.VRAddExpenses.refresh();
+  assert.ok(h.doc.getElementById('m').textContent.includes('Dog Food'), 'Custom category filter displays matching expense');
+
+  // Delete custom category reassigns items to Other
+  const delRes = h.win.VRAddExpenses.deleteCategory('Pets');
+  assert.strictEqual(delRes.ok, true);
+  assert.strictEqual(delRes.reassigned, 1);
+  const afterDel = h.win.VRAddExpenses.load();
+  assert.strictEqual(afterDel[0].category, 'Other', 'Deleted custom category expense moves to Other');
+  assert.strictEqual(h.win.VRAddExpenses.deleteCategory('Housing').ok, false, 'Built-in categories cannot be deleted');
+
+  // Read-only RBAC blocks category creation/deletion
+  h.win.VR_ACCESS = { permissions: ['read_data', 'access_goal_planner', 'access_policies'] };
+  h.ctx.VR_ACCESS = h.win.VR_ACCESS;
+  h.ctx.render();
+  assert.strictEqual(h.doc.getElementById('ae-cat-btn').disabled, true, '+ Add Category button disabled for read-only user');
+  assert.strictEqual(h.win.VRAddExpenses.addCategory('Travel').ok, false, 'Read-only user cannot add custom category');
+});
+
+console.log(`\nAll ${passed}/${passed} Add Expenses tests passed.`);
