@@ -34,7 +34,7 @@ test('asset registration, CSP cleanliness, CSS brace balance, and cache-busting'
   assert.ok(html.includes('modules/app-shell/mobile-drawer.js?v=9'), 'index.html bumps mobile-drawer.js to v=9');
   assert.ok(html.includes('modules/nav-sidebar/nav-sidebar.css?v=5'), 'index.html bumps nav-sidebar.css to v=5');
   assert.ok(html.includes('modules/nav-sidebar/nav-sidebar.js?v=3'), 'index.html bumps nav-sidebar.js to v=3');
-  assert.ok(sw.includes("CACHE_NAME = 'vriddhi-shell-v11'"), 'sw.js bumps CACHE_NAME to vriddhi-shell-v11');
+  assert.ok(sw.includes("CACHE_NAME = 'vriddhi-shell-v12'"), 'sw.js bumps CACHE_NAME to vriddhi-shell-v12');
 
   new vm.Script(expJs, { filename: 'add-expenses.js' });
   assert.strictEqual((expCss.match(/\{/g) || []).length, (expCss.match(/\}/g) || []).length, 'Unbalanced braces in add-expenses.css');

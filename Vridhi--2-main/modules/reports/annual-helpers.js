@@ -13,9 +13,9 @@
   function groupOf(key) { return /^v\d+$/.test(key) ? 'h' : GROUP[key] || 'y'; }
   var HINTS = {
     age: 'Your age and your children’s ages in that year',
-    int: 'Interest and income your holdings are expected to earn during the year',
-    mi: 'Yearly income divided by 12',
-    pay: 'Money paid out by your insurance policies in the year',
+    int: 'Interest and income earned during the year ending on this row’s date (post-retirement yield on the Retired corpus appears on the next year’s row)',
+    mi: 'Yearly income divided by 12. When Policy payouts column is visible, includes total policy payouts (recurring + lump-sum maturity) ÷ 12. Dashboard keeps recurring policy payouts separate.',
+    pay: 'Total money paid out by your insurance policies in the year (recurring payouts + one-time maturity lump sums)',
     ti: 'Yearly income plus policy payouts',
     tot: 'Total value of all your holdings at the end of the year',
     roi: 'Average yearly return across all your holdings',
