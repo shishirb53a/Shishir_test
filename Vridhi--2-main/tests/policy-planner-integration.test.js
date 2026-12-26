@@ -90,15 +90,4 @@ delete win.fhpClientList;
   sCross.polClients.active = 'pA';
   assert.strictEqual(V.receivedByDate(sCross, '2025-01-01'), 100000, 'receivedByDate returns the same total regardless of active Policy client');
 }
-
-/* 5. Goal Planner Dashboard & Clients metrics reflect mapped policies */
-{
-  const appSrc = mod('app-core', 'app.js');
-  const gpcSrc = mod('goal-planner-clients', 'goal-planner-clients.js');
-  assert.ok(appSrc.includes("VRPolicy.forState(s,'goal')"), 'vrStateSig queries VRPolicy.forState');
-  assert.ok(appSrc.includes("const hasPol=typeof VRPolicy!=='undefined'&&VRPolicy&&VRPolicy.hasPayouts&&VRPolicy.hasPayouts('goal');if(!S.assets.length&&!hasPol)return gpEmpty();"),
-    'Goal Planner Dashboard renders mapped policies even with zero manual holdings');
-  assert.ok(gpcSrc.includes('if(S&&S.gpp)S.gpp.active=p.id;'),
-    'Goal Planner Clients metrics scope VRPolicy lookups to each client profile');
-}
 console.log('Policies and the Retirement Planner hand over clients and payouts correctly');

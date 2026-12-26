@@ -21,10 +21,6 @@ html body #rr table.rt[data-aph] .vr-gs{border-left:2px solid var(--bd,#d9e0ea)!
 html body #rr table.rt[data-aph] td.vr-k-tot{font-weight:700}
 html body #rr table.rt[data-aph] .vr-i{display:inline-block;margin-left:3px;font-size:10px;color:var(--mu,#5b687c);cursor:help}
 html body #rr table.rt[data-aph] .vr-tdy{display:block;width:max-content;margin:2px 0 0;padding:0 7px;border-radius:99px;border:1px solid var(--bd,#d9e0ea);background:var(--card,#fff);color:var(--mu,#5b687c);font-size:10px;font-weight:700}
-html body #rr table.rt[data-aph] .vr-pr-tag{display:block;width:max-content;margin:2px 0 0;padding:1px 7px;border-radius:99px;border:1px solid rgba(16,185,129,.35);background:rgba(16,185,129,.12);color:#047857;font-size:9.5px;font-weight:700}
-:root[data-theme="dark"] #rr table.rt[data-aph] .vr-pr-tag{color:#6ee7b7;background:rgba(52,211,153,.16);border-color:rgba(52,211,153,.35)}
-html body #rr table.rt[data-aph] tr.vr-post-ret:not(.sel) > td:first-child{box-shadow:inset 3px 0 0 #10b981}
-html body #rr table.rt[data-aph] tr.vr-post-flash > td{background:rgba(16,185,129,.22)!important;transition:background .35s ease}
 html body #rr table.rt[data-aph] .vr-col{background-image:linear-gradient(color-mix(in srgb,var(--ac,#0b5cab) 12%,transparent),color-mix(in srgb,var(--ac,#0b5cab) 12%,transparent))}
 /* quick views and Every 5 years (only hide; nothing is removed or recalculated) */
 html body #rr table.rt.vr-view-hold .vr-g-i,html body #rr table.rt.vr-view-hold .vr-k-roi,html body #rr table.rt.vr-view-hold .vr-k-add,html body #rr table.rt.vr-view-hold .vr-k-chg{display:none}

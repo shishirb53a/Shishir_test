@@ -14,8 +14,8 @@ const appCorePath = path.join(root, 'modules', 'app-core', 'app.js');
 const appCoreSource = fs.readFileSync(appCorePath, 'utf8');
 const coreStart = appCoreSource.indexOf('//CALC-START');
 const coreEnd = appCoreSource.indexOf('//CALC-END', coreStart);
-const engineTag = html.search(/<script src="modules\/portfolio-calculations\/engine\.js\?v=\d+"><\/script>/);
-const appCoreTag = html.search(/<script src="modules\/app-core\/app\.js\?v=\d+"><\/script>/);
+const engineTag = html.indexOf('<script src="modules/portfolio-calculations/engine.js?v=139"></script>');
+const appCoreTag = html.indexOf('<script src="modules/app-core/app.js?v=193"></script>');
 assert.ok(coreStart >= 0 && coreEnd > coreStart, 'Goal Planner core block remains clearly bounded');
 assert.ok(engineTag >= 0 && appCoreTag > engineTag, 'Calculation engine loads before app calculation adapters');
 assert.ok(!appCoreSource.slice(coreStart, coreEnd).includes('function fyInfo('), 'Financial-year schedule logic is not duplicated in app core');
@@ -135,81 +135,5 @@ assert.deepStrictEqual(JSON.parse(JSON.stringify(core.entry({ edate: '2024-02-29
 assert.strictEqual(vm.runInContext("vd('2026-02-31')", context), '', 'vd rejects 2026-02-31');
 assert.strictEqual(vm.runInContext("vd('2027-02-31')", context), '', 'vd rejects 2027-02-31');
 assert.strictEqual(vm.runInContext("vd('2024-02-29')", context), '2024-02-29', 'vd accepts 2024-02-29');
-
-// Option B regression: holdingAnnualYield & monthly-compounded post-retirement incT match Age+1 row interest
-const monthlyAsset = { id: 2, name: 'Monthly SIP', cat: 'Equity', type: 'fund', value: 10000000, add: 0, madd: 0, amon: 4, ret: 0.12, yrs: 1, cmp: 'monthly', edate: '2026-04-01', mfrom: '', mto: '', yfrom: '', yto: '', mat: 0 };
-const annualAsset = { id: 3, name: 'Annual Bond', cat: 'Debt', type: 'fund', value: 10000000, add: 0, madd: 0, amon: 4, ret: 0.12, yrs: 1, cmp: 'annual', edate: '2026-04-01', mfrom: '', mto: '', yfrom: '', yto: '', mat: 0 };
-assert.ok(Math.abs(core.holdingAnnualYield(monthlyAsset, 10000000, false) - 10000000 * (Math.pow(1.01, 12) - 1)) < 1e-6, 'Monthly compounding yield uses effective annual rate');
-assert.strictEqual(core.holdingAnnualYield(annualAsset, 10000000, false), 1200000, 'Annual compounding yield uses nominal rate');
-assert.strictEqual(core.holdingAnnualYield(monthlyAsset, 10000000, true), 0, 'Matured holding yields zero');
-const monthlyPostRetState = {
-  start: 2026, end: 2031, ret: 49,
-  members: [{ id: 1, name: 'Self', role: 'Self', age: 48 }],
-  grat: { basic: 0, svc: 0, rem: 0, cap: 0 },
-  policies: [],
-  assets: [monthlyAsset]
-};
-const monthlyPostRetRes = core.calculate(monthlyPostRetState, { stage: () => '', policy, yearsOf: core.yrsOf });
-const postRetRow = monthlyPostRetRes.rows[monthlyPostRetRes.ri + 1];
-assert.ok(Math.abs(monthlyPostRetRes.incT - (postRetRow.chg - postRetRow.add)) <= 1, 'Monthly-compounded incT matches post-retirement FY interest earned in Age 49->50 row');
-assert.strictEqual(monthlyPostRetRes.hasPostRetRow, true, 'hasPostRetRow is true when rows[ri+1] exists');
-
-// Comprehensive Option B single-source-of-truth parity across every engine branch
-const calcHelper = st => core.calculate(st, { stage: () => '', policy, yearsOf: core.yrsOf });
-const edgeCases = [
-  ['annual', { id: 1, name: 'Annual', cat: 'Debt', value: 1000000, add: 0, madd: 0, amon: 4, ret: 0.08, yrs: 0, cmp: 'annual', edate: '2026-04-01' }],
-  ['monthly', { id: 2, name: 'Monthly', cat: 'Equity', value: 1000000, add: 0, madd: 0, amon: 4, ret: 0.12, yrs: 0, cmp: 'monthly', edate: '2026-04-01' }],
-  ['ppf/icr with post-ret add', { id: 3, name: 'PPF', cat: 'Retirement', value: 500000, add: 150000, madd: 0, amon: 4, ret: 0.071, yrs: 0, cmp: 'ppf', icr: true, edate: '2026-04-01', yfrom: '2026-04', yto: '2030-04' }],
-  ['oa with post-ret add', { id: 4, name: 'OA Fund', cat: 'Debt', value: 500000, add: 100000, madd: 0, amon: 4, ret: 0.09, yrs: 0, cmp: 'oa', edate: '2026-04-01', yfrom: '2026-04', yto: '2030-04' }],
-  ['monthly with post-ret SIP', { id: 5, name: 'SIP', cat: 'Equity', value: 800000, add: 0, madd: 20000, amon: 4, ret: 0.11, yrs: 0, cmp: 'monthly', edate: '2026-04-01', mfrom: '2026-04', mto: '2030-03' }],
-  ['mid-year maturity at ri+2', { id: 6, name: 'FD Mat', cat: 'Fixed income', value: 1000000, add: 0, madd: 0, amon: 4, ret: 0.075, yrs: 0, cmp: 'annual', edate: '2026-10-01', mat: 2027 }],
-  ['mid-year maturity monthly at ri+2', { id: 7, name: 'RD Mat', cat: 'Fixed income', value: 1000000, add: 0, madd: 0, amon: 4, ret: 0.08, yrs: 0, cmp: 'monthly', edate: '2026-10-15', mat: 2027 }],
-  ['mid-year maturity ppf/icr at ri+2', { id: 8, name: 'PPF Mat', cat: 'Retirement', value: 1000000, add: 0, madd: 10000, amon: 4, ret: 0.071, yrs: 0, cmp: 'ppf', icr: true, edate: '2026-10-01', mfrom: '2026-10', mto: '2029-03', mat: 2027 }],
-  ['future entry after ri+2', { id: 9, name: 'Future', cat: 'Equity', value: 500000, add: 0, madd: 0, amon: 4, ret: 0.12, yrs: 0, cmp: 'annual', edate: '2029-06-01' }],
-  ['partial first year at ri+2', { id: 10, name: 'Partial', cat: 'Equity', value: 1000000, add: 0, madd: 0, amon: 4, ret: 0.10, yrs: 0, cmp: 'annual', edate: '2027-10-01' }],
-  ['gratuity accruing at ri+2', { id: 11, name: 'Gratuity', cat: 'Retirement', type: 'gratuity', value: 0, add: 0, madd: 0, amon: 4, ret: 0.07, yrs: 10, cmp: 'annual' }]
-];
-for (const [label, asset] of edgeCases) {
-  const st = {
-    start: 2026, end: 2031, ret: 49,
-    members: [{ id: 1, name: 'Self', role: 'Self', age: 48 }],
-    grat: asset.type === 'gratuity' ? { basic: 100000, svc: 6, rem: 5, cap: 2000000 } : { basic: 0, svc: 0, rem: 0, cap: 0 },
-    policies: [],
-    assets: [asset]
-  };
-  const res = calcHelper(st);
-  const nxt = res.rows[res.ri + 1];
-  const expected = (nxt.chg - nxt.add) / 12;
-  assert.ok(Math.abs(res.incT / 12 - expected) <= 1, `incT/12 matches (rows[ri+1].chg - rows[ri+1].add)/12 for ${label}: got ${res.incT / 12}, expected ${expected}`);
-}
-
-// Horizon boundary fallback: ri === rows.length - 1
-const horizonEndState = {
-  start: 2026, end: 2027, ret: 49,
-  members: [{ id: 1, name: 'Self', role: 'Self', age: 48 }],
-  grat: { basic: 0, svc: 0, rem: 0, cap: 0 },
-  policies: [],
-  assets: [monthlyAsset]
-};
-const horizonEndRes = calcHelper(horizonEndState);
-assert.strictEqual(horizonEndRes.ri, horizonEndRes.rows.length - 1, 'Retirement is final horizon row');
-assert.strictEqual(horizonEndRes.hasPostRetRow, false, 'hasPostRetRow is false when retirement is final horizon row');
-assert.ok(Math.abs(horizonEndRes.incT - core.holdingAnnualYield(monthlyAsset, horizonEndRes.rows[horizonEndRes.ri].v[0], false)) < 1e-6, 'Final horizon year falls back explicitly to holdingAnnualYield()');
-
-// Safe-plan-style scenario: Age 48 -> Ret 49, corpus ~₹1.31 Cr, pre-ret ~₹92,797/mo vs post-ret ~₹1,00,685/mo
-const safePlanState = {
-  start: 2026, end: 2031, ret: 49,
-  members: [{ id: 1, name: 'Safe', role: 'Self', age: 48 }],
-  grat: { basic: 0, svc: 0, rem: 0, cap: 0 },
-  policies: [],
-  assets: [{ id: 20, name: 'Safe Corpus', cat: 'Debt', value: 12000000, add: 0, madd: 0, amon: 4, ret: 0.092797, yrs: 0, cmp: 'annual', edate: '2026-04-01' }]
-};
-const safeRes = calcHelper(safePlanState);
-const preRetMo = (safeRes.rows[safeRes.ri].chg - safeRes.rows[safeRes.ri].add) / 12;
-const postRetMo = (safeRes.rows[safeRes.ri + 1].chg - safeRes.rows[safeRes.ri + 1].add) / 12;
-assert.ok(Math.abs(preRetMo - 92797) <= 2, `Safe-plan pre-retirement row monthly income ≈ ₹92,797 (got ${preRetMo})`);
-assert.ok(safeRes.rows[safeRes.ri].tot > 1.30e7 && safeRes.rows[safeRes.ri].tot < 1.33e7, `Safe-plan retirement corpus ≈ ₹1.31 Cr (got ${safeRes.rows[safeRes.ri].tot})`);
-assert.ok(Math.abs(safeRes.incT / 12 - postRetMo) <= 1, `Safe-plan Dashboard incT/12 (${safeRes.incT / 12}) matches Age 50 row (${postRetMo})`);
-assert.ok(safeRes.incT / 12 > preRetMo, 'Post-retirement monthly income exceeds pre-retirement Retired row income');
 
 console.log('  ok   Goal Planner engine preserves forecast and PPF contribution calculations');

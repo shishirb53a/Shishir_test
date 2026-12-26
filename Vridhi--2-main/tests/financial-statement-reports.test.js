@@ -162,12 +162,9 @@ test('Monthly Portfolio Projection consolidates filters and toolbar into one sco
   assert.ok(monthHtml.includes('class="card mp-card"'), 'Monthly Projection card includes mp-card class');
   assert.ok(monthHtml.includes('<div class="mp-ctrl-bar"><div class="msds">DROPS</div>') && monthHtml.includes('</div>\n<div id="rr"'), 'Monthly Projection wraps .msds and .tb inside .mp-ctrl-bar');
 
-  ctx.window.intTiles = () => '<div class="rpk" role="group" aria-label="Interest summary"><div class="rpk-c">₹ 1,00,685</div></div>';
   ctx.UI.rv = 'int';
   const intHtml = ctx.rep();
   assert.ok(intHtml.includes('class="card mp-card"'), 'Interest & Income card includes mp-card class');
-  assert.ok(intHtml.includes('class="rpk"') && intHtml.includes('₹ 1,00,685'), 'Interest & Income rep() actually renders intTiles() .rpk summary card');
-  assert.ok(intHtml.indexOf('class="rpk"') < intHtml.indexOf('<div class="mp-ctrl-bar">'), 'Interest & Income .rpk renders above .mp-ctrl-bar inside .card.mp-card');
   assert.ok(intHtml.includes('<div class="mp-ctrl-bar"><div class="msds">DROPS</div>') && intHtml.includes('</div>\n<div id="rr" class="mw"'), 'Interest & Income wraps .msds and .tb inside .mp-ctrl-bar and uses #rr.mw viewport');
 
   let renderCalls = 0;

@@ -83,9 +83,9 @@
   function sharing() {
     var p = V.clients().filter(function (c) { return c.active; })[0], sh = p && p.share || {};
     var col = function (who, title, what) {
-      var n = (sh[who] || []).length, all = V.plannerClients(who).length, open = !!ST.pk[who], on = V.usedBy(who);
-      return '<div class="vp-pl"><label class="vp-tg"><input type="checkbox" data-vpset="' + who + '" ' + (on ? 'checked' : '') + '><span class="vp-tx"><b>' + title + '</b><small>' + what + '</small></span></label>'
-        + '<div class="vp-pr"><span class="vp-cnt">' + n + ' of ' + plural(all, 'client') + ' selected' + (!on && n > 0 ? ' \u00b7 Paused (enable above)' : '') + '</span><button type="button" class="tbs" data-vp="pick" data-w="' + who + '" aria-expanded="' + open + '">' + (open ? 'Hide clients' : 'Choose clients') + '</button></div>'
+      var n = (sh[who] || []).length, all = V.plannerClients(who).length, open = !!ST.pk[who];
+      return '<div class="vp-pl"><label class="vp-tg"><input type="checkbox" data-vpset="' + who + '" ' + (V.usedBy(who) ? 'checked' : '') + '><span class="vp-tx"><b>' + title + '</b><small>' + what + '</small></span></label>'
+        + '<div class="vp-pr"><span class="vp-cnt">' + n + ' of ' + plural(all, 'client') + ' selected</span><button type="button" class="tbs" data-vp="pick" data-w="' + who + '" aria-expanded="' + open + '">' + (open ? 'Hide clients' : 'Choose clients') + '</button></div>'
         + (open ? '<div class="vp-picks">' + shareClients(who, title) + '</div>' : '') + '</div>';
     };
     return '<section class="vp-card" id="vp-share" aria-label="Use policy data in other modules"><div class="vp-shh"><h2>Use policy data in other modules</h2><p>Other modules read your policies only when you allow it here. Premiums are never passed on.</p></div>'
@@ -908,13 +908,8 @@
     if (t.dataset && t.dataset.vpset) { V.setUsedBy(t.dataset.vpset, t.checked); toast((t.dataset.vpset === 'goal' ? 'Goal Planner' : 'Retirement Planner') + (t.checked ? ' now uses your policy data' : ' no longer uses your policy data')); invalidateRepCache(); render(); return; }
     if (t.id === 'vp-client') { if (V.selectClient(t.value)) { invalidateRepCache(); ST.sel = null; render(); } return; }
     if (t.dataset && t.dataset.vpclient) {
-      var who = t.dataset.vpclient;
-      var selected = Array.from(document.querySelectorAll('[data-vpclient="' + who + '"]:checked')).map(function (x) { return x.value; });
-      if (t.checked && selected.length && !V.usedBy(who)) {
-        V.setUsedBy(who, true);
-        toast((who === 'goal' ? 'Goal Planner' : 'Retirement Planner') + ' now uses your policy data');
-      }
-      V.setClients(who, selected); invalidateRepCache(); render(); return;
+      var selected = Array.from(document.querySelectorAll('[data-vpclient="' + t.dataset.vpclient + '"]:checked')).map(function (x) { return x.value; });
+      V.setClients(t.dataset.vpclient, selected); invalidateRepCache(); render(); return;
     }
   });
 
