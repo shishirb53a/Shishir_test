@@ -14,8 +14,8 @@ const appCorePath = path.join(root, 'modules', 'app-core', 'app.js');
 const appCoreSource = fs.readFileSync(appCorePath, 'utf8');
 const coreStart = appCoreSource.indexOf('//CALC-START');
 const coreEnd = appCoreSource.indexOf('//CALC-END', coreStart);
-const engineTag = html.indexOf('<script src="modules/portfolio-calculations/engine.js?v=139"></script>');
-const appCoreTag = html.indexOf('<script src="modules/app-core/app.js?v=193"></script>');
+const engineTag = html.search(/<script src="modules\/portfolio-calculations\/engine\.js\?v=\d+"><\/script>/);
+const appCoreTag = html.search(/<script src="modules\/app-core\/app\.js\?v=\d+"><\/script>/);
 assert.ok(coreStart >= 0 && coreEnd > coreStart, 'Goal Planner core block remains clearly bounded');
 assert.ok(engineTag >= 0 && appCoreTag > engineTag, 'Calculation engine loads before app calculation adapters');
 assert.ok(!appCoreSource.slice(coreStart, coreEnd).includes('function fyInfo('), 'Financial-year schedule logic is not duplicated in app core');
@@ -135,5 +135,22 @@ assert.deepStrictEqual(JSON.parse(JSON.stringify(core.entry({ edate: '2024-02-29
 assert.strictEqual(vm.runInContext("vd('2026-02-31')", context), '', 'vd rejects 2026-02-31');
 assert.strictEqual(vm.runInContext("vd('2027-02-31')", context), '', 'vd rejects 2027-02-31');
 assert.strictEqual(vm.runInContext("vd('2024-02-29')", context), '2024-02-29', 'vd accepts 2024-02-29');
+
+// Option B regression: holdingAnnualYield & monthly-compounded post-retirement incT match Age+1 row interest
+const monthlyAsset = { id: 2, name: 'Monthly SIP', cat: 'Equity', type: 'fund', value: 10000000, add: 0, madd: 0, amon: 4, ret: 0.12, yrs: 1, cmp: 'monthly', edate: '2026-04-01', mfrom: '', mto: '', yfrom: '', yto: '', mat: 0 };
+const annualAsset = { id: 3, name: 'Annual Bond', cat: 'Debt', type: 'fund', value: 10000000, add: 0, madd: 0, amon: 4, ret: 0.12, yrs: 1, cmp: 'annual', edate: '2026-04-01', mfrom: '', mto: '', yfrom: '', yto: '', mat: 0 };
+assert.ok(Math.abs(core.holdingAnnualYield(monthlyAsset, 10000000, false) - 10000000 * (Math.pow(1.01, 12) - 1)) < 1e-6, 'Monthly compounding yield uses effective annual rate');
+assert.strictEqual(core.holdingAnnualYield(annualAsset, 10000000, false), 1200000, 'Annual compounding yield uses nominal rate');
+assert.strictEqual(core.holdingAnnualYield(monthlyAsset, 10000000, true), 0, 'Matured holding yields zero');
+const monthlyPostRetState = {
+  start: 2026, end: 2031, ret: 49,
+  members: [{ id: 1, name: 'Self', role: 'Self', age: 48 }],
+  grat: { basic: 0, svc: 0, rem: 0, cap: 0 },
+  policies: [],
+  assets: [monthlyAsset]
+};
+const monthlyPostRetRes = core.calculate(monthlyPostRetState, { stage: () => '', policy, yearsOf: core.yrsOf });
+const postRetRow = monthlyPostRetRes.rows[monthlyPostRetRes.ri + 1];
+assert.ok(Math.abs(monthlyPostRetRes.incT - (postRetRow.chg - postRetRow.add)) <= 1, 'Monthly-compounded incT matches post-retirement FY interest earned in Age 49->50 row');
 
 console.log('  ok   Goal Planner engine preserves forecast and PPF contribution calculations');

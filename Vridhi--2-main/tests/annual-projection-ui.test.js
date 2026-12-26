@@ -299,4 +299,50 @@ test('GP-M05: repAnnualPage() invalidates cache on holding rename, category, lan
   assert.strictEqual(repRowsCalls, 5);
 });
 
+test('Option B: intTiles() reports post-retirement FY monthly income aligned with VRCalcCore.holdingAnnualYield', () => {
+  const engineJs = read('modules/portfolio-calculations/engine.js');
+  const intJs = read('modules/reports/interest-income.js');
+  const state = {
+    start: 2026, end: 2029, ret: 49,
+    members: [{ id: 1, name: 'Safe Plan', role: 'Self', age: 48 }],
+    assets: [
+      { id: 1, name: 'Monthly Compounded', cat: 'Equity', type: 'fund', value: 10000000, add: 0, madd: 0, amon: 4, ret: 0.12, yrs: 1, cmp: 'monthly', edate: '2026-04-01', mfrom: '', mto: '', yfrom: '', yto: '' }
+    ]
+  };
+  const sandbox = {
+    window: {},
+    document: { addEventListener() {} },
+    S: state,
+    UI: { tab: 'Reports', rv: 'int', rq: '', rk: 'a', rd: 1, sel: null },
+    CATS: ['Equity'], COL: ['#2563eb'],
+    VRPolicy: { applyToRows() {}, hasPayouts: () => false },
+    RCOLS: { annualMonthlyIncome: i => (i || 0) / 12 },
+    fyl: y => `FY ${y - 1}-${String(y).slice(-2)}`,
+    f: n => '₹ ' + Math.round(n),
+    rf: n => '₹ ' + Math.round(n),
+    hin: () => '',
+    esc: s => String(s),
+    escn: s => String(s),
+    repSel: () => ({ all: true, min: false, none: false, idx: [0] }),
+    depShow: () => 0,
+    allMat: () => false,
+    matDone: () => false,
+    Math, Object, Array, String, Number, Date, JSON, Float64Array, Int32Array
+  };
+  sandbox.window = sandbox;
+  vm.createContext(sandbox);
+  vm.runInContext(engineJs, sandbox, { filename: 'engine.js' });
+  sandbox.fyInfo = sandbox.VRCalcCore.fyInfo;
+  sandbox.matOf = sandbox.VRCalcCore.matOf;
+  sandbox.calc = s => sandbox.VRCalcCore.calculate(s, { stage: () => '', policy: sandbox.VRPolicy, yearsOf: sandbox.VRCalcCore.yrsOf });
+  sandbox.vrReportCalc = () => sandbox.calc(sandbox.S);
+  vm.runInContext(intJs, sandbox, { filename: 'interest-income.js' });
+
+  const D = sandbox.calc(state);
+  const htmlTiles = sandbox.intTiles();
+  assert.ok(htmlTiles.includes('Post-retirement monthly income (FY 2027-28)'), 'intTiles labels post-retirement FY clearly');
+  assert.ok(htmlTiles.includes('From Age 49 corpus'), 'intTiles notes source retirement corpus age');
+  assert.ok(htmlTiles.includes('₹ ' + Math.round(D.incT / 12)), 'intTiles monthly income matches Dashboard D.incT / 12');
+});
+
 console.log(`All ${passed} Annual Portfolio Projection UI tests passed.`);

@@ -233,7 +233,7 @@
     const ri = cl(s.ret - a0 + 1) - 1, hi = ri;
     const inc = assets.map((x, i) => {
       const mt = meta[i].mt;
-      return rows[ri].v[i] * (mt && ri + 1 >= mt.row ? 0 : x.ret);
+      return holdingAnnualYield(x, rows[ri].v[i], !!(mt && ri + 1 >= mt.row));
     });
     const nx = rows[ri + 1];
     const res = {
@@ -245,6 +245,16 @@
       enumerable: false
     });
     return res;
+  }
+
+  function holdingAnnualYield(x, bal, matured) {
+    if (!x || matured || !(bal > 0)) return 0;
+    const r = +x.ret || 0;
+    if (!(r > 0)) return 0;
+    if (x.cmp === 'monthly' && x.type !== 'gratuity') {
+      return bal * (Math.pow(1 + r / 12, 12) - 1);
+    }
+    return bal * r;
   }
 
   function expectedPlanRoi(state, calcResult) {
@@ -319,7 +329,7 @@
 
   root.VRCalcCore = {
     mIx: mIx, vm: vm, FYM: FYM, isRealDate: isRealDate, entry: entry, matOf: matOf, fyInfo: fyInfo, mcm: mcm,
-    yrsOf: yrsOf, gratuity: gratuity, calculate: calculate,
+    yrsOf: yrsOf, gratuity: gratuity, calculate: calculate, holdingAnnualYield: holdingAnnualYield,
     expectedPlanRoi: expectedPlanRoi, additionalInvestmentRequired: additionalInvestmentRequired
   };
 })(window);

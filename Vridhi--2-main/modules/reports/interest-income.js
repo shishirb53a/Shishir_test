@@ -125,10 +125,10 @@ document.addEventListener('toggle',function(e){
 },true);
 window.intTiles=function(){const SEL=repSel(),A=S.assets,idx=SEL.idx,md=intData(),D=md.D,rows=md.rows;if(!rows.length)return'';
 const cs=rows.map(function(r){return intCalc(r,idx)}),tot=cs.reduce(function(t,c){return t+c.intr},0),rr=D.rows[D.ri];
-const inc=idx.reduce(function(t,i){const mt=matOf(A[i],S);return t+rr.v[i]*(mt&&D.ri+1>=mt.row?0:A[i].ret)},0),last=D.rows[D.rows.length-1];
+const inc=idx.reduce(function(t,i){if(D.inc&&D.inc[i]!=null)return t+D.inc[i];const mt=matOf(A[i],S),matured=!!(mt&&D.ri+1>=mt.row);if(typeof VRCalcCore!=='undefined'&&VRCalcCore&&typeof VRCalcCore.holdingAnnualYield==='function')return t+VRCalcCore.holdingAnnualYield(A[i],rr.v[i],matured);return t+rr.v[i]*(matured?0:A[i].ret)},0),last=D.rows[D.rows.length-1],retFy='FY '+rr.year+'-'+String(rr.year+1).slice(-2);
 const card=function(l,v,sub){return'<div class="rpk-c"><div class="rpk-l">'+l+'</div><div class="rpk-v">'+(SEL.none?'—':v)+'</div><div class="rpk-s">'+(SEL.none?'No asset class selected':sub)+'</div></div>'};
 return'<div class="rpk" role="group" aria-label="Interest summary">'+card('First-year interest ('+rows[0].fy+')',rf(cs[0].intr),'Monthly income: '+rf(cs[0].mi))
-+card('Monthly income at retirement ('+rr.year+')',rf(inc/12),'Yearly: '+rf(inc)+' · Age: '+rr.age.join(' / '))
++card('Post-retirement monthly income ('+retFy+')',rf(inc/12),'Yearly: '+rf(inc)+' · From Age '+rr.age.join(' / ')+' corpus')
 +card('Total interest till '+last.year,rf(tot),'Avg monthly income: '+rf(tot/12/rows.length))+'</div>'};
 window.intCSV=function(){const q=typeof window!=='undefined'&&window.vrCsvCellQuoted?window.vrCsvCellQuoted:function(v){if(v===null||v===undefined)return'""';if(typeof v==='number')return Number.isFinite(v)?'"'+String(v)+'"':'""';const s=String(v),safe=/^[=+\-@\t\r]/.test(s)&&!/^-?\d+(?:\.\d+)?$/.test(s)?"'"+s:s;return'"'+safe.replace(/"/g,'""')+'"'},A=S.assets,idx=repSel().idx,visIdx=idx.filter(function(i){return !/pf\s*-?\s*post|pf\s*post\s*office/i.test(A[i].name)}),md=intData();
 const h=['S.No','Financial year','Age (start)','Opening','Additions'].concat(visIdx.map(function(i){return A[i].name+' interest'}),['Interest earned','Monthly income','Yield on opening %','Year end balance']).map(q).join(',');

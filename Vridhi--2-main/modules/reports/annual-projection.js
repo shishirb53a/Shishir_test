@@ -187,7 +187,9 @@
         retY = 0;
         for (var k2 = 0; k2 < nIdx; k2++) {
           var i2 = idx[k2];
-          retY += (ret.v[i2] || 0) * (A[i2] ? A[i2].ret || 0 : 0);
+          if (D.inc && D.inc[i2] != null) retY += D.inc[i2];
+          else if (typeof VRCalcCore !== 'undefined' && VRCalcCore && typeof VRCalcCore.holdingAnnualYield === 'function') retY += VRCalcCore.holdingAnnualYield(A[i2], ret.v[i2] || 0, false);
+          else retY += (ret.v[i2] || 0) * (A[i2] ? A[i2].ret || 0 : 0);
         }
       }
       retMi = (retY + (D.payRet || 0)) / 12;
@@ -565,7 +567,7 @@
     var horizonYrs = Math.max(1, (S.end || m.end.year) - (S.start || m.first.year) + 1);
     var brandLogo = '<svg width="20" height="20" viewBox="3.5 2 27 27" fill="none" aria-hidden="true" focusable="false"><rect x="5.5" y="20" width="4.6" height="7" rx="2.3" fill="currentColor" opacity=".6"/><rect x="13.7" y="15" width="4.6" height="12" rx="2.3" fill="currentColor" opacity=".82"/><rect x="21.9" y="11" width="4.6" height="16" rx="2.3" fill="currentColor"/><path d="M24.2 9.6C23.6 6 25.6 3.6 29 3.2c.4 3.5-1.5 6-4.8 6.4z" fill="currentColor"/><path d="M24.2 9.6C24.4 7 22.7 5.1 20 4.6c-.3 2.8 1.4 4.8 4.2 5z" fill="currentColor" opacity=".82"/></svg>';
 
-    var infoHelp = 'Formula: Closing Balance = (Previous Closing × (1 + Return)) + Yearly Additions · Click a row to highlight it · Retired tag = retirement year · table values in ₹ Lakh (hover for exact amount)';
+    var infoHelp = 'Formula: Closing Balance = (Previous Closing × (1 + Return)) + Yearly Additions · Yearly & Monthly income show interest earned in the year ending on each row\'s date (post-retirement yield on the Retired corpus appears in the next year\'s row) · Click a row to highlight it · table values in ₹ Lakh (hover for exact amount)';
     var csvBtnHtml = typeof window.rptCsv === 'function' ? window.rptCsv('csv') : '<button type="button" id="csv" class="vr-ib vr-ib-csv" title="Copy as CSV" aria-label="Copy as CSV">CSV</button>';
     var clientSelHtml = typeof window.gppClientSelectHTML === 'function' ? window.gppClientSelectHTML() : '';
 
