@@ -231,14 +231,30 @@
     const cl = n => Math.min(N, Math.max(1, n));
     const a0 = (s.members && s.members[0] && Number.isFinite(+s.members[0].age)) ? +s.members[0].age : 0;
     const ri = cl(s.ret - a0 + 1) - 1, hi = ri;
-    const inc = assets.map((x, i) => {
-      const mt = meta[i].mt;
-      return holdingAnnualYield(x, rows[ri].v[i], !!(mt && ri + 1 >= mt.row));
-    });
     const nx = rows[ri + 1];
+    const hasPostRetRow = !!nx;
+    const postA = ri + 2;
+    const nxFyAdd = hasPostRetRow && fyAdd[postA] ? fyAdd[postA] : null;
+    const rr = rows[ri];
+    const gratRem = s.grat && Number.isFinite(+s.grat.rem) ? +s.grat.rem : -1;
+    const inc = assets.map((x, i) => {
+      const md = meta[i], mt = md.mt;
+      if (!hasPostRetRow) {
+        return holdingAnnualYield(x, rr.v[i], !!(mt && ri + 1 >= mt.row));
+      }
+      const addSum = nxFyAdd ? nxFyAdd[i] : 0;
+      const isPureAnnual = x.type === 'gratuity'
+        ? (ri + 1 > gratRem)
+        : (!mt && x.cmp !== 'monthly' && addSum === 0 && (postA > md.e.a0 || (postA === md.e.a0 && md.firstDays === 365)));
+      if (isPureAnnual) {
+        return holdingAnnualYield(x, rr.v[i], false);
+      }
+      return nx.v[i] - rr.v[i] - addSum;
+    });
     const res = {
       rows: rows, ri: ri, hi: hi, inc: inc, incT: inc.reduce((q, c) => q + c, 0),
-      payRet: nx ? nx.payR : 0, payT: rows.reduce((q, r) => q + r.pay, 0)
+      payRet: nx ? nx.payR : 0, payRetL: nx ? (nx.payL || 0) : 0, payRetTot: nx ? (nx.pay || 0) : 0,
+      hasPostRetRow: hasPostRetRow, payT: rows.reduce((q, r) => q + r.pay, 0)
     };
     Object.defineProperty(res, '_meta', {
       value: { len: nA, N: N, matRow: matRow, matKm: matKm, fyAdd: fyAdd, depShowRow: depShowRow, depShowAll: depShowAll },

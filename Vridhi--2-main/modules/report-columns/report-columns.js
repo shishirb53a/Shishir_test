@@ -40,6 +40,7 @@ function setPref(v,g,on){var t=tier(v,g);if(t==='fixed'||t==='other')return;P[v]
 function reset(v){delete P[v];delete O[v];persist();persistO()}
 function showAll(v){P[v]={};CFG[v].defaultVisible.concat(CFG[v].optional).forEach(function(g){setPref(v,g,true)});persist()}
 function hasPol(g){if(g!=='pay'&&g!=='ti')return true;var v=view(),pref=P[v]&&P[v][g];return !!((window.VRPolicy&&VRPolicy.hasPayouts('goal'))||pref===true)}
+/* Annual Projection's Monthly income = (yearly interest + total policy payouts payR + payL, when the Policy payouts column is visible) / 12. Dashboard Income at Retirement keeps recurring policy payouts (payR) separate from portfolio yield. */
 function annualMonthlyIncome(interest,pay,allm){var p=vis('year','pay')&&pay>0?pay:0;if(interest==null&&!p||allm&&!p)return null;return((allm?0:(interest||0))+p)/12}
 function groups(v){var c=CFG[v];return c.fixed.concat(c.defaultVisible,c.optional).filter(hasPol)}
 /* put the movable column groups in the chosen order. Pinned columns keep their place; movable groups swap among the slots movable groups already occupy. */

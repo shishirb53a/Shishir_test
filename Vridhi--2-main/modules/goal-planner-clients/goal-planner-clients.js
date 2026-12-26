@@ -131,13 +131,14 @@ window.gppHoldingList=function(){/* read-only: every Goal Planner client with to
     return{id:id,name:p.name,active:id===P.active,items:items}})};
 
 function metrics(p,polSig){
-  if(!p.d.assets.length)return null;
+  const hasPolApi=typeof VRPolicy!=='undefined'&&VRPolicy&&typeof VRPolicy.hasPayouts==='function'&&S&&S.gpp;
+  if(!p.d.assets.length&&!hasPolApi)return null;
   const sig=metricsSig(p,polSig),hit=METRICS_CACHE.get(p.id);
   if(hit&&hit.sig===sig)return hit.val;
-  const keep=snap(S);
-  try{Object.assign(S,JSON.parse(JSON.stringify(p.d)));const c=ctx();let sv=0,fy='';/* savings per year = yearly + monthly additions in the first financial year, same rule as Reports > Annual Savings Schedule */let sn=0,s1=0,f1='',f2='';try{const D=(c&&c.D)?c.D:calc(S),lab=i=>'FY '+(S.start+i-1)+'-'+String(S.start+i).slice(2);let tot=0;for(let i=1;i<D.rows.length;i++){const v=D.rows[i].add||0;if(v>0){tot+=v;sn++;if(sn===1){s1=Math.round(v);f1=lab(i)}f2=lab(i)}}sv=sn?Math.round(tot/sn):0;fy=f1&&f1+' to '+f2}catch(e){sv=0}/* Monthly income at retirement = the Dashboard's 'Income at Retirement' (D.incT / 12); expected return = value-weighted average of the holdings' own return rates */let inc=0,er=0;try{const D2=c.D;inc=Math.round((D2.incT||0)/12);const L=S.assets.filter(x=>x.type!=='gratuity'),tv=L.reduce((q,x)=>q+(+x.value||0),0);er=tv>0?L.reduce((q,x)=>q+(+x.value||0)*(+x.ret||0),0)/tv*100:(L.length?L.reduce((q,x)=>q+(+x.ret||0),0)/L.length*100:0)}catch(e){inc=0;er=0}const val={today:c.r0.tot,atRet:c.rr.tot,goal:c.G,yr:c.yr,tm:c.tm,ret:S.ret,sav:sv,fy:fy,sn:sn,s1:s1,inc:inc,er:er};if(METRICS_CACHE.size>24)METRICS_CACHE.clear();METRICS_CACHE.set(p.id,{sig:sig,val:val});return val}
+  const keep=snap(S),keepActive=S&&S.gpp?S.gpp.active:null;
+  try{Object.assign(S,JSON.parse(JSON.stringify(p.d)));if(S&&S.gpp)S.gpp.active=p.id;if(!p.d.assets.length&&!(hasPolApi&&VRPolicy.hasPayouts('goal',S)))return null;const c=ctx();let sv=0,fy='';/* savings per year = yearly + monthly additions in the first financial year, same rule as Reports > Annual Savings Schedule */let sn=0,s1=0,f1='',f2='';try{const D=(c&&c.D)?c.D:calc(S),lab=i=>'FY '+(S.start+i-1)+'-'+String(S.start+i).slice(2);let tot=0;for(let i=1;i<D.rows.length;i++){const v=D.rows[i].add||0;if(v>0){tot+=v;sn++;if(sn===1){s1=Math.round(v);f1=lab(i)}f2=lab(i)}}sv=sn?Math.round(tot/sn):0;fy=f1&&f1+' to '+f2}catch(e){sv=0}/* Monthly income at retirement = the Dashboard's 'Income at Retirement' (D.incT / 12); expected return = value-weighted average of the holdings' own return rates */let inc=0,er=0;try{const D2=c.D;inc=Math.round((D2.incT||0)/12);const L=S.assets.filter(x=>x.type!=='gratuity'),tv=L.reduce((q,x)=>q+(+x.value||0),0);er=tv>0?L.reduce((q,x)=>q+(+x.value||0)*(+x.ret||0),0)/tv*100:(L.length?L.reduce((q,x)=>q+(+x.ret||0),0)/L.length*100:0)}catch(e){inc=0;er=0}const val={today:c.r0.tot,atRet:c.rr.tot,goal:c.G,yr:c.yr,tm:c.tm,ret:S.ret,sav:sv,fy:fy,sn:sn,s1:s1,inc:inc,er:er};if(METRICS_CACHE.size>24)METRICS_CACHE.clear();METRICS_CACHE.set(p.id,{sig:sig,val:val});return val}
   catch(e){return null}
-  finally{Object.assign(S,keep)}}
+  finally{Object.assign(S,keep);if(S&&S.gpp)S.gpp.active=keepActive}}
 window.gppActiveName=function(){const P=ensure();return P&&P.profiles[P.active]?displayName(P.profiles[P.active].name||''):''};
 window.gppReportTitle=function(title){const name=window.gppActiveName();return esc(translate(title))+(name?' · '+esc(name):'')};
 /* ---- Option 2: side-by-side comparison table (transient UI state only; nothing new is stored) ---- */

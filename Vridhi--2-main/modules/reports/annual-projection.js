@@ -178,22 +178,25 @@
     var nextAdd = SEL.none ? 0 : (SEL.all ? ai.next : (rows[1] ? addOf(rows[1]) : 0));
     var discLast = ai.last || ret.year;
 
+    var nextRow = D.ri + 1 < nRows ? rows[D.ri + 1] : null;
+    var hasPostRetRow = D.hasPostRetRow !== false && !!nextRow;
+    var postRetYInt = 0;
+    if (!SEL.none) {
+      for (var k2 = 0; k2 < nIdx; k2++) {
+        var i2 = idx[k2];
+        if (D.inc && D.inc[i2] != null) postRetYInt += D.inc[i2];
+        else if (nextRow && mt && mt.fyAdd && mt.fyAdd[nextRow.a]) postRetYInt += (nextRow.v[i2] || 0) - (ret.v[i2] || 0) - (mt.fyAdd[nextRow.a][i2] || 0);
+        else if (typeof VRCalcCore !== 'undefined' && VRCalcCore && typeof VRCalcCore.holdingAnnualYield === 'function') postRetYInt += VRCalcCore.holdingAnnualYield(A[i2], ret.v[i2] || 0, false);
+        else postRetYInt += (ret.v[i2] || 0) * (A[i2] ? A[i2].ret || 0 : 0);
+      }
+    }
+    var postRetMi = SEL.none ? null : postRetYInt / 12;
+
     var retAllMat = typeof allMat === 'function' ? allMat(idx, ret, false) : false;
     var retYInt = yearlyIntOf(ret, retTot, roiOf(ret, retTot), retAllMat);
     var retMi = monthlyIntOf(ret, retYInt, retAllMat);
-    if (retMi == null && !SEL.none) {
-      var retY = D.incT || 0;
-      if (SEL.min) {
-        retY = 0;
-        for (var k2 = 0; k2 < nIdx; k2++) {
-          var i2 = idx[k2];
-          if (D.inc && D.inc[i2] != null) retY += D.inc[i2];
-          else if (typeof VRCalcCore !== 'undefined' && VRCalcCore && typeof VRCalcCore.holdingAnnualYield === 'function') retY += VRCalcCore.holdingAnnualYield(A[i2], ret.v[i2] || 0, false);
-          else retY += (ret.v[i2] || 0) * (A[i2] ? A[i2].ret || 0 : 0);
-        }
-      }
-      retMi = (retY + (D.payRet || 0)) / 12;
-    }
+    var retFy = 'FY ' + ret.year + '-' + String(ret.year + 1).slice(-2);
+    var preRetFy = ret.a > 1 ? 'FY ' + (ret.year - 1) + '-' + String(ret.year).slice(-2) : '';
 
     var endAnnInt = yearlyIntOf(end, endTot, endRoi);
     if (endAnnInt == null) endAnnInt = Math.round(endTot * (endRoi || 0));
@@ -203,18 +206,62 @@
 
     var model = {
       D: D, A: A, Ms: Ms, SEL: SEL, idx: idx, rows: rows,
-      first: first, ret: ret, end: end, spanYrs: spanYrs, yToRet: yToRet,
+      first: first, ret: ret, nextRow: nextRow, end: end, spanYrs: spanYrs, yToRet: yToRet,
+      hasPostRetRow: hasPostRetRow, retFy: retFy, preRetFy: preRetFy,
       baseTot: baseTot, retTot: retTot, endTot: endTot,
       baseRoi: baseRoi, endRoi: endRoi,
       multRet: multRet, multEnd: multEnd,
       nextAdd: nextAdd, discLast: discLast,
-      retMi: retMi, endAnnInt: endAnnInt,
+      retYInt: retYInt, retMi: retMi, postRetYInt: postRetYInt, postRetMi: postRetMi,
+      endAnnInt: endAnnInt,
       goalVal: goalVal, goalPct: goalPct,
       totOf: totOf, roiOf: roiOf, yearlyIntOf: yearlyIntOf, monthlyIntOf: monthlyIntOf, addOf: addOf
     };
     cachedModelRef = model;
     cachedModelKey = rselKey;
     return model;
+  }
+
+  function fmtExact(n) {
+    if (n == null || !isFinite(n)) return '—';
+    return typeof f === 'function' ? f(n) : '₹ ' + Math.round(n).toLocaleString('en-IN');
+  }
+
+  function reconBarHtml(m) {
+    if (!m || m.SEL.none) {
+      return '<div class="ap-recon" id="ap-recon" role="region" aria-label="Income at retirement reconciliation"><div class="ap-recon-item"><span class="ap-recon-lbl">Income at Retirement</span><b class="ap-recon-val">—</b><span class="ap-recon-sub">Select at least one holding</span></div></div>';
+    }
+    var retAge = m.ret.age[0];
+    var postLbl = m.hasPostRetRow
+      ? 'Income at Retirement (' + m.retFy + ' · Age ' + retAge + '\u2192' + (retAge + 1) + ')'
+      : 'Est. Income at Retirement (Age ' + retAge + ' corpus)';
+    var postSub = m.hasPostRetRow
+      ? 'Matches Dashboard · Earned in <button type="button" class="ap-recon-lnk" data-ap-jump-post="' + m.nextRow.a + '">1 Apr ' + m.nextRow.year + ' row</button>'
+      : 'Estimated annual return (horizon ends at Age ' + retAge + ')';
+    var preHtml = '';
+    if (m.ret.a > 1 && m.retMi != null) {
+      preHtml = '<div class="ap-recon-sep" aria-hidden="true"></div>' +
+        '<div class="ap-recon-item is-pre">' +
+          '<span class="ap-recon-lbl">Pre-retirement Retired row (' + m.preRetFy + ' · Age ' + retAge + ')</span>' +
+          '<b class="ap-recon-val">' + safeEsc(fmtExact(m.retMi)) + ' <small>/ mo</small></b>' +
+          '<span class="ap-recon-sub">Year ending 1 Apr ' + m.ret.year + ' · ' + safeEsc(fmtExact(m.retYInt)) + ' / yr</span>' +
+        '</div>';
+    }
+    var polHtml = '';
+    if (m.SEL.all && ((m.D.payRet || 0) > 0 || (m.D.payRetL || 0) > 0)) {
+      var parts = [];
+      if ((m.D.payRet || 0) > 0) parts.push('+' + fmtExact(m.D.payRet / 12) + '/mo recurring policy payouts');
+      if ((m.D.payRetL || 0) > 0) parts.push('+' + fmtExact(m.D.payRetL) + ' one-time maturity included in Monthly income col');
+      polHtml = '<div class="ap-recon-pol">' + safeEsc(parts.join(' · ')) + '</div>';
+    }
+    return '<div class="ap-recon" id="ap-recon" role="region" aria-label="Income at retirement reconciliation">' +
+      '<div class="ap-recon-item is-post">' +
+        '<span class="ap-recon-lbl">' + safeEsc(postLbl) + '</span>' +
+        '<b class="ap-recon-val">' + safeEsc(fmtExact(m.postRetMi)) + ' <small>/ mo</small></b>' +
+        '<span class="ap-recon-sub">' + safeEsc(fmtExact(m.postRetYInt)) + ' / yr · ' + postSub + '</span>' +
+      '</div>' +
+      preHtml + polHtml +
+    '</div>';
   }
 
   function filteredSortedRows(m) {
@@ -290,8 +337,10 @@
     var isEnd = r === m.end || r.year === m.end.year;
     var cls = 'ap-mc' + (isToday ? ' is-today' : '') + (isRet ? ' is-retired' : '') + (UI.sel === r.a ? ' sel' : '');
     var idAttr = isRet ? ' id="milestone-retirement"' : '';
+    var isPostRet = !!(m.nextRow && r === m.nextRow);
     var badge = isToday ? '<span class="ap-mc-badge b-today">Today</span>'
       : isRet ? '<span class="ap-mc-badge b-ret">★ RETIRED</span>'
+      : isPostRet ? '<span class="ap-mc-badge b-post">Post-ret income</span>'
       : isEnd ? '<span class="ap-mc-badge b-term">Terminal Milestone</span>'
       : '<span class="ap-mc-badge b-phase">Year ' + r.a + '</span>';
 
@@ -311,17 +360,23 @@
     var yAdd = m.addOf(r);
     var mult = m.baseTot > 0 ? (totVal / m.baseTot).toFixed(1) + '×' : '';
 
-    var kpi2Label = isToday ? 'Yearly Inflow' : 'Monthly Income';
+    var kpi2Label = isToday ? 'Yearly Inflow' : isRet ? 'Monthly Income (yr ending ' + r.year + ')' : isPostRet ? 'Monthly Income (' + m.retFy + ')' : 'Monthly Income';
     var kpi2Val = isToday ? fmtCr(m.nextAdd) + '/yr' : (mInt != null ? fmtCr(mInt) + '/mo' : '—');
     var kpi2Cls = isToday ? 'is-indigo' : 'is-green';
 
     var bodyExtra = '';
     if (isRet || mobState.chip === 'cashflow') {
+      var postRetNote = '';
+      if (isRet && !m.SEL.none) {
+        postRetNote = m.hasPostRetRow
+          ? '<div class="ap-mc-recon"><span>Post-retirement ' + safeEsc(m.retFy) + ' (Age ' + r.age[0] + '\u2192' + (r.age[0] + 1) + '):</span> <b>' + safeEsc(fmtExact(m.postRetMi)) + '/mo</b></div>'
+          : '<div class="ap-mc-recon"><span>Est. post-retirement yield on Age ' + r.age[0] + ' corpus:</span> <b>' + safeEsc(fmtExact(m.postRetMi)) + '/mo</b></div>';
+      }
       bodyExtra = '<div class="ap-mc-cf">' +
         '<div><span>Amount Added</span><b>' + safeEsc(yAdd > 0 ? fmtCr(yAdd) : '₹ 0') + '</b></div>' +
         '<div><span>Yearly Income</span><b>' + safeEsc(yInt != null ? fmtCr(yInt) : '—') + '</b></div>' +
         '<div><span>Policy / Total</span><b>' + safeEsc((r.pay || 0) > 0 ? fmtCr(r.pay) : fmtCr(totVal)) + '</b></div>' +
-      '</div>';
+      '</div>' + postRetNote;
     } else if (isToday && m.idx.length > 0) {
       var sortedIdx = m.idx.slice().sort(function (a, b) { return (r.v[b] || 0) - (r.v[a] || 0); }).slice(0, 3);
       bodyExtra = '<div class="ap-mc-mix">' + sortedIdx.map(function (i) {
@@ -625,6 +680,7 @@
           '<span class="ap-units">Values in <b>₹ Lakhs</b> (individual holdings) &amp; <b>₹ Full Currency</b> (Totals)</span>' +
           csvBtnHtml +
         '</div>' +
+        reconBarHtml(m) +
         rrMarkup +
         '<footer class="ap-tbl-foot">' +
           '<div class="ap-foot-info"><span>Displaying <b id="ap-snap-n">' + m.rows.length + ' milestone snapshots</b> across a ' + m.spanYrs + '-year trajectory</span><span aria-hidden="true">•</span><span class="ap-foot-health">' + goalHealth + '</span></div>' +
@@ -867,6 +923,12 @@
           if (footHealth.textContent !== goalHealth) footHealth.textContent = goalHealth;
         }
       }
+      var reconEl = document.getElementById('ap-recon');
+      if (reconEl && reconEl.parentNode) {
+        var reconTmp = document.createElement('div');
+        reconTmp.innerHTML = reconBarHtml(m);
+        if (reconTmp.firstElementChild) reconEl.parentNode.replaceChild(reconTmp.firstElementChild, reconEl);
+      }
 
       if (typeof RCOLS !== 'undefined' && RCOLS && typeof RCOLS.apply === 'function') {
         RCOLS.apply(rr, 'year');
@@ -939,7 +1001,7 @@
         }, 0);
       }
 
-      var b = tgt.closest('[data-ap-csv],[data-ap-max],[data-ap-pdf],[data-ap-mob-jump],[data-ap-mob-details],[data-ap-chip]');
+      var b = tgt.closest('[data-ap-csv],[data-ap-max],[data-ap-pdf],[data-ap-mob-jump],[data-ap-mob-details],[data-ap-chip],[data-ap-jump-post]');
       if (!b) return;
 
       if (b.hasAttribute('data-ap-csv')) {
@@ -952,6 +1014,15 @@
         if (mNode) b.setAttribute('aria-pressed', String(mNode.classList.contains('vr-rmax')));
       } else if (b.hasAttribute('data-ap-pdf')) {
         triggerPdfWithVisibleTable();
+      } else if (b.hasAttribute('data-ap-jump-post')) {
+        var targetA = b.getAttribute('data-ap-jump-post');
+        var rrEl = document.getElementById('rr');
+        var postRow = rrEl && targetA ? rrEl.querySelector('table.rt tr[data-r="' + targetA + '"]') : null;
+        if (postRow && typeof postRow.scrollIntoView === 'function') {
+          postRow.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          postRow.classList.add('vr-post-flash');
+          setTimeout(function () { postRow.classList.remove('vr-post-flash'); }, 1400);
+        }
       } else if (b.hasAttribute('data-ap-mob-jump')) {
         flushMobCards();
         var retCard = document.getElementById('milestone-retirement');

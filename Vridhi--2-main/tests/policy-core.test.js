@@ -394,4 +394,39 @@ t('POL-M02 & POL-M06: repSig() reacts to freq, maturities, and paid swaps; payou
   sSig.polClients.profiles.p1.policies[0].paid = { '2027-01-01': 1 };
   assert.notStrictEqual(repSig(), sig0, 'repSig changes on paid date swap');
 });
+t('VRPolicy.forState tracks active Goal client mappings and cleanClients preserves share.goal when gpp is uninitialized', () => {
+  const s = {
+    gpp: { active: 'g1', profiles: { g1: { name: 'Goal 1' }, g2: { name: 'Goal 2' } } },
+    polClients: {
+      active: 'p1',
+      profiles: {
+        p1: {
+          name: 'Policy A', enabled: { goal: true, retirement: false }, share: { goal: ['g2'], retirement: [] },
+          policies: [{ id: 'a1', name: 'LIC', start: '2026-01-01', amt: 10000, freq: 'yearly', yrs: 3, lump: 0 }]
+        }
+      }
+    }
+  };
+  assert.strictEqual(V.forState(s, 'goal').length, 0, 'Inactive Goal client g1 sees no policies from p1');
+  s.gpp.active = 'g2';
+  assert.strictEqual(V.forState(s, 'goal').length, 1, 'Mapped Goal client g2 sees policy from p1');
+
+  win.__setS({
+    gpp: null,
+    fhp: null,
+    polClients: {
+      active: 'p1',
+      profiles: {
+        p1: { name: 'Policy A', enabled: { goal: true, retirement: false }, share: { goal: ['g2'], retirement: ['r1'] }, policies: [] }
+      }
+    }
+  });
+  const list = V.clients();
+  assert.deepStrictEqual(list[0].share.goal, ['g2'], 'share.goal preserved when gpp is uninitialized');
+  assert.deepStrictEqual(list[0].share.retirement, ['r1'], 'share.retirement preserved when fhp is uninitialized');
+});
+t('policy-ui displays paused hint when sharing is off with selected clients and auto-enables sharing on checking a client', () => {
+  assert.ok(policyUI.includes('Paused (enable above)'), 'sharing() shows paused status when clients are mapped but master toggle is off');
+  assert.ok(policyUI.includes('if (t.checked && selected.length && !V.usedBy(who)) {\n        V.setUsedBy(who, true);'), 'checking a planner client auto-enables sharing for that module');
+});
 console.log('\n' + n + ' checks passed' + (process.exitCode ? ' (some FAILED)' : ''));

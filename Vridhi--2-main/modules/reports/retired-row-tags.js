@@ -1,5 +1,5 @@
 (function(){
-var IGNORE='.rtg,.nb,.agsel,.vpg,.vsub,.vflt,.vr-i,.vr-tdy,.vr-aph,#fzs,#rp-max,#rp-pdf,#ap-mob-host,.kv';
+var IGNORE='.rtg,.nb,.agsel,.vpg,.vsub,.vflt,.vr-i,.vr-tdy,.vr-pr-tag,.vr-aph,#fzs,#rp-max,#rp-pdf,#ap-mob-host,.kv';
 function allNodesMatch(list,sel){if(!list||!list.length)return true;for(var j=0;j<list.length;j++){var n=list[j];if(!n||n.nodeType!==1||!n.matches||!n.matches(sel))return false}return true}
 function shouldRun(recs){
  if(!recs||!recs.length)return true;

@@ -13,9 +13,9 @@
   function groupOf(key) { return /^v\d+$/.test(key) ? 'h' : GROUP[key] || 'y'; }
   var HINTS = {
     age: 'Your age and your children’s ages in that year',
-    int: 'Interest and income your holdings are expected to earn during the year',
-    mi: 'Yearly income divided by 12',
-    pay: 'Money paid out by your insurance policies in the year',
+    int: 'Interest and income earned during the year ending on this row’s date (post-retirement yield on the Retired corpus appears on the next year’s row)',
+    mi: 'Yearly income divided by 12. When Policy payouts column is visible, includes total policy payouts (recurring + lump-sum maturity) ÷ 12. Dashboard keeps recurring policy payouts separate.',
+    pay: 'Total money paid out by your insurance policies in the year (recurring payouts + one-time maturity lump sums)',
     ti: 'Yearly income plus policy payouts',
     tot: 'Total value of all your holdings at the end of the year',
     roi: 'Average yearly return across all your holdings',
@@ -98,6 +98,26 @@
     if (firstRow && yi >= 0 && firstRow.cells[yi] && !firstRow.cells[yi].querySelector('.vr-tdy')) {
       firstRow.cells[yi].insertAdjacentHTML('beforeend', '<span class="vr-tdy">Today</span>');
     }
+    var postRetA = null;
+    try {
+      if (typeof calc === 'function' && typeof S !== 'undefined') {
+        var Dc = window.vrReportCalc ? window.vrReportCalc() : calc(S);
+        if (Dc && Dc.hasPostRetRow !== false && Dc.rows && Dc.rows[Dc.ri + 1]) postRetA = String(Dc.rows[Dc.ri + 1].a);
+      }
+    } catch (e) { postRetA = null; }
+    if (postRetA && yi >= 0) {
+      for (var pri = 1; pri < nRows; pri++) {
+        var prRow = t.rows[pri];
+        if (prRow && prRow.dataset && prRow.dataset.r === postRetA && !prRow.classList.contains('t')) {
+          prRow.classList.add('vr-post-ret');
+          var prCell = prRow.cells[yi];
+          if (prCell && !prCell.querySelector('.vr-pr-tag')) {
+            prCell.insertAdjacentHTML('beforeend', '<span class="vr-pr-tag" title="First post-retirement income year on the Retired corpus (matches Dashboard Income at Retirement)">Post-ret income</span>');
+          }
+          break;
+        }
+      }
+    }
   }
   function yearOf(cell) { var m = /\b(\d{4})\b/.exec(cell.textContent); return m ? +m[1] : 0; }
   function firstYear(t) {
@@ -121,7 +141,7 @@
         year = yi >= 0 && r.cells[yi] ? yearOf(r.cells[yi]) : 0;
         r.__apYear = year;
       }
-      var isRet = r.classList.contains('a') || !!(yi >= 0 && r.cells[yi] && r.cells[yi].querySelector('.rtg'));
+      var isRet = r.classList.contains('a') || r.classList.contains('vr-post-ret') || !!(yi >= 0 && r.cells[yi] && r.cells[yi].querySelector('.rtg'));
       var keep = !year || keepRow(year, year === first, isRet, r.getAttribute('aria-selected') === 'true', st.years);
       r.classList.toggle('vr-skip', !keep);
     }
@@ -189,7 +209,7 @@
   }
   function isHelperMutation(recs) {
     if (!recs || !recs.length) return false;
-    var IGNORE = '.nb,.rtg,.vr-i,.vr-tdy,.vpg,.vsub,.vflt,.vr-aph,#ap-mob-host,#fzs,#rp-max,#rp-pdf,.kv';
+    var IGNORE = '.nb,.rtg,.vr-i,.vr-tdy,.vr-pr-tag,.vpg,.vsub,.vflt,.vr-aph,#ap-mob-host,#fzs,#rp-max,#rp-pdf,.kv';
     for (var i = 0; i < recs.length; i++) {
       var rec = recs[i], t = rec.target && rec.target.nodeType === 3 ? rec.target.parentElement : rec.target;
       if (t && t.closest && t.closest(IGNORE)) continue;

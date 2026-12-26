@@ -491,7 +491,7 @@
       out[id] = {
         name: name,
         policies: clean(q.policies),
-        share: { goal: cleanIds(share.goal, goalIds), retirement: cleanIds(share.retirement, retirementIds, true) },
+        share: { goal: cleanIds(share.goal, goalIds, true), retirement: cleanIds(share.retirement, retirementIds, true) },
         enabled: {
           goal: typeof enabled.goal === 'boolean' ? enabled.goal : fallbackEnabled.goal,
           retirement: typeof enabled.retirement === 'boolean' ? enabled.retirement : fallbackEnabled.retirement
@@ -598,6 +598,7 @@
     applyToRows: applyToRows, monthPayout: monthPayout, receivedBy: receivedBy, receivedByDate: receivedByDate,
     receivedByYear: receivedByYear, planStreams: planStreams,
     /* policies shared with the open Goal / Retirement Planner client (whether or not they have payouts yet) */
+    forState: function (s, who) { return policiesFor(who || 'goal', s); },
     linkedPolicies: function (who) { return policiesFor(who).slice(); }
   };
 })(window);
