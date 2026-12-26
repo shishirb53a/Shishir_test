@@ -461,7 +461,7 @@ var hasPolData=(s.policies&&s.policies.length)||s.polClients;
 var pol=hasPolData&&typeof VRPolicy!=='undefined'&&VRPolicy&&VRPolicy.forState?JSON.stringify(VRPolicy.forState(s,'goal')):'';
 return [s.start,s.end,s.ret,s.retP,g.basic,g.svc,g.rem,g.cap,ms,as,pol].join('#')}
 window.vrReportCalc=function(){var sig=vrStateSig(S),c=window.__vrReportCalcCache;if(c&&c.state===S&&c.sig===sig)return c.value;var value=calc(S);window.__vrReportCalcCache={state:S,sig:sig,value:value};return value};
-function repRows(){const mode=arguments[0];if(UI.rv==='sav')return window.repSavRows(mode);if(UI.rv==='int')return window.repIRows(mode);if(UI.rv==='month')return window.repMRows(mode);const SEL=repSel();if(SEL.none)return window.repNone();if(SEL.min){const D0=window.vrReportCalc();return window.repMin(D0.rows,{label:'As on',noun:'years',yr:true,lab:r=>'1 Apr '+r.year,hl:r=>r.a-1===D0.ri},mode)}const D=window.vrReportCalc(),A=S.assets,Ms=S.members,kids=Ms.map((m,i)=>m.role==='Child'?i:-1).filter(i=>i>=0),q=UI.rq.trim().toLowerCase(),nf=A.length===1||(UI.rcl&&UI.rcl.length===1),hideDupPF=A.length===1&&/pf\s*-?\s*post|pf\s*post\s*office/i.test(A[0].name),allIdx=A.map((x,i)=>i),N=D.rows.length,mt=D._meta,depAll=mt&&mt.N===N&&mt.len===A.length?mt.depShowAll:null;
+function repRows(){const mode=arguments[0];if(UI.rv==='sav')return window.repSavRows(mode);if(UI.rv==='int')return window.repIRows(mode);if(UI.rv==='month')return window.repMRows(mode);const SEL=repSel();if(SEL.none)return window.repNone();if(SEL.min){const D0=window.vrReportCalc();return window.repMin(D0.rows,{label:'As on',noun:'years',yr:true,lab:r=>'1 Apr '+r.year,hl:r=>r.a-1===D0.ri},mode)}const D=window.vrReportCalc(),A=S.assets,Ms=S.members,kids=Ms.map((m,i)=>m.role==='Child'?i:-1).filter(i=>i>=0),q=UI.rq.trim().toLowerCase(),nf=A.length===1||(UI.rcl&&UI.rcl.length===1),allIdx=A.map((x,i)=>i),N=D.rows.length,mt=D._meta,depAll=mt&&mt.N===N&&mt.len===A.length?mt.depShowAll:null;
 let rc=D._repCache;
 if(!rc){rc={cellInner:new Array(N+1),vAll:new Array(N+1),hay:new Array(N+1),hin:new Array(N+1),roiT:new Array(N+1),htmlLru:[]};Object.defineProperty(D,'_repCache',{value:rc,enumerable:false,configurable:true})}
 else if(!rc.htmlLru)rc.htmlLru=[];
@@ -480,7 +480,7 @@ const showRoi=!hasRC||RCOLS.vis('year','roi');
 const showAdd=!hasRC||RCOLS.vis('year','add');
 const showChg=!hasRC||RCOLS.vis('year','chg');
 const showHi=!hasRC||RCOLS.vis('year','hi');
-const colMask=(showA?1:0)|(showAge?2:0)|(showS?4:0)|(showInt?8:0)|(showMi?16:0)|(showPay?32:0)|(showTi?64:0)|(showRoi?128:0)|(showAdd?256:0)|(showChg?512:0)|(showHi?1024:0)|(hideDupPF?2048:0);
+const colMask=(showA?1:0)|(showAge?2:0)|(showS?4:0)|(showInt?8:0)|(showMi?16:0)|(showPay?32:0)|(showTi?64:0)|(showRoi?128:0)|(showAdd?256:0)|(showChg?512:0)|(showHi?1024:0);
 const colSig=hasRC&&typeof RCOLS.sig==='function'?RCOLS.sig('year'):'';
 const htmlKey=[q,UI.rk,UI.rd,UI.sel,nf?1:0,hasPol?1:0,skipRc?1:0,colMask,colSig,(typeof S!=='undefined'&&S.lang)||'',mode||''].join('|');
 for(let hli=0;hli<rc.htmlLru.length;hli++){if(rc.htmlLru[hli].k===htmlKey){const hit=rc.htmlLru.splice(hli,1)[0];rc.htmlLru.push(hit);return hit.v}}
@@ -496,7 +496,7 @@ const th=(k,t)=>`<th class="${k!=='year'&&k!=='hi'&&k[0]!=='s'?'rt-num':''}" ari
 const nA=A.length;
 const metaL=skipRc?null:new Array(L.length);
 const trParts=new Array(L.length);
-const assetTh=hideDupPF?'':A.map((x,i)=>th('v'+i,escn(x.name))).join('');
+const assetTh=A.map((x,i)=>th('v'+i,escn(x.name))).join('');
 const mvCols=[{g:'v',th:assetTh}];
 if(showInt)mvCols.push({g:'int',th:th('int','Yearly<br>income (₹)')});
 if(showMi)mvCols.push({g:'mi',th:th('mi','Monthly<br>income (₹)')});
@@ -515,20 +515,17 @@ const needAm=showInt||showMi||showTi||!skipRc;
 for(let ri0=0;ri0<L.length;ri0++){
   const r=L[ri0],yInt=(needInt&&r.a>1)?r.chg-r.add:null,am=(needAm&&r.a>1)&&allMat(allIdx,r,false),mi=(showMi||!skipRc)&&r.a>1?RCOLS.annualMonthlyIncome(yInt,r.pay,am):null,dep=(showAdd||!skipRc)?getDep(r):0,roiT=(showRoi||!skipRc)?getRoiT(r):'',hinT=(showHi||!skipRc)?getHin(r):'';
   if(!skipRc)metaL[ri0]={r,yInt,am,mi,dep,roiT,hinT};
-  let vCells='';
-  if(!hideDupPF){
-    vCells=rc.vAll[r.a];
-    if(vCells===undefined){
-      let ciArr=rc.cellInner[r.a];
-      if(!ciArr){ciArr=new Array(nA);rc.cellInner[r.a]=ciArr}
-      vCells='';
-      for(let i=0;i<nA;i++){
-        let ci=ciArr[i];
-        if(ci===undefined){const val=r.v[i];ci='title="'+rf(val)+'">'+lk(val)+'</td>';ciArr[i]=ci}
-        vCells+='<td '+ci;
-      }
-      rc.vAll[r.a]=vCells;
+  let vCells=rc.vAll[r.a];
+  if(vCells===undefined){
+    let ciArr=rc.cellInner[r.a];
+    if(!ciArr){ciArr=new Array(nA);rc.cellInner[r.a]=ciArr}
+    vCells='';
+    for(let i=0;i<nA;i++){
+      let ci=ciArr[i];
+      if(ci===undefined){const val=r.v[i];ci='title="'+rf(val)+'">'+lk(val)+'</td>';ciArr[i]=ci}
+      vCells+='<td '+ci;
     }
+    rc.vAll[r.a]=vCells;
   }
   let kCells='';
   if(showS){for(let ki=0;ki<kids.length;ki++)kCells+='<td class="l">'+sh(r.st[kids[ki]])+'</td>'}
@@ -556,7 +553,7 @@ for(let ri0=0;ri0<L.length;ri0++){
 const tbl='<table class="rt"><tr>'+(showA?th('a','S.No'):'')+th('year','As on')+(showAge?th('age','Ages<br><span class="rt-sub">'+Ms.map(m=>escn(m.name)).join(' / ')+'</span>'):'')+(showS?kids.map(k=>th('s'+k,escn(Ms[k].name)+'<br>stage')).join(''):'')+mvTh+'</tr>\n'+trParts.join('')+'</table>';
 const outHtml=skipRc?tbl:(tbl+'\n<div class="rc">'+metaL.map(({r,yInt,am,mi,dep,roiT,hinT})=>`<details class="yc ${r.a-1===D.ri?'a':''}${UI.sel===r.a?' sel':''}" data-r="${r.a}"><summary><b>As on 1 Apr ${r.year}</b>${nf?'':' · '+fyl(r.year)} · Age ${r.age[0]}<br><span class="mu">Year end balance</span> <b>${f(r.tot)}</b><div class="mu">${hinT}</div></summary><div class="kv">
 ${Ms.map((m,k)=>`<span>${escn(m.name)}</span><b>Age ${r.age[k]}${m.role==='Child'?' · '+sh(r.st[k]):''}</b>`).join('')}
-${hideDupPF?'':A.map((x,i)=>`<span>${escn(x.name)}</span><b>${rf(r.v[i])}</b>`).join('')}<span>Blended ROI</span><b>${roiT}</b><span>Yearly income</span><b>${r.a>1?(am?'-':rf(yInt)):'—'}</b><span>Monthly income</span><b>${r.a>1?(mi==null?'-':rf(mi)):'—'}</b>${hasPol?'<span>Policy payouts</span><b>'+(r.pay>0?rf(r.pay):'—')+'</b><span>Total income</span><b>'+polTiTxt(yInt,am,r.pay)+'</b>':''}<span>Amount deposited</span><b>${rf(dep)}</b><span>Yearly change</span><b>${r.a>1?rf(r.chg):'—'}</b></div></details>`).join('')+'</div>');
+${A.map((x,i)=>`<span>${escn(x.name)}</span><b>${rf(r.v[i])}</b>`).join('')}<span>Blended ROI</span><b>${roiT}</b><span>Yearly income</span><b>${r.a>1?(am?'-':rf(yInt)):'—'}</b><span>Monthly income</span><b>${r.a>1?(mi==null?'-':rf(mi)):'—'}</b>${hasPol?'<span>Policy payouts</span><b>'+(r.pay>0?rf(r.pay):'—')+'</b><span>Total income</span><b>'+polTiTxt(yInt,am,r.pay)+'</b>':''}<span>Amount deposited</span><b>${rf(dep)}</b><span>Yearly change</span><b>${r.a>1?rf(r.chg):'—'}</b></div></details>`).join('')+'</div>');
 rc.htmlLru.push({k:htmlKey,v:outHtml});
 if(rc.htmlLru.length>4)rc.htmlLru.shift();
 return outHtml}

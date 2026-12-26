@@ -1088,6 +1088,118 @@ test('Policy Reports follow Monthly Portfolio Projection guidelines without regr
     'financial-statement.css styles Policy Reports control bar, cards, totals, and <= 1040px breakpoint');
 });
 
+test('PF-Post and PF Post Office columns remain visible in Interest & Income and single-asset Annual Projection', () => {
+  const vm = require('vm');
+  const engineJs = fs.readFileSync(path.join(ROOT, 'modules/portfolio-calculations/engine.js'), 'utf8');
+  const selJs = fs.readFileSync(path.join(ROOT, 'modules/reports/report-selection.js'), 'utf8');
+  const intJs = fs.readFileSync(path.join(ROOT, 'modules/reports/interest-income.js'), 'utf8');
+  const appJs = fs.readFileSync(path.join(ROOT, 'modules/app-core/app.js'), 'utf8');
+
+  const toggleListeners = [];
+  const ctx = {
+    console, Math, Date, Number, String, Array, Object, JSON, RegExp, isNaN, isFinite, parseInt, parseFloat,
+    innerWidth: 1440,
+    addEventListener: () => {},
+    document: {
+      addEventListener(name, fn) { if (name === 'toggle') toggleListeners.push(fn); },
+      getElementById: () => null,
+      querySelector: () => null,
+      querySelectorAll: () => []
+    },
+    UI: { rv: 'int', rq: '', rk: 'a', rd: 1, sel: null, rsel: null, rcl: null },
+    CATS: ['Equity', 'Fixed income', 'Retirement', 'Gold / Metal', 'Cash', 'Other'],
+    COL: ['#1', '#2', '#3', '#4', '#5', '#6', '#7', '#8', '#9', '#0'],
+    esc: s => String(s == null ? '' : s),
+    escn: s => String(s == null ? '' : s),
+    rf: n => n == null ? '—' : '₹' + Math.round(n).toLocaleString('en-IN'),
+    f: n => n == null ? '—' : '₹' + Math.round(n).toLocaleString('en-IN'),
+    lk: n => n == null ? '—' : (n / 1e5).toFixed(2),
+    hin: () => 'hind',
+    fyl: y => 'FY ' + (y - 1) + '-' + String(y).slice(-2),
+    sh: s => String(s || ''),
+    tr: s => s,
+    rowRoi: () => 0.08,
+    rowRoiTxt: () => '8.00%',
+    rowRoiPct: () => '8.00',
+    polTiTxt: () => '—',
+    polTiVal: () => 0,
+    VRPolicy: { hasPayouts: () => false, monthPayout: () => 0, forState: () => [] },
+    RCOLS: { vis: () => true, sig: () => '', orderCols: (_, c) => c, annualMonthlyIncome: (i, p, a) => a ? null : (i || 0) / 12 },
+    S: {
+      start: 2026, end: 2032, ret: 50, retP: 50,
+      grat: { basic: 0, svc: 0, rem: 0, cap: 2000000 },
+      members: [{ name: 'Self', role: 'Self', age: 45, cls: 0, college: 0 }],
+      assets: [
+        { id: 1, name: 'Mutual Fund', cat: 'Equity', value: 6213246, add: 400000, madd: 0, ret: 0.10, yrs: 6, cmp: 'annual', icr: false, amon: 4 },
+        { id: 2, name: 'PPF', cat: 'Retirement', value: 3730578, add: 300000, madd: 0, ret: 0.0825, yrs: 6, cmp: 'ppf', icr: true, amon: 4 },
+        { id: 4, name: 'PF-Post', cat: 'Retirement', value: 3193213, add: 150000, madd: 0, ret: 0.071, yrs: 6, cmp: 'ppf', icr: true, amon: 4 },
+        { id: 5, name: 'PF Post Office', cat: 'Retirement', value: 500000, add: 0, madd: 0, ret: 0.071, yrs: 6, cmp: 'ppf', icr: true, amon: 4 }
+      ],
+      lang: 'en'
+    }
+  };
+  ctx.window = ctx;
+  ctx.globalThis = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(engineJs, ctx);
+  const C = ctx.VRCalcCore;
+  ctx.calc = s => C.calculate(s, { yearsOf: C.yrsOf, gratuity: C.gratuity, policy: { applyToRows: () => {} }, stage: () => '' });
+  ctx.fyInfo = C.fyInfo;
+  ctx.matOf = C.matOf;
+  ctx.matDone = (x, r, off) => { const m = C.matOf(x, ctx.S); return !!(m && (r.a + (off || 0)) > m.row); };
+  ctx.allMat = (idx, r, mon) => idx.every(i => { const m = C.matOf(ctx.S.assets[i], ctx.S); return !!(m && (mon ? (r.year > m.yr) : (r.a > m.row))); });
+  ctx.depShow = () => 0;
+  vm.runInContext(selJs, ctx);
+  vm.runInContext(intJs, ctx);
+
+  // All holdings selected
+  const allTbl = ctx.repIRows('table');
+  const allSort = ctx.repISort().map(x => x[1]);
+  const allCsv = ctx.intCSV().split('\n')[0];
+  assert.ok(allTbl.includes('data-rk="v2"') && allTbl.includes('PF-Post'), 'Interest & Income table includes PF-Post when all holdings selected');
+  assert.ok(allTbl.includes('data-rk="v3"') && allTbl.includes('PF Post Office'), 'Interest & Income table includes PF Post Office when all holdings selected');
+  assert.ok(allSort.includes('PF-Post interest') && allSort.includes('PF Post Office interest'), 'repISort includes PF-Post and PF Post Office');
+  assert.ok(allCsv.includes('"PF-Post interest"') && allCsv.includes('"PF Post Office interest"'), 'intCSV includes PF-Post and PF Post Office');
+  const r0 = ctx.intData().rows[0];
+  const mAll = ctx.intCalc(r0, [0, 1, 2, 3]);
+  const colSum = r0.it[0] + r0.it[1] + r0.it[2] + r0.it[3];
+  assert.strictEqual(Math.round(colSum), Math.round(mAll.intr), 'Sum of visible holding interest columns equals Interest earned');
+
+  // Only PF-Post selected
+  ctx.UI.rsel = ['4'];
+  const onlyTbl = ctx.repIRows('table');
+  const onlySort = ctx.repISort().map(x => x[1]);
+  const onlyCsv = ctx.intCSV().split('\n')[0];
+  assert.ok(onlyTbl.includes('data-rk="v2"') && onlyTbl.includes('PF-Post'), 'Interest & Income table includes PF-Post when selected alone');
+  assert.ok(onlySort.includes('PF-Post interest'), 'repISort includes PF-Post when selected alone');
+  assert.ok(onlyCsv.includes('"PF-Post interest"'), 'intCSV includes PF-Post when selected alone');
+  const kvEl = { dataset: { lazyKv: 'int' }, innerHTML: '' };
+  const detEl = { tagName: 'DETAILS', open: true, dataset: { r: '1' }, classList: { contains: c => c === 'yc' }, querySelector: () => kvEl };
+  toggleListeners.forEach(fn => fn({ target: detEl }));
+  assert.ok(kvEl.innerHTML.includes('PF-Post interest'), 'Lazy mobile card detail includes PF-Post interest');
+
+  // Single-asset Annual Projection no longer omits PF-Post / PF Post Office
+  assert.ok(!appJs.includes('hideDupPF'), 'app-core/app.js removes hideDupPF special case');
+  assert.ok(!intJs.includes('pf\\s*-?\\s*post'), 'interest-income.js removes PF-Post exclusion regex');
+
+  // Behavioral check of single-asset Annual Projection repRows() extracted from app-core/app.js
+  const rrStart = appJs.indexOf('function repRows(){');
+  const rrEnd = appJs.indexOf('const __vrRrDomCache=');
+  assert.ok(rrStart > -1 && rrEnd > rrStart, 'Located repRows() in app-core/app.js');
+  const rrCtx = Object.assign({}, ctx, {
+    UI: { rv: 'year', rq: '', rk: 'a', rd: 1, sel: null, rsel: null, rcl: null },
+    S: Object.assign({}, ctx.S, { assets: [{ id: 4, name: 'PF-Post', cat: 'Retirement', value: 3193213, add: 150000, madd: 0, ret: 0.071, yrs: 6, cmp: 'ppf', icr: true, amon: 4 }] })
+  });
+  rrCtx.vrReportCalc = () => rrCtx.calc(rrCtx.S);
+  rrCtx.window = rrCtx;
+  vm.createContext(rrCtx);
+  vm.runInContext(selJs, rrCtx);
+  vm.runInContext(appJs.slice(rrStart, rrEnd), rrCtx);
+  const singleYearHtml = rrCtx.repRows();
+  assert.ok(singleYearHtml.includes('data-rk="v0"') && singleYearHtml.includes('PF-Post'), 'Single-asset Annual Projection table shows PF-Post column');
+  assert.ok(singleYearHtml.includes('<span>PF-Post</span>'), 'Single-asset Annual Projection mobile card shows PF-Post value');
+});
+
 console.log(`All ${passed} financial-statement report tests passed.`);
 
 

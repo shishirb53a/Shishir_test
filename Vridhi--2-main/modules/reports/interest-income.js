@@ -18,11 +18,11 @@ const res={rows:out,D:D};window.__vrIntDataCache={D:D,len:nA,value:res};return r
 window.intCalc=function(r,idx){const s=function(v){return idx.reduce(function(t,i){return t+v[i]},0)};
 const open=s(r.o.v),close=s(r.c.v),add=s(r.ad),intr=s(r.it);return{open:open,close:close,add:add,intr:intr,mi:intr/12,yl:(function(){var b=idx.reduce(function(t,i){return t+r.o.v[i]+(S.assets[i]&&S.assets[i].cmp==='oa'?r.ad[i]:0)},0);return b>0?intr/b:null})()}};
 window.repISort=function(){const A=S.assets,idx=repSel().idx;
-return[['a','S.No'],['year','Financial year'],['age','Age'],['open','Opening balance'],['add','Additions']].concat(idx.filter(function(i){return !/pf\s*-?\s*post|pf\s*post\s*office/i.test(A[i].name)}).map(function(i){return['v'+i,A[i].name+' interest']}),[['int','Interest earned'],['mi','Monthly income'],['roi','Yield on opening'],['close','Year end balance']])};
+return[['a','S.No'],['year','Financial year'],['age','Age'],['open','Opening balance'],['add','Additions']].concat(idx.map(function(i){return['v'+i,A[i].name+' interest']}),[['int','Interest earned'],['mi','Monthly income'],['roi','Yield on opening'],['close','Year end balance']])};
 function getIntCache(md,A,idx){
 const selKey=idx.join(',');
 if(!md._rc||md._rc.selKey!==selKey||md._rc.nA!==A.length){
-  const visIdx=idx.filter(function(i){return !/pf\s*-?\s*post|pf\s*post\s*office/i.test(A[i].name)});
+  const visIdx=idx;
   const escA=Object.create(null);
   for(let k=0;k<visIdx.length;k++)escA[visIdx[k]]=escn(A[visIdx[k]].name);
   const rows=md.rows.map(function(r){return Object.assign({m:intCalc(r,idx)},r)});
@@ -130,7 +130,7 @@ const card=function(l,v,sub){return'<div class="rpk-c"><div class="rpk-l">'+l+'<
 return'<div class="rpk" role="group" aria-label="Interest summary">'+card('First-year interest ('+rows[0].fy+')',rf(cs[0].intr),'Monthly income: '+rf(cs[0].mi))
 +card('Monthly income at retirement ('+rr.year+')',rf(inc/12),'Yearly: '+rf(inc)+' · Age: '+rr.age.join(' / '))
 +card('Total interest till '+last.year,rf(tot),'Avg monthly income: '+rf(tot/12/rows.length))+'</div>'};
-window.intCSV=function(){const q=typeof window!=='undefined'&&window.vrCsvCellQuoted?window.vrCsvCellQuoted:function(v){if(v===null||v===undefined)return'""';if(typeof v==='number')return Number.isFinite(v)?'"'+String(v)+'"':'""';const s=String(v),safe=/^[=+\-@\t\r]/.test(s)&&!/^-?\d+(?:\.\d+)?$/.test(s)?"'"+s:s;return'"'+safe.replace(/"/g,'""')+'"'},A=S.assets,idx=repSel().idx,visIdx=idx.filter(function(i){return !/pf\s*-?\s*post|pf\s*post\s*office/i.test(A[i].name)}),md=intData();
+window.intCSV=function(){const q=typeof window!=='undefined'&&window.vrCsvCellQuoted?window.vrCsvCellQuoted:function(v){if(v===null||v===undefined)return'""';if(typeof v==='number')return Number.isFinite(v)?'"'+String(v)+'"':'""';const s=String(v),safe=/^[=+\-@\t\r]/.test(s)&&!/^-?\d+(?:\.\d+)?$/.test(s)?"'"+s:s;return'"'+safe.replace(/"/g,'""')+'"'},A=S.assets,idx=repSel().idx,visIdx=idx,md=intData();
 const h=['S.No','Financial year','Age (start)','Opening','Additions'].concat(visIdx.map(function(i){return A[i].name+' interest'}),['Interest earned','Monthly income','Yield on opening %','Year end balance']).map(q).join(',');
 return[h].concat(md.rows.map(function(r){const m=intCalc(r,idx);return[r.a,q(r.fy),q(r.age.join(' / ')),Math.round(m.open),Math.round(m.add)].concat(visIdx.map(function(i){return Math.round(r.it[i])}),[Math.round(m.intr),Math.round(m.mi),m.yl==null?'':(m.yl*100).toFixed(2),Math.round(m.close)]).join(',')})).join('\n')};
 })();
