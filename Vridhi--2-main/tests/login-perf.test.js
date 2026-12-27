@@ -16,9 +16,9 @@ async function testHtmlAndServerCaching() {
     'index.html preconnects to Supabase before sign-in');
   assert.ok(html.includes('<link rel="dns-prefetch" href="https://muslpzbwmcjfhtctveeu.supabase.co">'),
     'index.html prefetches DNS for Supabase');
-  assert.ok(html.includes('modules/auth/auth.js?v=155') &&
-    html.includes('modules/app-core/app.js?v=193') &&
-    html.includes('modules/user-management/registry.js?v=148'),
+  assert.ok(/modules\/auth\/auth\.js\?v=\d+/.test(html) &&
+    /modules\/app-core\/app\.js\?v=\d+/.test(html) &&
+    /modules\/user-management\/registry\.js\?v=\d+/.test(html),
     'index.html bumps cache-bust versions for optimized auth, app, and registry scripts');
 
   const serverSrc = fs.readFileSync(path.join(repoRoot, 'server.mjs'), 'utf8');

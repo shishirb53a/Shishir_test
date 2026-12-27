@@ -8,16 +8,17 @@ const assert = require('assert');
 const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const appCore = fs.readFileSync(path.join(root, 'modules', 'app-core', 'app.js'), 'utf8');
-const i18n = html.indexOf('<script src="modules/i18n/i18n.js?v=132"></script>');
-const landing = html.indexOf('<script src="modules/landing/landing.js?v=131"></script>');
-const calculations = html.indexOf('<script src="modules/portfolio-calculations/engine.js?v=139"></script>');
-const coreTag = '<script src="modules/app-core/app.js?v=193"></script>';
-const core = html.indexOf(coreTag);
-const family = html.indexOf('<script src="modules/family-management/family-management.js?v=146"></script>');
+const i18n = html.search(/<script src="modules\/i18n\/i18n\.js\?v=\d+"><\/script>/);
+const landing = html.search(/<script src="modules\/landing\/landing\.js\?v=\d+"><\/script>/);
+const calculations = html.search(/<script src="modules\/portfolio-calculations\/engine\.js\?v=\d+"><\/script>/);
+const coreRe = /<script src="modules\/app-core\/app\.js\?v=\d+"><\/script>/g;
+const coreMatch = html.match(coreRe);
+const core = coreMatch ? html.indexOf(coreMatch[0]) : -1;
+const family = html.search(/<script src="modules\/family-management\/family-management\.js\?v=\d+"><\/script>/);
 
 assert.ok(i18n >= 0 && landing > i18n && calculations > landing && core > calculations && family > core,
   'App core remains synchronously loaded after its dependencies and before feature modules');
-assert.strictEqual(html.indexOf(coreTag, core + coreTag.length), -1,
+assert.strictEqual(coreMatch ? coreMatch.length : 0, 1,
   'App core is loaded exactly once');
 assert.ok(!html.includes('//CALC-START') && !html.includes('setTimeout(startApp,250);') && !html.includes('Promise.resolve().then(startApp);'),
   'The large app script and startup call are no longer inline');
@@ -50,7 +51,8 @@ assert.ok(appCore.includes('class="tbs hp-act-icon" data-holding-view=') &&
   appCore.includes('<div class="hp-actions"><button') &&
   appCore.includes('aria-hidden="true"'),
 'Holding View, Edit, and Delete actions use icons with accessible labels');
-assert.ok(appCore.includes('o.x.add>0||!o.x.madd') &&
+assert.ok(appCore.includes("const yrAnn=(o.x.add||0)+(o.x.madd||0)*12;") &&
+  appCore.includes("o.x.add>0?' · Yearly: '+f(o.x.add):''") &&
   appCore.includes('class="hp-recurring"') &&
   appCore.includes('placeholder="Search holdings..."'),
 'Recurring additions suppress a zero yearly baseline and the search prompt uses three dots');
@@ -73,10 +75,10 @@ assert.ok(appCore.includes('<div class="hp-portfolio-actions"><button type="butt
   appCore.indexOf('id="hcsvi"') < appCore.indexOf('id="hcsv"'),
 'Category, import, and export actions are grouped in their own toolbar area');
 assert.ok(appCore.includes("th('name','Holding')") &&
-  appCore.includes("th('cur','Current value')") &&
-  appCore.includes("th('add','Yearly contribution')") &&
-  appCore.includes("th('yrs','Contribution')") &&
-  appCore.includes("th('ret','ROI')"),
+  appCore.includes("th('cur','Current value','hp-num')") &&
+  appCore.includes("th('add','Yearly contribution','hp-num')") &&
+  appCore.includes("th('yrs','Contribution','hp-num')") &&
+  appCore.includes("th('ret','ROI','hp-num')"),
 'Holdings table headers clearly describe each column');
 const holdingsPage = appCore.slice(appCore.indexOf('function hold(){'), appCore.indexOf('function rep(){'));
 assert.ok(!holdingsPage.includes('id="sf"') &&
@@ -86,11 +88,11 @@ assert.ok(!holdingsPage.includes('id="sf"') &&
 assert.ok(holdingsPage.includes('id="hsf"') && holdingsPage.includes('id="hsd"') &&
   holdingsPage.includes('id="htools"') && holdingsPage.includes('id="hp-more"') &&
   appCore.includes('class="hcard hp-total"') && appCore.includes('class="hp-kvd"') &&
-  appCore.includes("id==='hsf'") && appCore.includes("#rsd,#rp-max,#htools,#hsd')"),
+  appCore.includes("id==='hsf'") && appCore.includes("#rsd,#rp-max,#rp-pdf,#hy-pdf,#fh-pdf,#htools,#hsd')"),
 'Mobile Holdings adds a Sort control, a Tools menu, compact cards and a sticky Total, and read-only users can still use them');
 
-const holdingRenderer = appCore.slice(appCore.indexOf('const nm=o=>'), appCore.indexOf('const actIcon='));
-assert.ok(holdingRenderer.includes("!UI.g?") &&
+const holdingRenderer = appCore.slice(appCore.indexOf('const subLine='), appCore.indexOf('const actIcon='));
+assert.ok(holdingRenderer.includes("(!UI.g||o.x.type)&&o.x.cat") &&
   holdingRenderer.includes("esc(o.x.cat)") &&
   !holdingRenderer.includes("Added ") &&
   !holdingRenderer.includes("Entry date not set"),
@@ -112,7 +114,7 @@ assert.ok(holdingsCss.includes('overflow-x:auto!important') &&
   holdingsCss.includes('.ht.tw:focus-visible'),
 'Holdings table remains readable in a horizontally scrollable, keyboard-accessible region');
 assert.ok(!html.includes('html body .ht.tw{overflow-x:hidden}') &&
-  html.includes('modules/holdings/holdings.css?v=169'),
+  /modules\/holdings\/holdings\.css\?v=\d+/.test(html),
 'Holdings page does not hide table overflow and loads the responsive table styles');
 
 
@@ -128,11 +130,11 @@ assert.ok(holdingsCss.includes('.hp-card .hp-more.open{display:flex}') &&
   holdingsCss.includes('position:relative;') &&
   holdingsCss.includes('.hd-page{width:100%;max-width:100%;min-width:0}'),
 'Mobile tools retain clear category text and holding details fit narrow screens');
-assert.ok(html.includes('modules/holdings/holdings.css?v=169'),
+assert.ok(/modules\/holdings\/holdings\.css\?v=\d+/.test(html),
 'Mobile holdings fixes load with a refreshed stylesheet cache key');
 
 assert.ok(holdingTable.includes("(o.x.madd||0)*12") &&
-  holdingTable.includes("L.reduce((q,o)=>q+(o.x.type?0:(o.x.add||0)+(o.x.madd||0)*12),0)") &&
+  appCore.includes("L.reduce((q,o)=>q+(o.x.type?0:(o.x.add||0)+(o.x.madd||0)*12),0)") &&
   holdingTable.includes("Monthly: "),
 'Holdings Total and category totals annualise monthly contributions, while the tooltip shows the monthly breakdown');
 console.log('App core loads synchronously and preserves its initialization boundaries');

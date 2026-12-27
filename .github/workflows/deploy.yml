@@ -15,7 +15,29 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Lint server entrypoint
+        run: npm run lint
+
+      - name: Run Vridhi review agent
+        run: npm run review
+
+      - name: Run full test suite
+        run: npm test
+
   build:
+    needs: verify
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -43,7 +65,7 @@ jobs:
           path: ./Vridhi--2-main
 
   deploy:
-    needs: build
+    needs: [verify, build]
     runs-on: ubuntu-latest
     environment:
       name: github-pages

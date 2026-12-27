@@ -10,16 +10,16 @@ const root = path.join(__dirname, '..');
 const source = fs.readFileSync(path.join(root, 'modules', 'holding-entry-register', 'entry-register.js'), 'utf8');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const appCore = fs.readFileSync(path.join(root, 'modules', 'app-core', 'app.js'), 'utf8');
-const moduleScript = html.indexOf('<script src="modules/holding-entry-register/entry-register.js?v=136"></script>');
-const profileModule = html.indexOf('<script src="modules/goal-planner-clients/goal-planner-clients.js?v=150"></script>');
+const moduleScript = html.search(/<script src="modules\/holding-entry-register\/entry-register\.js\?v=\d+"><\/script>/);
+const profileModule = html.search(/<script src="modules\/goal-planner-clients\/goal-planner-clients\.js\?v=\d+"><\/script>/);
 const reportShell = appCore.indexOf('if(UI.rv===\'ent\'&&window.repEnt)');
-const appCoreTag = html.indexOf('<script src="modules/app-core/app.js?v=193"></script>');
+const appCoreTag = html.search(/<script src="modules\/app-core\/app\.js\?v=\d+"><\/script>/);
 const bodyEnd = html.indexOf('</body>');
 assert.ok(profileModule >= 0 && moduleScript > profileModule, 'Register module loads after the holding data provider');
 assert.ok(reportShell >= 0 && appCoreTag >= 0 && moduleScript > appCoreTag, 'Register module loads after the report shell');
 assert.ok(bodyEnd > moduleScript, 'Register module loads before the document ends');
 assert.ok(!html.includes('<script id="vr-ent">'), 'Register logic is no longer duplicated inline');
-assert.ok(html.includes('<style>@import url("modules/holding-entry-register/entry-register.css?v=132");</style>'), 'Register styles are loaded at their original cascade position');
+assert.ok(/<style>@import url\("modules\/holding-entry-register\/entry-register\.css\?v=\d+"\);<\/style>/.test(html), 'Register styles are loaded at their original cascade position');
 
 const listeners = {};
 const clients = [

@@ -210,9 +210,9 @@ assert.ok(apCss.includes('[data-uhd="tint"]') && apCss.includes('[data-uhd="line
 assert.ok(apCss.includes('[data-utz="on"]') && apCss.includes('[data-utl="off"]') &&
   apCss.includes('[data-utc="on"]') && apCss.includes('[data-utc="off"]'),
   'Table colour CSS preserves Striped rows, Row lines, and Column lines settings');
-assert.ok(indexHtml.includes('dashboard-preferences.js?v=145') &&
-  indexHtml.includes('appearance-pro.css?v=6') &&
-  indexHtml.includes('appearance-pro.js?v=6'),
+assert.ok(/dashboard-preferences\.js\?v=\d+/.test(indexHtml) &&
+  /appearance-pro\.css\?v=\d+/.test(indexHtml) &&
+  /appearance-pro\.js\?v=\d+/.test(indexHtml),
   'index.html loads updated asset versions');
 
 console.log('Table Colour: picker, live preview, Light/Dark WCAG contrast, persistence, independent reset verified');

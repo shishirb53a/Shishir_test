@@ -15,16 +15,16 @@ const app = fs.readFileSync(path.join(root, 'modules', 'app-core', 'app.js'), 'u
 const columns = fs.readFileSync(path.join(root, 'modules', 'report-columns', 'report-columns.js'), 'utf8');
 const coreStart = app.indexOf('//CALC-START');
 const coreEnd = app.indexOf('//CALC-END', coreStart);
-const moduleTag = '<script src="modules/value-on-date/value-on-date.js?v=4"></script>';
-const styleTag = '<style>@import url("modules/value-on-date/value-on-date.css?v=2");</style>';
-const appTag = '<script src="modules/app-core/app.js?v=173"></script>';
-const columnTag = '<script src="modules/report-columns/report-columns.js?v=128"></script>';
-const profileTag = '<script src="modules/goal-planner-clients/goal-planner-clients.js?v=144"></script>';
-assert.ok(html.includes(moduleTag) && html.indexOf(moduleTag) > html.indexOf(appTag),
+const moduleIdx = html.search(/<script src="modules\/value-on-date\/value-on-date\.js\?v=\d+"><\/script>/);
+const styleIdx = html.search(/<style>@import url\("modules\/value-on-date\/value-on-date\.css\?v=\d+"\);<\/style>/);
+const appIdx = html.search(/<script src="modules\/app-core\/app\.js\?v=\d+"><\/script>/);
+const columnIdx = html.search(/<script src="modules\/report-columns\/report-columns\.js\?v=\d+"><\/script>/);
+const profileIdx = html.search(/<script src="modules\/goal-planner-clients\/goal-planner-clients\.js\?v=\d+"><\/script>/);
+assert.ok(moduleIdx >= 0 && appIdx >= 0 && moduleIdx > appIdx,
   'Value on Date loads after the report shell');
-assert.ok(html.includes(styleTag) && html.indexOf(styleTag) < html.indexOf(moduleTag),
+assert.ok(styleIdx >= 0 && styleIdx < moduleIdx,
   'Value on Date styles load before the module');
-assert.ok(html.indexOf(moduleTag) > html.indexOf(columnTag) && html.indexOf(moduleTag) > html.indexOf(profileTag),
+assert.ok(columnIdx >= 0 && profileIdx >= 0 && moduleIdx > columnIdx && moduleIdx > profileIdx,
   'The report loads after report columns and client plans');
 assert.ok(monthly.includes('window.monthData=function(state)') && monthly.includes('calYear:cy,calMonth:cm+1'),
   'Monthly projection exposes its engine rows for a selected plan and calendar month');

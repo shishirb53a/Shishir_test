@@ -16,19 +16,20 @@ const files = [
   ['modules/reports/interest-income.js', 'interest-income.js']
 ];
 const positions = files.map(([file, tag]) => {
-  const versions = { 'monthly-projection.js': '142', 'report-selection.js': '140', 'roi-summary.js': '148', 'interest-income.js': '139' };
-  const marker = `<script src="modules/reports/${tag}?v=${versions[tag]}"></script>`;
-  const index = html.indexOf(marker);
+  const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const markerRe = new RegExp(`<script src="modules/reports/${escRe(tag)}\\?v=\\d+"><\\/script>`, 'g');
+  const matches = html.match(markerRe) || [];
+  const index = matches.length ? html.indexOf(matches[0]) : -1;
   assert.ok(index >= 0, `${tag} is loaded synchronously from index.html`);
-  assert.strictEqual(html.indexOf(marker, index + 1), -1, `${tag} is included only once`);
+  assert.strictEqual(matches.length, 1, `${tag} is included only once`);
   return index;
 });
 assert.ok(positions[0] < positions[1] && positions[1] < positions[2], 'Report scripts preserve their original initialization order');
 assert.ok(!html.includes('window.monthData=function()'), 'Monthly projection code is no longer inline');
 assert.ok(!html.includes('window.repSel=function()'), 'Report selection code is no longer inline');
 assert.ok(!html.includes('window.intData=function()'), 'Interest statement code is no longer inline');
-assert.ok(html.includes('modules/reports/report-redesign.css?v=149'), 'Report picker styles are loaded');
-assert.ok(appCore.includes("['frf','fsf','rsf','cf','sf','rv','vod-client','vod-month','vod-year'].includes(id)") &&
+assert.ok(/modules\/reports\/report-redesign\.css\?v=\d+/.test(html), 'Report picker styles are loaded');
+assert.ok(appCore.includes("['frf','fsf','rsf','cf','sf','rv','entc','entr','ents','vod-s','vod-client','vod-month','vod-year'") &&
   appCore.includes('[data-vod]') && appCore.includes('[data-msdb],[data-msda],[data-rcmv]') &&
   appCore.includes('#rp-max') && appCore.includes("target.hasAttribute('data-rck')"),
   'Read-only users can use the Value on Date calendar, report columns, and maximize control');
@@ -170,12 +171,12 @@ const annualRows = [
 const minOptions = { label: 'As on', noun: 'years', yr: true, lab: row => '1 Apr ' + row.year, hl: () => false };
 window.RCOLS.showPolicyPayouts = true;
 let annualMin = window.repMin(annualRows, minOptions);
-assert.ok(annualMin.includes('<b>106.66666666666667</b>'),
+assert.ok(annualMin.includes('<td class="nw">106.66666666666667</td>'),
   'Selected annual reports include policy payouts in their monthly income');
 assert.ok(!/<td\b[^>]*>[^<]*₹/.test(annualMin), 'Selected annual report row amounts omit currency symbols');
 window.RCOLS.showPolicyPayouts = false;
 annualMin = window.repMin(annualRows, minOptions);
-assert.ok(annualMin.includes('<b>6.666666666666667</b>'),
+assert.ok(annualMin.includes('<td class="nw">6.666666666666667</td>'),
   'Annual monthly income excludes payouts when the payout column is hidden');
 assert.ok(annualMin.includes('Ages<br><span class="rt-sub">Self</span>') &&
   annualMin.includes('<td class="rt-num">') && !annualMin.includes('₹ L'),

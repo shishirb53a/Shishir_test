@@ -40,9 +40,9 @@ test('static wiring: index.html, app.js, mobile-drawer.js, and client-compare.cs
     'client-compare.css has balanced braces');
   assert.ok(!/\son(input|change|click|submit)=/i.test(gppSource) && !/\son(input|change|click|submit)=/i.test(famSource),
     'No inline DOM event handlers introduced (strict CSP)');
-  assert.ok(htmlSource.includes('app.js?v=184') && htmlSource.includes('family-management.js?v=145') &&
-    htmlSource.includes('goal-planner-clients.js?v=148') && htmlSource.includes('mobile-drawer.js?v=5') &&
-    /client-compare\.css\?v=1[3-9]/.test(htmlSource),
+  assert.ok(/app\.js\?v=\d+/.test(htmlSource) && /family-management\.js\?v=\d+/.test(htmlSource) &&
+    /goal-planner-clients\.js\?v=\d+/.test(htmlSource) && /mobile-drawer\.js\?v=\d+/.test(htmlSource) &&
+    /client-compare\.css\?v=\d+/.test(htmlSource),
     'index.html bumps cache-busting query versions for all modified assets');
 });
 

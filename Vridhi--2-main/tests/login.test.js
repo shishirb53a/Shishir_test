@@ -13,7 +13,7 @@ const loginEnd = html.indexOf('<header class="hd">', loginStart);
 assert.ok(loginStart >= 0 && loginEnd > loginStart, 'Login page markup exists');
 const loginPage = html.slice(loginStart, loginEnd);
 
-assert.ok(html.includes('href="modules/auth/login.css?v=153"'),
+assert.ok(/href="modules\/auth\/login\.css\?v=\d+"/.test(html),
   'Current login presentation stylesheet is loaded');
 assert.ok(!html.includes('modules/auth/login.js'),
   'No story or voice script is loaded on the login page');
@@ -23,7 +23,10 @@ assert.ok(loginPage.includes('id="lgf"') &&
   loginPage.includes('id="lgt">Sign in to your account</h1>') &&
   loginPage.includes('>Sign in</button>'),
   'The accessible sign-in form and credential fields remain available');
-assert.ok(!/<(?:img|svg)\b/i.test(loginPage) &&
+const loginSvgs = loginPage.match(/<svg\b[^>]*>/gi) || [];
+const unexpectedSvgs = loginSvgs.filter(tag => !/class="lt-eye(?:-off)?"|width="30" height="30" viewBox="3\.5 2 27 27"/.test(tag));
+assert.ok(!/<img\b/i.test(loginPage) &&
+  unexpectedSvgs.length === 0 &&
   !/family-story|vr-story|voice|narration|class="lgc"/i.test(loginPage),
   'The login page has no promotional artwork, feature list, or narration');
 assert.ok(loginPage.includes('aria-label="Email"') &&
@@ -35,8 +38,8 @@ assert.ok(styles.includes('width: min(420px, 100%)') &&
   styles.includes('prefers-reduced-motion') &&
   styles.includes(':focus-visible'),
   'Sign-in card is responsive, keyboard accessible and motion-aware');
-assert.ok(styles.includes('#205b43') && styles.includes('font-weight: 400'),
-  'Login presentation uses the forest-green accent and restrained typography');
+assert.ok(styles.includes('#0f2a4a') && styles.includes('font-weight: 400'),
+  'Login presentation uses the locked Sovereign Slate accent and restrained typography');
 
 const apJs = fs.readFileSync(path.join(root, 'modules/theme/appearance-pro.js'), 'utf8');
 assert.ok(!apJs.includes('lg-thbar') && !apJs.includes('lg-thmode') && !apJs.includes('data-lg-theme') && !styles.includes('lg-thbar'),

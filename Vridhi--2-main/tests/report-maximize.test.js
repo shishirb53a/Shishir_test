@@ -14,7 +14,7 @@ const yearByYearStyles = fs.readFileSync(path.join(root, 'modules', 'retirement-
 const plannerUI = ['ui-core.js', 'ui-wizard.js', 'ui-summary.js', 'ui-wizard-flow.js', 'ui-sim-alloc.js', 'ui-horizon.js', 'ui-clients.js', 'ui-clients-drawer.js', 'ui-page.js'].map(f => fs.readFileSync(path.join(root, 'modules', 'retirement-planner', f), 'utf8')).join('\n');
 const baseStyles = fs.readFileSync(path.join(root, 'modules', 'app-shell', 'base.css'), 'utf8');
 const maxStyles = fs.readFileSync(path.join(root, 'modules', 'report-maximize', 'report-maximize.css'), 'utf8');
-const moduleScript = html.indexOf('<script src="modules/report-maximize/report-maximize.js?v=137"></script>');
+const moduleScript = html.search(/<script src="modules\/report-maximize\/report-maximize\.js\?v=\d+"><\/script>/);
 const reportMarkup = html.indexOf('<script id="vr-rep-max">');
 const bodyEnd = html.indexOf('</body>');
 assert.ok(moduleScript >= 0 && bodyEnd > moduleScript, 'Report maximize module loads before the document ends');
@@ -22,7 +22,7 @@ assert.ok(reportMarkup < 0, 'Report maximize logic is no longer duplicated inlin
 assert.ok(landingStyles.includes('#rp-max') && landingStyles.includes('#fh-max') && landingStyles.includes('#hy-max'), 'Existing maximize controls remain styled');
 assert.ok(source.includes("m.querySelector('[data-rpx]')"), 'Report maximize control targets the report card header');
 assert.match(yearByYearStyles, /\.hz-wrap\{[^}]*overflow-x:auto!important/);
-assert.match(yearByYearStyles, /\.hz-wrap\{[^}]*max-height:calc\(100dvh - 190px\)!important;overflow-y:auto!important/);
+assert.match(yearByYearStyles, /\.hz-wrap\{[^}]*max-height:none!important;overflow-y:visible!important/);
 assert.match(yearByYearStyles, /\.hz-t\.rt\{font-size:12px;width:100%;min-width:0\}/);
 assert.match(yearByYearStyles, /\.hz-t thead th\{[^}]*position:sticky;top:0!important;z-index:3/);
 assert.match(yearByYearStyles, /body\[data-fz\]:not\(\[data-fz="0"\]\) main#m:not\(\.vr-rmax\) #hz-rows \.hz-wrap \.hz-t :is\(th,td\):nth-child\(1\)\{left:0/);

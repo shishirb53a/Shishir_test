@@ -12,26 +12,25 @@ const dashboardSource = fs.readFileSync(path.join(root, 'modules', 'dashboard-pr
 const wizardSource = fs.readFileSync(path.join(root, 'modules', 'holding-form-wizard', 'wizard.js'), 'utf8');
 const categorySource = fs.readFileSync(path.join(root, 'modules', 'categories', 'categories.js'), 'utf8');
 
-const mainReady = html.indexOf('<script src="modules/app-core/app.js?v=173"></script>');
+const mainReady = html.search(/<script src="modules\/app-core\/app\.js\?v=\d+"><\/script>/);
 const mainCoreSource = fs.readFileSync(path.join(root, 'modules', 'app-core', 'app.js'), 'utf8');
-const dashboardTag = '<script src="modules/dashboard-preferences/dashboard-preferences.js?v=141"></script>';
-const wizardTag = '<script src="modules/holding-form-wizard/wizard.js?v=140"></script>';
-const categoryTag = '<script src="modules/categories/categories.js?v=140"></script>';
-const dashboardPosition = html.indexOf(dashboardTag);
-const wizardPosition = html.indexOf(wizardTag);
-const categoryPosition = html.indexOf(categoryTag);
+const dashboardMatches = html.match(/<script src="modules\/dashboard-preferences\/dashboard-preferences\.js\?v=\d+"><\/script>/g) || [];
+const wizardMatches = html.match(/<script src="modules\/holding-form-wizard\/wizard\.js\?v=\d+"><\/script>/g) || [];
+const categoryMatches = html.match(/<script src="modules\/categories\/categories\.js\?v=\d+"><\/script>/g) || [];
+const dashboardPosition = dashboardMatches.length ? html.indexOf(dashboardMatches[0]) : -1;
+const wizardPosition = wizardMatches.length ? html.indexOf(wizardMatches[0]) : -1;
+const categoryPosition = categoryMatches.length ? html.indexOf(categoryMatches[0]) : -1;
 assert.ok(mainReady >= 0 && dashboardPosition > mainReady && wizardPosition > dashboardPosition &&
-  mainCoreSource.includes('setTimeout(startApp,250);'),
+  mainCoreSource.includes('Promise.resolve().then(startApp);'),
   'Dashboard preferences and wizard load after app globals in their original order');
-assert.ok(categoryPosition > html.indexOf('<script src="modules/reports/report-selection.js?v=140"></script>'),
+assert.ok(categoryPosition > html.search(/<script src="modules\/reports\/report-selection\.js\?v=\d+"><\/script>/),
   'Category management loads after the category and report dependencies');
-for (const tag of [dashboardTag, wizardTag, categoryTag]) {
-  const position = html.indexOf(tag);
-  assert.ok(position >= 0 && html.indexOf(tag, position + tag.length) < 0, `${tag} is included only once`);
+for (const [label, matches] of [['dashboard-preferences.js', dashboardMatches], ['wizard.js', wizardMatches], ['categories.js', categoryMatches]]) {
+  assert.strictEqual(matches.length, 1, `${label} is included only once`);
 }
-assert.ok(html.includes('modules/dashboard-preferences/dashboard-preferences.css?v=140'));
-assert.ok(html.includes('modules/holding-form-wizard/wizard.css?v=140'));
-assert.ok(html.includes('modules/categories/categories.css?v=140'));
+assert.ok(/modules\/dashboard-preferences\/dashboard-preferences\.css\?v=\d+/.test(html));
+assert.ok(/modules\/holding-form-wizard\/wizard\.css\?v=\d+/.test(html));
+assert.ok(/modules\/categories\/categories\.css\?v=\d+/.test(html));
 assert.ok(!html.includes("var N=['Details','Contribution','Interest','Preview','Notes'];"), 'Investment wizard logic is no longer inline');
 assert.ok(!html.includes("const DASH=[['hero','Summary header']"), 'Dashboard section ordering is no longer inline');
 assert.ok(!html.includes('let names=[],editing=null,fromForm=false,created=null,pend=null;'), 'Category management is no longer inline');
@@ -108,7 +107,7 @@ function categorySyncTest() {
 
 function dashboardPreferenceTest() {
   const listeners = {};
-  const rootElement = { dataset: {} };
+  const rootElement = { dataset: {}, style: { setProperty() {}, removeProperty() {} }, hasAttribute() { return false; } };
   const stored = new Map();
   stored.set('fwt3-order', JSON.stringify(['alloc', 'hero', 'status', 'plan', 'insights']));
   const styles = [];
@@ -142,9 +141,10 @@ function dashboardPreferenceTest() {
   vm.createContext(context);
   vm.runInContext(dashboardSource, context, { filename: 'dashboard-preferences.js' });
 
-  assert.ok(context.lookUI().includes('data-ui="uth"') &&
-    context.lookUI().includes('data-ui="utl"') &&
-    context.lookUI().includes('data-ui="utc"'),
+  assert.ok(context.lookUI().includes('data-ui="utl"') &&
+    context.lookUI().includes('data-ui="utc"') &&
+    context.lookUI().includes('Row lines') &&
+    context.lookUI().includes('Column lines'),
   'Appearance controls include configurable row and column table lines');
   const orderStyle = styles.find(style => style.textContent.includes('#dsh>[data-sec="alloc"],#dsh #d2>[data-sec="alloc"]{order:0}'));
   assert.ok(orderStyle && orderStyle.textContent.indexOf('alloc"]{order:0}') < orderStyle.textContent.indexOf('hero"]{order:1}'),

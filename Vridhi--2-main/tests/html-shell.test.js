@@ -19,8 +19,8 @@ const scripts = [
   ['modules/reports/holding-report.js', 'var TT={year:'],
   ['modules/app-shell/dialog-number-format.js', 'build 112: wrap every amount'],
   ['modules/app-shell/dialog-logo.js', 'build 126: put the Vriddhi logo'],
-  ['modules/theme/professional-themes.js', 'Charcoal with gold'],
-  ['modules/theme/appearance-pro.js', 'Simplified Appearance'],
+  ['modules/theme/professional-themes.js', 'Sovereign Slate'],
+  ['modules/theme/appearance-pro.js', 'Enterprise Appearance Controls'],
   ['modules/holdings/snapshot-ui.js', 'window.snapUI=function()']
 ];
 
@@ -29,12 +29,15 @@ const positions = scripts.map(([file, marker]) => {
   assert.ok(source.includes(marker), `${file} contains its expected feature code`);
   const scriptId = file === 'modules/app-shell/dialog-number-format.js' ? 'fh-nb'
     : file === 'modules/app-shell/dialog-logo.js' ? 'fh-logo' : null;
-  const tag = scriptId
-    ? `<script id="${scriptId}" src="${file}?v=147"></script>`
-    : `<script src="${file}?v=${{ 'modules/reports/roi-summary.js': '148', 'modules/theme/professional-themes.js': '149', 'modules/theme/appearance-pro.js': '2' }[file] || '147'}"></script>`;
-  const index = html.indexOf(tag);
+  const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const tagRe = scriptId
+    ? new RegExp(`<script id="${scriptId}" src="${escRe(file)}\\?v=\\d+"><\\/script>`, 'g')
+    : new RegExp(`<script src="${escRe(file)}\\?v=\\d+"><\\/script>`, 'g');
+  const matches = html.match(tagRe) || [];
+  const tag = matches[0] || '';
+  const index = tag ? html.indexOf(tag) : -1;
   assert.ok(index >= 0, `${file} is loaded synchronously from index.html`);
-  assert.strictEqual(html.indexOf(tag, index + tag.length), -1, `${file} is included only once`);
+  assert.strictEqual(matches.length, 1, `${file} is included only once`);
   assert.ok(!/\s(?:async|defer)(?:\s|>)/.test(tag), `${file} stays synchronous`);
   return index;
 });

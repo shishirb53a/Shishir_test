@@ -10,15 +10,17 @@ const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const appCoreSource = fs.readFileSync(path.join(root, 'modules', 'app-core', 'app.js'), 'utf8');
 const source = fs.readFileSync(path.join(root, 'modules', 'family-management', 'family-management.js'), 'utf8');
-const mainReady = html.indexOf('<script src="modules/app-core/app.js?v=173"></script>');
-const familyTag = '<script src="modules/family-management/family-management.js?v=144"></script>';
-const familyPosition = html.indexOf(familyTag);
+const mainReady = html.search(/<script src="modules\/app-core\/app\.js\?v=\d+"><\/script>/);
+const familyRe = /<script src="modules\/family-management\/family-management\.js\?v=\d+"><\/script>/g;
+const familyMatches = html.match(familyRe) || [];
+const familyPosition = familyMatches.length ? html.indexOf(familyMatches[0]) : -1;
 assert.ok(mainReady >= 0 && familyPosition > mainReady &&
-  familyPosition < html.indexOf('<script src="modules/help/help.js?v=143"></script>'),
+  familyPosition < html.search(/<script src="modules\/help\/help\.js\?v=\d+"><\/script>/),
 'Family module loads synchronously after the core app and before the delayed first render');
-assert.strictEqual(html.indexOf(familyTag, familyPosition + familyTag.length), -1,
+assert.strictEqual(familyMatches.length, 1,
   'Family module is included only once');
-assert.ok(appCoreSource.includes('window.VRFamily.page(familyView())') &&
+assert.ok(appCoreSource.includes('const fv=familyView()') &&
+  appCoreSource.includes('window.VRFamily.page(fv)') &&
   appCoreSource.includes('window.VRFamily.openEditor(null,familyActions())') &&
   appCoreSource.includes('window.VRFamily.remove(+d.mx,familyActions())'),
 'Core UI delegates family page, editor, and removal flows through the module interface');

@@ -11,12 +11,12 @@ const source = fs.readFileSync(path.join(root, 'modules', 'goal-planner-clients'
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const appCore = fs.readFileSync(path.join(root, 'modules', 'app-core', 'app.js'), 'utf8');
 const keysPosition = appCore.indexOf('const GPP_KEYS=');
-const retirementUI = html.indexOf('<script src="modules/retirement-planner/ui-page.js?v=168"></script>');
-const moduleSourceTag = '<script src="modules/goal-planner-clients/goal-planner-clients.js?v=150"></script>';
-const moduleTag = html.indexOf(moduleSourceTag);
-const appCoreTag = html.indexOf('<script src="modules/app-core/app.js?v=193"></script>');
+const retirementUI = html.search(/<script src="modules\/retirement-planner\/ui-page\.js\?v=\d+"><\/script>/);
+const moduleMatches = html.match(/<script src="modules\/goal-planner-clients\/goal-planner-clients\.js\?v=\d+"><\/script>/g) || [];
+const moduleTag = moduleMatches.length ? html.indexOf(moduleMatches[0]) : -1;
+const appCoreTag = html.search(/<script src="modules\/app-core\/app\.js\?v=\d+"><\/script>/);
 assert.ok(keysPosition >= 0 && appCoreTag >= 0 && retirementUI > appCoreTag && moduleTag > retirementUI, 'Profile module loads after its state keys and planner dependencies');
-assert.strictEqual(html.indexOf(moduleSourceTag, moduleTag + moduleSourceTag.length), -1, 'Profile module is included only once');
+assert.strictEqual(moduleMatches.length, 1, 'Profile module is included only once');
 assert.ok(!html.includes('Goal Planner clients (build 84):'), 'Profile manager logic is no longer inline');
 
 const keys = ['members', 'start', 'end', 'ret', 'retP', 'hor', 'goal', 'link', 'grat', 'assets', 'policies'];
@@ -60,7 +60,11 @@ const body = {
   appendChild(element) { this.appended.push(element); elements[element.id] = element; }
 };
 const closeButton = { focus() { context.document.activeElement = this; } };
-const drawerDialog = { focus() {}, querySelectorAll() { return [closeButton]; } };
+const drawerDialog = {
+  focus() { context.document.activeElement = this; },
+  querySelector(selector) { return selector === '[data-gpp="add"]' ? closeButton : null; },
+  querySelectorAll() { return [closeButton]; }
+};
 const dialog = {
   innerHTML: '', className: '', open: false, listeners: {},
   addEventListener(name, callback) { this.listeners[name] = callback; },

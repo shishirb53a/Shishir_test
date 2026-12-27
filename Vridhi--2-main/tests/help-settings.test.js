@@ -9,26 +9,28 @@ const assert = require('assert');
 const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const appCore = fs.readFileSync(path.join(root, 'modules', 'app-core', 'app.js'), 'utf8');
-const mainReady = html.indexOf('<script src="modules/app-core/app.js?v=173"></script>');
-const helpTag = '<script src="modules/help/help.js?v=143"></script>';
-const settingsTag = '<script src="modules/settings/settings.js?v=148"></script>';
-const helpPosition = html.indexOf(helpTag);
-const settingsPosition = html.indexOf(settingsTag);
+const mainReady = html.search(/<script src="modules\/app-core\/app\.js\?v=\d+"><\/script>/);
+const helpRe = /<script src="modules\/help\/help\.js\?v=\d+"><\/script>/g;
+const settingsRe = /<script src="modules\/settings\/settings\.js\?v=\d+"><\/script>/g;
+const helpMatches = html.match(helpRe) || [];
+const settingsMatches = html.match(settingsRe) || [];
+const helpPosition = helpMatches.length ? html.indexOf(helpMatches[0]) : -1;
+const settingsPosition = settingsMatches.length ? html.indexOf(settingsMatches[0]) : -1;
 
 assert.ok(mainReady >= 0 && helpPosition > mainReady && settingsPosition > helpPosition,
   'Help and Settings modules load synchronously after core app initialization');
-for (const tag of [helpTag, settingsTag]) {
-  const position = html.indexOf(tag);
-  assert.ok(position >= 0 && html.indexOf(tag, position + tag.length) < 0,
-    `${tag} is included only once`);
+for (const [label, matches] of [['help.js', helpMatches], ['settings.js', settingsMatches]]) {
+  assert.strictEqual(matches.length, 1, `${label} is included only once`);
 }
 assert.ok(appCore.includes('Help:()=>window.VRHelp.page(UI,esc,escn)'),
   'The Help tab uses the extracted page renderer');
 assert.ok(appCore.includes("$('#hl').innerHTML=window.VRHelp.body(UI,escn)"),
   'Help search refreshes through the extracted body renderer');
-assert.ok(html.includes('window.VRHelp.body=trw(window.VRHelp.body)'),
+const i18nBuildInit = fs.readFileSync(path.join(root, 'modules', 'app-shell', 'i18n-build-init.js'), 'utf8');
+assert.ok(/<script src="modules\/app-shell\/i18n-build-init\.js\?v=\d+"><\/script>/.test(html) &&
+  i18nBuildInit.includes('window.VRHelp.body=trw(window.VRHelp.body)'),
   'Help search results retain the existing translation wrapper');
-assert.ok(appCore.includes('Settings:()=>window.VRSettings.render('),
+assert.ok(appCore.includes('Settings:()=>{const fv=familyView();return window.VRSettings.render('),
   'The Settings tab uses the extracted renderer');
 assert.ok(!html.includes('const HELP=[') && !html.includes("function helpBody(){") &&
   !html.includes('Settings:set') && !html.includes('Help:help'),

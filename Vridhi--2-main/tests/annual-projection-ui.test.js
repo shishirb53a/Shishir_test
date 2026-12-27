@@ -37,12 +37,12 @@ test('annual-projection.css has balanced braces and safe media-query yield to cu
 test('index.html wires annual-projection.js after annual-helpers.js and annual-projection.css before report-maximize.css', () => {
   const iHelpers = html.indexOf('modules/reports/annual-helpers.js?v=');
   const iProjJs = html.indexOf('modules/reports/annual-projection.js?v=');
-  const iFinCss = html.indexOf('modules/reports/financial-statement.css?v=1');
+  const iFinCss = html.search(/modules\/reports\/financial-statement\.css\?v=\d+/);
   const iProjCss = html.indexOf('modules/reports/annual-projection.css?v=');
-  const iMaxCss = html.indexOf('modules/report-maximize/report-maximize.css?v=4');
+  const iMaxCss = html.search(/modules\/report-maximize\/report-maximize\.css\?v=\d+/);
 
   assert.ok(iHelpers > -1 && iProjJs > iHelpers, 'annual-projection.js loads after annual-helpers.js');
-  assert.ok(iProjCss > iFinCss && iProjCss < iMaxCss, 'annual-projection.css loads after financial-statement.css and before report-maximize.css');
+  assert.ok(iFinCss > -1 && iMaxCss > -1 && iProjCss > iFinCss && iProjCss < iMaxCss, 'annual-projection.css loads after financial-statement.css and before report-maximize.css');
 });
 
 test('app.js, helpers, sidebar CSS, and fhpBar integrate cleanly without breaking other views', () => {

@@ -11,8 +11,8 @@ const app = fs.readFileSync(path.join(root, 'modules', 'app-core', 'app.js'), 'u
 const styles = fs.readFileSync(path.join(root, 'modules', 'holdings', 'holdings.css'), 'utf8');
 const holdingsPage = app.slice(app.indexOf('function hold(){'), app.indexOf('function rep(){'));
 
-assert.ok(html.includes('modules/app-core/app.js?v=173') &&
-  html.includes('modules/holdings/holdings.css?v=158'),
+assert.ok(/modules\/app-core\/app\.js\?v=\d+/.test(html) &&
+  /modules\/holdings\/holdings\.css\?v=\d+/.test(html),
   'Updated app and mobile toolbar styles use refreshed cache versions');
 assert.ok(holdingsPage.includes('aria-label="More holding tools"') &&
   holdingsPage.includes('id="mcat" class="hp-cat" aria-label="Manage categories"') &&

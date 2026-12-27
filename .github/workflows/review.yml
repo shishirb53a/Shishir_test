@@ -70,6 +70,11 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-      - name: Mark workflow failed when review finds failures
-        if: steps.review.outcome == 'failure'
+      - name: Run full test suite
+        id: tests
+        continue-on-error: true
+        run: npm test
+
+      - name: Mark workflow failed when review or tests find failures
+        if: steps.review.outcome == 'failure' || steps.tests.outcome == 'failure'
         run: exit 1

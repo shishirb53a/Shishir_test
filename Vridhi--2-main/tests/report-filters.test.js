@@ -11,12 +11,12 @@ const source = fs.readFileSync(path.join(root, 'modules', 'report-filters', 'rep
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const appCore = fs.readFileSync(path.join(root, 'modules', 'app-core', 'app.js'), 'utf8');
 const reportShell = appCore.indexOf('function repRows()');
-const moduleScript = html.indexOf('<script src="modules/report-filters/report-filters.js?v=134"></script>');
-const reportColumns = html.indexOf('<script src="modules/report-columns/report-columns.js?v=128"></script>');
-const appCoreTag = html.indexOf('<script src="modules/app-core/app.js?v=173"></script>');
+const moduleScript = html.search(/<script src="modules\/report-filters\/report-filters\.js\?v=\d+"><\/script>/);
+const reportColumns = html.search(/<script src="modules\/report-columns\/report-columns\.js\?v=\d+"><\/script>/);
+const appCoreTag = html.search(/<script src="modules\/app-core\/app\.js\?v=\d+"><\/script>/);
 assert.ok(reportShell >= 0 && appCoreTag >= 0 && moduleScript > appCoreTag && reportColumns > moduleScript, 'Report filters load after the report shell and before report-columns module');
 assert.ok(!html.includes('Reports: multi-select dropdowns for asset class and holding'), 'Report filter logic is no longer duplicated inline');
-assert.ok(html.includes('<style>@import url("modules/report-filters/report-filters.css?v=134");</style>'), 'Filter styles remain at their original cascade position');
+assert.ok(/<style>@import url\("modules\/report-filters\/report-filters\.css\?v=\d+"\);<\/style>/.test(html), 'Filter styles remain at their original cascade position');
 
 const assets = [
   { id: 'fund-1', cat: 'Equity', name: 'Growth Fund', ret: 0.1, add: 1200 },
