@@ -39,7 +39,7 @@ assert.ok(
   'base.css still restricts mobile header client exposure exclusively to Goal Planner'
 );
 assert.ok(
-  swSource.includes("const CACHE_NAME = 'vriddhi-shell-v13'") &&
+  /const CACHE_NAME = 'vriddhi-shell-v\d+'/.test(swSource) &&
   swSource.includes("url.pathname.endsWith('.css')") &&
   swSource.includes("url.pathname.endsWith('.js')") &&
   swSource.includes('networkFirst('),

@@ -205,7 +205,22 @@ assert.ok(htmlHighGoal.includes('<strong class="dz-gap-hi">') && htmlHighGoal.in
   htmlHighGoal.includes(' per year)') && htmlHighGoal.includes('assuming an expected ROI of <b>'),
 'Highlights additional monthly investment and displays annual investment + expected ROI');
 
-// 5c. Exact single-asset plan matching ₹5 Cr goal / ₹4 Cr projected / 10% ROI / 10 yrs
+// 5c. Exact single-asset plan matching ₹5 Cr goal / ₹4 Cr projected / 10% ROI / 10 yrs (plus live-date round-trip)
+const nextOpenYm = (() => {
+  const n = new Date();
+  const ix = Math.max(2026 * 12 + 3, n.getFullYear() * 12 + n.getMonth() + (n.getDate() > 1 ? 1 : 0));
+  return `${Math.floor(ix / 12)}-${String((ix % 12) + 1).padStart(2, '0')}`;
+})();
+const expected5c = PC.additionalInvestmentRequired({
+  goal: 50000000,
+  projected: 40000000,
+  annualRoi: 0.10,
+  startYear: 2026,
+  retYear: 2036,
+  fromMonth: nextOpenYm,
+  toMonth: '2036-03',
+  cmp: 'annual'
+});
 const htmlExactExample = vm.runInContext(`
   S = {
     v: 2, cats: [], lang: 'en', theme: 'light', palette: 'yellow',
@@ -220,8 +235,14 @@ assert.ok(htmlExactExample.includes('Your retirement goal is <b>₹ 5.00 Cr</b>,
   'Matches ₹5 Cr goal / ₹4 Cr projected example formatting');
 assert.ok(htmlExactExample.includes('assuming an expected ROI of <b>10% per annum</b>.'),
   'Displays configured 10% per annum ROI clearly');
-assert.ok(htmlExactExample.includes('₹ 48,818 per month</strong> (₹ 5,85,816 per year)'),
-  'Displays dynamically calculated monthly investment and exact 12x annual investment');
+assert.ok(htmlExactExample.includes(vm.runInContext(`f(${expected5c.monthly})`, sandbox) + ' per month</strong> (' + vm.runInContext(`f(${expected5c.annual})`, sandbox) + ' per year)'),
+  'Displays dynamically calculated plan-aligned monthly investment and exact 12x annual investment');
+const htmlExactRoundTrip = vm.runInContext(`
+  S.assets.push(A(2, 'Bridge SIP', 'Equity', 0, 0, 0.10, 10, undefined, ${expected5c.monthly}, 4, '2026-04-01', false, '${nextOpenYm}', '2036-03', 'annual'));
+  d1(ctx());
+`, sandbox);
+assert.ok(!htmlExactRoundTrip.includes('dz-gap-msg') && htmlExactRoundTrip.includes('₹ 0'),
+  'Following the dashboard recommendation on 5c reaches ₹5.00 Cr goal with ₹0 gap');
 
 // 5d. Goal met or exceeded on that plan -> message disappears immediately
 const htmlMet = vm.runInContext('S.goal = 40000000; d1(ctx())', sandbox);
@@ -261,3 +282,98 @@ assert.ok(fitCss.includes('html body #dsh .dz-gap-msg{') &&
   fitCss.includes('@media (max-width:860px)'),
 'dashboard-fit.css adapts .dz-gap-msg for compact desktop and mobile viewports');
 console.log('  ok   Desktop and mobile CSS contracts verified');
+
+// ---------------------------------------------------------------------------
+// 7. DEF-01 End-to-End Calculation Verification (QA Test Parts 1-5 + Matrix)
+// ---------------------------------------------------------------------------
+const RealDate = sandbox.Date;
+class Dec2026Date extends RealDate {
+  constructor(...args) {
+    if (args.length === 0) super(2026, 11, 26, 12, 0, 0);
+    else super(...args);
+  }
+  static now() { return new RealDate(2026, 11, 26, 12, 0, 0).getTime(); }
+}
+sandbox.Date = Dec2026Date;
+try {
+  // Part 1 & Part 2: Client QA Test, Age 50, Retire 60, Goal ₹5 Cr, Base holding ₹10L @ 8%
+  const part3Html = vm.runInContext(`
+    S = {
+      v: 2, cats: [], lang: 'en', theme: 'light', palette: 'yellow',
+      members: [MB(1, 'QA Test', 'Self', 50)],
+      ret: 60, hor: 6, retP: 60, goal: 50000000, link: false, start: 2026, end: 2049,
+      grat: { basic: 0, svc: 0, rem: 0, cap: 0 }, policies: [],
+      assets: [A(1, 'Base', 'Equity', 1000000, 0, 0.08, 0, undefined, 0, 4, '2026-04-01')]
+    };
+    d1(ctx());
+  `, sandbox);
+  const adviceMatch = /<strong class="dz-gap-hi">₹\s*([\d,]+)\s+per month<\/strong>/.exec(part3Html);
+  assert.ok(adviceMatch, 'Part 3 renders exact recommended monthly investment');
+  const advisedMonthly = Number(adviceMatch[1].replace(/,/g, ''));
+  assert.strictEqual(advisedMonthly, 306974,
+    'DEF-01 advised monthly amount reflects 111 remaining months (Jan 2027..Mar 2036) with annual holding compounding');
+
+  // Part 4: Add SIP holding: Current 0, 8% ROI, Monthly Addition = advisedMonthly, Jan 2027..Mar 2036
+  const depositCount = vm.runInContext(`
+    const sip = A(2, 'SIP', 'Equity', 0, 0, 0.08, yrsOf({ madd: ${advisedMonthly}, add: 0, mto: '2036-03', yto: '' }, S), undefined, ${advisedMonthly}, 4, '2026-04-01', false, '2027-01', '2036-03');
+    S.assets.push(sip);
+    let cm = 0;
+    for (let a = 2; a <= S.end - S.start + 1; a++) {
+      const k = fyInfo(sip, S, a);
+      if (k.act) cm += k.n;
+    }
+    cm;
+  `, sandbox);
+  assert.strictEqual(depositCount, 111, 'Part 4 SIP holding counts exactly 111 monthly deposits from Jan 2027 to Mar 2036');
+
+  // Part 5: Check Dashboard projected corpus, gap, readiness, and disappearance of shortfall message
+  const part5 = vm.runInContext(`
+    const c = ctx();
+    ({ proj: c.rr.tot, goal: c.G, gap: Math.max(0, c.G - c.rr.tot), d1Html: d1(c), d3Html: d3(c) });
+  `, sandbox);
+  assert.ok(part5.proj >= 50000000 && part5.proj <= 50050000,
+    `Part 5 projected corpus reaches ~₹5.00 Cr (got ${part5.proj})`);
+  assert.strictEqual(part5.gap, 0, 'Part 5 corpus gap drops to ₹0');
+  assert.ok(!part5.d1Html.includes('dz-gap-msg'), 'Part 5 shortfall message disappears once advice is followed');
+  assert.ok(part5.d1Html.includes('On Track') && part5.d1Html.includes('₹ 0') && part5.d3Html.includes('₹ 5.00 Cr'),
+    'Part 5 Dashboard KPIs show On Track, ₹ 0 gap, and ₹ 5.00 Cr projected corpus');
+
+  // Matrix check across ROIs (0%, 6%, 8%, 12%), compounding modes, and horizons
+  const matrixCases = [
+    { start: 2026, age: 40, ret: 60, goal: 80000000, init: 2000000, roi: 0.12, cmp: 'annual' },
+    { start: 2026, age: 50, ret: 60, goal: 50000000, init: 1000000, roi: 0.08, cmp: 'monthly' },
+    { start: 2026, age: 50, ret: 60, goal: 50000000, init: 1000000, roi: 0.08, cmp: 'ppf' },
+    { start: 2026, age: 52, ret: 58, goal: 25000000, init: 500000, roi: 0.00, cmp: 'annual' },
+    { start: 2027, age: 45, ret: 55, goal: 30000000, init: 1500000, roi: 0.06, cmp: 'annual' }
+  ];
+  for (const mc of matrixCases) {
+    const res = vm.runInContext(`
+      (function () {
+        S = {
+          v: 2, cats: [], lang: 'en', theme: 'light', palette: 'yellow',
+          members: [MB(1, 'Matrix', 'Self', ${mc.age})],
+          ret: ${mc.ret}, hor: 6, retP: ${mc.ret}, goal: ${mc.goal}, link: false, start: ${mc.start}, end: ${mc.start + 30},
+          grat: { basic: 0, svc: 0, rem: 0, cap: 0 }, policies: [],
+          assets: [A(1, 'Init', 'Equity', ${mc.init}, 0, ${mc.roi}, 0, undefined, 0, 4, '${mc.start}-04-01')]
+        };
+        const cBefore = ctx();
+        const htmlBefore = d1(cBefore);
+        const m = /<strong class="dz-gap-hi">₹\\s*([\\d,]+)\\s+per month<\\/strong>/.exec(htmlBefore);
+        if (!m) return { ok: false, reason: 'missing advice' };
+        const amt = Number(m[1].replace(/,/g, ''));
+        const fIx = Math.max(${mc.start} * 12 + 3, 2027 * 12 + 0);
+        const fromYm = Math.floor(fIx / 12) + '-' + String((fIx % 12) + 1).padStart(2, '0');
+        const toYm = (${mc.start} + ${mc.ret - mc.age}) + '-03';
+        S.assets.push(A(2, 'Follow', 'Equity', 0, 0, ${mc.roi}, yrsOf({ madd: amt, add: 0, mto: toYm, yto: '' }, S), undefined, amt, 4, '${mc.start}-04-01', ${mc.cmp === 'ppf'}, fromYm, toYm, '${mc.cmp}'));
+        const cAfter = ctx();
+        const htmlAfter = d1(cAfter);
+        return { ok: cAfter.rr.tot >= ${mc.goal} && !htmlAfter.includes('dz-gap-msg'), tot: cAfter.rr.tot, amt };
+      })();
+    `, sandbox);
+    assert.ok(res.ok, `Matrix ${JSON.stringify(mc)} reaches goal when following advice (tot=${res.tot}, amt=${res.amt})`);
+  }
+  console.log(`  ok   DEF-01 E2E flow passed: Part 3 advised ₹${advisedMonthly}/mo (111 deposits) -> Part 5 projected ₹${part5.proj} (gap ₹${part5.gap})`);
+} finally {
+  sandbox.Date = RealDate;
+}
+

@@ -185,7 +185,13 @@ function d1(c){const{D,r0,rr,G}=c,proj=rr.tot,rp=G?proj/G*100:0,gap=Math.max(0,G
 grp=(()=>{const m={};S.assets.forEach((x,i)=>{if(r0.v[i]>0)m[x.cat]=1});return Math.max(1,Object.keys(m).length)})(),
 stt=ok?['On Track','dz-o']:mid?['Within Reach','dz-m']:['Behind Schedule','dz-b'],bw=Math.max(0,Math.min(100,rp)),
 roi=proj<G&&PC&&typeof PC.expectedPlanRoi==='function'?PC.expectedPlanRoi(S,D):null,
-req=proj<G&&roi!=null&&PC&&typeof PC.additionalInvestmentRequired==='function'?PC.additionalInvestmentRequired({goal:G,projected:proj,annualRoi:roi,months:D&&D.ri>0?D.ri*12:0}):null,
+req=(()=>{if(!(proj<G&&roi!=null&&D&&D.ri>0&&PC&&typeof PC.additionalInvestmentRequired==='function'))return null;
+const fmtYm=ix=>{const y=Math.floor(ix/12),m=ix%12+1;return y+'-'+(m<10?'0':'')+m};
+const now=new Date(),planStartIx=S.start*12+3,curIx=now.getFullYear()*12+now.getMonth(),
+firstOpenIx=curIx+(now.getDate()>1?1:0),fromIx=Math.max(planStartIx,firstOpenIx),
+toIx=(S.start+D.ri)*12+2;
+if(toIx<fromIx)return null;
+return PC.additionalInvestmentRequired({goal:G,projected:proj,annualRoi:roi,months:toIx-fromIx+1,startYear:S.start,retYear:S.start+D.ri,fromMonth:fmtYm(fromIx),toMonth:fmtYm(toIx),cmp:'annual'})})(),
 reqMsg=req?`<p class="dz-gap-msg" role="note">Your retirement goal is <b>${cr(req.goal)}</b>, and your projected corpus is <b>${cr(req.projected)}</b>. To achieve your retirement goal, you need to invest an additional <strong class="dz-gap-hi">${f(req.monthly)} per month</strong> (${f(req.annual)} per year), assuming an expected ROI of <b>${Number(req.roiPct.toFixed(2))}% per annum</b>.</p>`:'';
 return`<section class="dz-card" aria-labelledby="dz-stt"><div class="dz-ch"><div><p class="dz-ey">Executive Status</p><h2 id="dz-stt">Your retirement readiness</h2></div></div>
 <div class="dz-kp"><div class="dz-kpi" style="--g:#10b981"><p class="dz-ey">Current Corpus</p><p class="dz-kv">${cr(r0.tot)}</p><p class="dz-kc dz-o">Across ${grp} asset group${grp===1?'':'s'}${r0.polV>0?' · incl. '+cr(r0.polV)+' policies':''}</p></div>

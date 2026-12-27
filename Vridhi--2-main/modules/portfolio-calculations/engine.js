@@ -310,24 +310,65 @@
     const goal = Number(params.goal);
     const projected = Number(params.projected);
     const annualRoi = Number(params.annualRoi);
-    const months = Number(params.months);
+    const hasSchedule = params.fromMonth != null && params.toMonth != null &&
+      String(params.fromMonth) !== '' && String(params.toMonth) !== '';
     if (!Number.isFinite(goal) || goal <= 0) return null;
     if (!Number.isFinite(projected) || projected < 0) return null;
     if (!Number.isFinite(annualRoi) || annualRoi < 0) return null;
-    if (!Number.isFinite(months) || months <= 0) return null;
     if (projected >= goal) return null;
     const shortfall = goal - projected;
+    let months = Number(params.months);
     let rawMonthly;
-    if (annualRoi > 0) {
-      const rm = annualRoi / 12;
-      const factor = (Math.pow(1 + rm, months) - 1) / rm;
+    let fromMonth = null;
+    let toMonth = null;
+    let cmp = null;
+    if (hasSchedule) {
+      fromMonth = String(params.fromMonth);
+      toMonth = String(params.toMonth);
+      const fIx = mIx(fromMonth), tIx = mIx(toMonth);
+      if (fIx == null || tIx == null || tIx < fIx) return null;
+      months = tIx - fIx + 1;
+      cmp = ['ppf', 'annual', 'monthly', 'oa'].includes(params.cmp) ? params.cmp : 'annual';
+      const defaultStart = fIx % 12 >= 3 ? Math.floor(fIx / 12) : Math.floor(fIx / 12) - 1;
+      const defaultRet = tIx % 12 >= 3 ? Math.floor(tIx / 12) + 1 : Math.floor(tIx / 12);
+      const startY = Number.isFinite(Number(params.startYear)) ? Math.trunc(Number(params.startYear)) : defaultStart;
+      const retY = Number.isFinite(Number(params.retYear)) ? Math.trunc(Number(params.retYear)) : defaultRet;
+      if (retY <= startY) return null;
+      const simState = {
+        start: startY,
+        end: Math.max(startY + 1, retY),
+        ret: retY - startY,
+        members: [{ age: 0 }],
+        grat: { basic: 0, svc: 0, rem: 0, cap: 0 },
+        assets: [{
+          id: 1, name: 'SIP', cat: 'Equity', value: 0, add: 0, ret: annualRoi,
+          yrs: yrsOf({ madd: 1, add: 0, mto: toMonth, yto: '' }, { start: startY }),
+          madd: 1, amon: 4, edate: startY + '-04-01',
+          icr: cmp === 'ppf', mfrom: fromMonth, mto: toMonth,
+          cmp: cmp, yfrom: '', yto: '', mat: 0
+        }]
+      };
+      const sim = calculate(simState, {
+        stage: () => '',
+        policy: { applyToRows() {} },
+        yearsOf: yrsOf
+      });
+      const factor = sim && sim.rows && sim.rows[sim.ri] && sim.rows[sim.ri].v ? sim.rows[sim.ri].v[0] : 0;
       if (!Number.isFinite(factor) || factor <= 0) return null;
       rawMonthly = shortfall / factor;
     } else {
-      rawMonthly = shortfall / months;
+      if (!Number.isFinite(months) || months <= 0) return null;
+      if (annualRoi > 0) {
+        const rm = annualRoi / 12;
+        const factor = (Math.pow(1 + rm, months) - 1) / rm;
+        if (!Number.isFinite(factor) || factor <= 0) return null;
+        rawMonthly = shortfall / factor;
+      } else {
+        rawMonthly = shortfall / months;
+      }
     }
     if (!Number.isFinite(rawMonthly) || rawMonthly < 0) return null;
-    const eps = 1e-6;
+    const eps = 1e-9;
     const nearest = Math.round(rawMonthly);
     const monthly = Math.abs(rawMonthly - nearest) < eps ? nearest : Math.ceil(rawMonthly);
     const annual = monthly * 12;
@@ -339,7 +380,10 @@
       roiPct: annualRoi * 100,
       months: months,
       monthly: monthly,
-      annual: annual
+      annual: annual,
+      fromMonth: fromMonth,
+      toMonth: toMonth,
+      cmp: cmp
     };
   }
 
