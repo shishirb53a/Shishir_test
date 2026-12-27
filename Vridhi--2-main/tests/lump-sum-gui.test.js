@@ -10,7 +10,10 @@ const mod = (...p) => fs.readFileSync(path.join(__dirname, '..', 'modules', ...p
 const ui = ['ui-core.js', 'ui-wizard.js', 'ui-summary.js', 'ui-wizard-flow.js', 'ui-sim-alloc.js', 'ui-horizon.js', 'ui-clients.js', 'ui-clients-drawer.js', 'ui-page.js'].map(f => mod('retirement-planner', f)).join('\n');
 const css = mod('app-shell', 'goal-timeline.css');
 const help = mod('help', 'help.js');
-const reports = mod('reports', 'ui.js');
+const reports = fs.readdirSync(path.join(__dirname, '..', 'modules', 'reports'))
+  .filter(f => f.endsWith('.js'))
+  .map(f => mod('reports', f))
+  .join('\n');
 
 /* visible headers and editor labels use the concise requested names */
 for (const label of ['title="Source">Source', 'title="Amount">Amount', 'title="Year">Year',
