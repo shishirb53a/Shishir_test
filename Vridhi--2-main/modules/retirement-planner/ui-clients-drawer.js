@@ -252,12 +252,12 @@
     return fhpMobCardHeadHTML(rows.length) + fhpToolbarHTML(FHP.cmpSel.length) + fhpTableHTML(rows, best) + `<p class="gpp-none" data-fhp-none hidden>${esc(fhpTr("No clients match your search."))}</p>`;
   }
   function fhpFooterButtonsHTML() {
-    return `<div class="fhp-drawer-footer-row"><button type="button" class="gpp-act fhp-sample-btn" data-fhp="samples">${esc(fhpTr("Load 5 sample clients"))}</button><button type="button" class="gpp-add-client" data-fhp="add"><span aria-hidden="true">+</span>${esc(fhpTr("Add person"))}</button></div>`;
+    const addLbl = fhpList().length ? "Add person" : "Start Your Retirement Plan";
+    return `<div class="fhp-drawer-footer-row"><button type="button" class="gpp-act fhp-sample-btn" data-fhp="samples">${esc(fhpTr("Load 5 sample clients"))}</button><button type="button" class="gpp-add-client" data-fhp="add"><span aria-hidden="true">+</span>${esc(fhpTr(addLbl))}</button></div>`;
   }
   window.fhpDrawerHTML = function () {
     const L = fhpList(), polSig = fhpPolicySig(), rows = L.map(p => fhpRowData(p, polSig));
     fhpPruneSel(rows);
-    if (!L.length) FHP.drawerOpen = true;
     const main = fhpClientsContentHTML(rows);
     return `<div class="gpp-overlay" id="fhp-drawer-overlay" data-fhp-overlay${FHP.drawerOpen ? "" : " hidden"}><section class="gpp-drawer gpp-drawer-wide" id="fhp-drawer" role="dialog" aria-modal="true" aria-labelledby="fhp-drawer-title" tabindex="-1"><header class="gpp-drawer-header"><h2 id="fhp-drawer-title">${esc(fhpTr("Clients"))}</h2><button type="button" class="gpp-close vr-ib vr-ib-close" data-fhp-close title="${esc(fhpTr("Close"))}" aria-label="${esc(fhpTr("Close"))}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></header><div class="gpp-client-list" data-fhp-client-list>${main}</div><footer class="gpp-drawer-footer">${fhpFooterButtonsHTML()}</footer></section></div>`;
   };
@@ -465,7 +465,7 @@
   }
   window.fhpClientSelectHTML = fhpClientSelectHTML;
   function fhpNameDialog(mode, id) {
-    const P = fhpEnsure(), cur = mode === "ren" && P.profiles[id] ? P.profiles[id].name : "";
+    const P = fhpEnsure(), cur = mode === "ren" && P && P.profiles[id] ? P.profiles[id].name : "";
     dg.className = "";
     dg.__fhOpenId = 0;
     dg.innerHTML = `<h2>${mode === "ren" ? "Rename person" : "Add person"}</h2><form id="fhp-f" novalidate data-mode="${mode}" data-id="${esc(id || "")}"><p class="fh-note">${mode === "ren" ? "Change the name shown in the client list." : "Opens the Create Your Retirement Planner pop-up for this person so you can set up their plan."}</p><label for="fhp-n">Name</label><input id="fhp-n" maxlength="30" autocomplete="off" placeholder="e.g. Deepak" value="${esc(cur)}"><div class="fh-err" id="fhp-e" role="alert"></div><div class="tb"><button type="button" id="fhp-x">Cancel</button><button type="submit" class="p">${mode === "ren" ? "Save" : "Create"}</button></div></form>`;
@@ -584,11 +584,12 @@
     }
     if (e.target && e.target.id === "fhp-x") { dg.close(); return; }
     const b = e.target && e.target.closest && e.target.closest("[data-fhp]"); if (!b) return;
-    const [act, id] = b.dataset.fhp.split(":"), P = fhpEnsure(); if (!P) return;
+    const [act, id] = b.dataset.fhp.split(":"), P = fhpEnsure();
+    if (!P && act !== "add" && act !== "samples") return;
     const inDrawer = !!(b.closest && b.closest("#fhp-drawer-portal"));
     const redrawTarget = () => { if (inDrawer || FHP.drawerOpen) fhpRedrawDrawer(); if (document.querySelector && document.querySelector("[data-fhp-inline]")) fhpRedrawInline(); };
     if (act === "add") {
-      if (Object.keys(P.profiles).length >= FHP_MAX) { if (typeof toast === "function") toast(`Maximum ${FHP_MAX} family members`); return; }
+      if (P && Object.keys(P.profiles).length >= FHP_MAX) { if (typeof toast === "function") toast(`Maximum ${FHP_MAX} family members`); return; }
       fhpAddReturnFocus = FHP.drawerOpen ? (FHP.returnFocusId || "fhp-sel") : (b.dataset.fhpPickerAdd || null);
       if (FHP.drawerOpen) fhpCloseDrawer(false, true);
       fhpNameDialog("add");
@@ -824,6 +825,6 @@
 
   Object.assign(NS, {
     fhpTr, fhpDisplayName, fhpEnsurePortalLazy, fhpSyncOpenViews,
-    fhpBarHTML, fhpClientSelectHTML, fhpCards
+    fhpBarHTML, fhpClientSelectHTML, fhpCards, fhpNameDialog
   });
 })();

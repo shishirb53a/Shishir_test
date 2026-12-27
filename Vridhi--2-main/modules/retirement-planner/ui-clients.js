@@ -23,7 +23,7 @@
   const fhpName = n => String(n == null ? "" : n).replace(/\s+/g, " ").trim().slice(0, 30);
   function fhpDefaultName() {
     try { const m = S.members && S.members[0], nm = m && fhpName(m.name); if (nm && nm.toLowerCase() !== "self") return nm; } catch (e) { /* use the fallback */ }
-    return "My plan";
+    return "Primary plan";
   }
   function fhpNewValues() {                       // a complete plan with the app's default retirement values
     const d = {}; for (const f of FHE.FIELDS) d[f.id] = String(f.initial);
@@ -31,16 +31,23 @@
     for (const k of Object.keys(a)) d[k] = String(a[k]);
     return d;
   }
-  function fhpEnsure() {
+  function fhpEnsure(createContainer) {
     if (typeof S === "undefined" || !S) return null;
     let P = S.fhp;
-    if (!P || typeof P !== "object" || !P.profiles || !Object.keys(P.profiles).length) {
-      const nm = fhpDefaultName(), id = fhpSlug(nm);
-      const cur = S.fh && S.fh.v ? { v: Object.assign({}, S.fh.v), t: S.fh.t || 0, rep: S.fh.rep ? 1 : 0 } : { v: null, t: 0, rep: 0 };
-      P = S.fhp = { active: id, profiles: { [id]: Object.assign({ name: nm, created: Date.now() }, cur) } };
+    if (P && typeof P === "object" && P.profiles && Object.keys(P.profiles).length) {
+      if (!Object.prototype.hasOwnProperty.call(P.profiles, P.active)) P.active = Object.keys(P.profiles)[0];
+      return P;
     }
-    if (!Object.prototype.hasOwnProperty.call(P.profiles, P.active)) P.active = Object.keys(P.profiles)[0];
-    return P;
+    if (S.fh && S.fh.v) {
+      const nm = fhpDefaultName(), id = fhpSlug(nm);
+      P = S.fhp = { active: id, profiles: { [id]: { name: nm, v: Object.assign({}, S.fh.v), t: S.fh.t || 0, rep: S.fh.rep ? 1 : 0, created: Date.now() } } };
+      return P;
+    }
+    if (createContainer) {
+      P = S.fhp = { active: null, profiles: {} };
+      return P;
+    }
+    return null;
   }
   function fhpStore() {                           // the saved plan (S.fh) goes into the active profile
     const P = fhpEnsure();
@@ -100,7 +107,7 @@
     return true;
   }
   function fhpAdd(name) {
-    const P = fhpEnsure(), nm = fhpName(name);
+    const P = fhpEnsure(true), nm = fhpName(name);
     if (!P) return "Could not add the client.";
     if (!nm) return "Enter a client name.";
     if (Object.keys(P.profiles).length >= FHP_MAX) return `You can keep up to ${FHP_MAX} clients.`;
@@ -171,7 +178,7 @@
     { name: "Arjun", o: { age: 62, children: 1, childAge1: 26, classToday1: 12, weddingAge1: 30, retire: 62, preOn: 0, until: 88, corpus: 40000000, monthly: 120000, inc: { amt: 600000, growth: 0, years: 26 }, feeYears1: 0, annualFee1: 0, weddingYears1: 4 } }
   ];
   function fhpLoadSamples() {
-    const P = fhpEnsure(); if (!P) return 0;
+    const P = fhpEnsure(true); if (!P) return 0;
     let added = 0;
     for (const sm of FHP_SAMPLES) {
       if (Object.keys(P.profiles).length >= FHP_MAX || fhpTaken(sm.name, P)) continue;
@@ -183,7 +190,11 @@
       if (FHE.validateAll(v).length) continue;                    // never store an incomplete sample
       const sid = fhpUniqueId(sm.name, P);
       P.profiles[sid] = { name: sm.name, v, t: Date.now(), rep: 0, created: Date.now() };
-      if (!P.profiles[P.active]) P.active = sid;
+      if (!P.active || !P.profiles[P.active]) {
+        P.active = sid;
+        S.fh = { v: Object.assign({}, v), t: P.profiles[sid].t, rep: 0 };
+        if (typeof syncFromState === "function") syncFromState();
+      }
       added++;
     }
     if (!added) return 0;
@@ -218,6 +229,10 @@
     }
     const on = typeof UI !== "undefined" && (UI.tab === "Retirement planner" || UI.tab === "RP Reports");
     const P = on ? fhpEnsure() : null;
+    if (on && !P) {
+      if (typeof fhpEnsurePortalLazy === "function") fhpEnsurePortalLazy(true);
+      el.hidden = true; el.innerHTML = ""; return;
+    }
     el.hidden = !P; if (!P) return;
     el.innerHTML = fhpBarHTML(true);
   };

@@ -34,15 +34,29 @@
     return rpBannerHTML(name, bits);
   }
 
+  function rpZeroClientCardHTML() {
+    if (typeof NS.fhpEnsurePortalLazy === "function") NS.fhpEnsurePortalLazy(true);
+    return `<section class="gp-profile-banner gp-profile-setup" aria-label="${esc(fhpTr("Add your first client"))}"><div class="gp-pb-top"><div class="dz-who"><div class="fhp-ht"><span class="fhp-eb">${esc(fhpTr("Get started"))}</span><div class="dz-nr"><h2 class="fhp-nm sm">${esc(fhpTr("Add your first client"))}</h2><span class="fhp-sub">${esc(fhpTr("Create a client profile first, or load sample clients to explore the Retirement Planner."))}</span></div></div></div><div class="gp-pb-acts"><button type="button" class="gpp-act fhp-sample-btn" data-fhp="samples">${esc(fhpTr("Load 5 sample clients"))}</button><button type="button" class="p" data-fh-open="status">${esc(fhpTr("Start Your Retirement Plan"))}</button></div></div></section>`;
+  }
+
   window.fhPage = function () {
+    const clients = fhpList();
+    if (!clients.length) {
+      if (RP.tab === "report" && RP.rv !== "yy") {
+        const infoBtn = typeof window.rptInfo === "function" ? window.rptInfo(fhpTr("Every saved retirement plan. Switch to a plan to see its summary, goals and cash flow."), fhpTr("About Clients")) : "";
+        const headHTML = `<header class="gpp-head"><div class="gpp-head-left"><span class="gpp-head-icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"></path></svg></span><div class="gpp-head-copy"><div class="gpp-title-row"><h2 id="rp-clients-title">${esc(fhpTr("Clients"))}</h2>${infoBtn}</div><p>${esc(fhpTr("Retirement Planner"))} › ${esc(fhpTr("Clients"))}</p></div></div></header>`;
+        return `<div class="fh-page rp2-pagew rp-clients-page">${headHTML}${rpZeroClientCardHTML()}</div>`;
+      }
+      return `<div class="fh-page ${RP.tab === "report" ? "rp2-pagew" : "rp2-page"}">${rpZeroClientCardHTML()}</div>`;
+    }
     const sv = savedState(), ok = !!(sv && FHE.validateAll(sv.v).length === 0);
-    const cur = (fhpList().find(p => p.active) || { name: "" }).name;
+    const cur = (clients.find(p => p.active) || { name: "" }).name;
     if (RP.tab === "report") {
       const view = RP.rv === "yy" ? "yy" : "clients";
       const none = `<div class="card em">No saved retirement plan yet. Open <b>Edit Inputs</b> below, answer the steps and press <b>Finish</b>.</div>`;
       const mb = `<div class="fhp fhp-m">${fhpBarHTML(false)}</div>`;
       if (view === "clients") {
-        const clients = fhpList(), active = clients.find(p => p.active);
+        const active = clients.find(p => p.active);
         const label = active ? fhpDisplayName(active.name) : fhpTr("Add person\u2026");
         const infoBtn = typeof window.rptInfo === "function" ? window.rptInfo(fhpTr("Every saved retirement plan. Switch to a plan to see its summary, goals and cash flow."), fhpTr("About Clients")) : "";
         const headHTML = `<header class="gpp-head"><div class="gpp-head-left"><span class="gpp-head-icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"></path></svg></span><div class="gpp-head-copy"><div class="gpp-title-row"><h2 id="rp-clients-title">${esc(fhpTr("Clients"))}</h2>${infoBtn}</div><p>${esc(fhpTr("Retirement Planner"))} › ${esc(fhpTr("Clients"))}</p></div><button type="button" class="gpp-add-client" data-fhp="add"><span aria-hidden="true">+</span>${esc(fhpTr("Start Your Retirement Plan"))}</button></div><div class="gpp-head-right"><div class="dz-client"><span class="dz-client-l">${esc(fhpTr("Client"))}</span><button type="button" class="client-trigger fhp-client-trigger" id="fhp-sel-page" data-fhp-drawer-trigger aria-expanded="${FHP.drawerOpen}" aria-controls="fhp-drawer" title="${esc(label)}"><span class="client-trigger-value">${esc(label)}</span><svg class="client-chevron" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 6 5 5 5-5"/></svg></button></div></div></header>`;
@@ -71,6 +85,10 @@
   function fhOpen(sec) {
     const dg = document.getElementById("dg");
     if (!dg || dg.open) return;
+    if (!fhpList().length && typeof NS.fhpNameDialog === "function") {
+      NS.fhpNameDialog("add");
+      return;
+    }
     syncFromState();
     const s = sec === "summary" ? "summary" : sec === "milestones" ? "milestones" : "status";
     if (s === "status" && FH.mode === "done") FH.step = "family";

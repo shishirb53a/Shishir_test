@@ -500,15 +500,15 @@ assert.ok(css.includes('.gp-profile-banner.gp-profile-setup') && css.includes('.
   assert.strictEqual(S.fhp.active, 'kavya', 'Kavya becomes active Retirement Planner client');
   assert.strictEqual(S.fhp.profiles.kavya.v, null, 'New client starts with null saved plan');
   assert.strictEqual(dg.open, true, 'Wizard opens automatically after client creation');
-  assert.strictEqual(dg.querySelector('#fh-count').textContent, 'Step 1 of 6', 'Opens Step 1 of 6 Retirement Planner wizard');
+  assert.strictEqual(dg.querySelector('#fh-count').textContent, 'Step 1 of 4', 'Opens Step 1 of 4 Retirement Planner wizard (0 default children)');
 
   // Loading 5 sample clients from zero-client state activates first sample & populates S.fh
   const savesBeforeSample = saves;
   S.fhp = null; S.fh = null;
   dg.close();
   mainEl.innerHTML = ctx.fhPage();
-  const sampleBtn = ctx.fhPage.call(ctx) && mainEl.querySelector('[data-fhp="add"]');
-  assert.ok(sampleBtn, 'Setup add button present');
+  const sampleBtn = ctx.fhPage.call(ctx) && mainEl.querySelector('[data-fhp="samples"]');
+  assert.ok(sampleBtn, 'Setup load-samples button present');
   ctx.RPUI.tab = 'report'; ctx.RPUI.rv = 'yy';
   mainEl.innerHTML = ctx.fhPage();
   mainEl.querySelector('[data-fhp="samples"]').click();
