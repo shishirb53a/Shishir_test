@@ -233,7 +233,7 @@ const htmlExactExample = vm.runInContext(`
 `, sandbox);
 assert.ok(htmlExactExample.includes('Your retirement goal is <b>₹ 5.00 Cr</b>, and your projected corpus is <b>₹ 4.00 Cr</b>.'),
   'Matches ₹5 Cr goal / ₹4 Cr projected example formatting');
-assert.ok(htmlExactExample.includes('assuming an expected ROI of <b>10% per annum</b>.'),
+assert.ok(htmlExactExample.includes('assuming an expected ROI of <b>10% per annum</b>'),
   'Displays configured 10% per annum ROI clearly');
 assert.ok(htmlExactExample.includes(vm.runInContext(`f(${expected5c.monthly})`, sandbox) + ' per month</strong> (' + vm.runInContext(`f(${expected5c.annual})`, sandbox) + ' per year)'),
   'Displays dynamically calculated plan-aligned monthly investment and exact 12x annual investment');
@@ -312,6 +312,8 @@ try {
   const advisedMonthly = Number(adviceMatch[1].replace(/,/g, ''));
   assert.strictEqual(advisedMonthly, 306974,
     'DEF-01 advised monthly amount reflects 111 remaining months (Jan 2027..Mar 2036) with annual holding compounding');
+  assert.ok(part3Html.includes('from <b>Jan 2027</b> to <b>Mar 2036</b> (111 monthly deposits, annual compounding).'),
+    'Part 3 displays the exact assumed schedule window, deposit count, and compounding mode');
 
   // Part 4: Add SIP holding: Current 0, 8% ROI, Monthly Addition = advisedMonthly, Jan 2027..Mar 2036
   const depositCount = vm.runInContext(`

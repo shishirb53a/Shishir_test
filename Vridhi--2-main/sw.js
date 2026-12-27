@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vriddhi-shell-v14';
+const CACHE_NAME = 'vriddhi-shell-v16';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -34,7 +34,7 @@ self.addEventListener('activate', (event) => {
 });
 
 function networkFirst(req, fallbackUrl) {
-  return fetch(req)
+  return fetch(req, { cache: 'no-store' })
     .then((res) => {
       if (res && res.ok) {
         const copy = res.clone();

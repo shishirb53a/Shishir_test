@@ -125,7 +125,7 @@ document.addEventListener('toggle',function(e){
 },true);
 window.intTiles=function(){const SEL=repSel(),A=S.assets,idx=SEL.idx,md=intData(),D=md.D,rows=md.rows;if(!rows.length)return'';
 const cs=rows.map(function(r){return intCalc(r,idx)}),tot=cs.reduce(function(t,c){return t+c.intr},0),rr=D.rows[D.ri];
-const inc=idx.reduce(function(t,i){const mt=matOf(A[i],S);return t+rr.v[i]*(mt&&D.ri+1>=mt.row?0:A[i].ret)},0),last=D.rows[D.rows.length-1];
+const inc=idx.reduce(function(t,i){const mt=matOf(A[i],S),mat=!!(mt&&D.ri+1>=mt.row);return t+(window.VRCalcCore&&typeof window.VRCalcCore.holdingAnnualYield==='function'?window.VRCalcCore.holdingAnnualYield(A[i],rr.v[i],mat):rr.v[i]*(mat?0:A[i].ret))},0),last=D.rows[D.rows.length-1];
 const card=function(l,v,sub){return'<div class="rpk-c"><div class="rpk-l">'+l+'</div><div class="rpk-v">'+(SEL.none?'—':v)+'</div><div class="rpk-s">'+(SEL.none?'No asset class selected':sub)+'</div></div>'};
 return'<div class="rpk" role="group" aria-label="Interest summary">'+card('First-year interest ('+rows[0].fy+')',rf(cs[0].intr),'Monthly income: '+rf(cs[0].mi))
 +card('Monthly income at retirement ('+rr.year+')',rf(inc/12),'Yearly: '+rf(inc)+' · Age: '+rr.age.join(' / '))

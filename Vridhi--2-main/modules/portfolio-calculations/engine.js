@@ -15,6 +15,10 @@
     return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d;
   }
 
+  function fyTotalDays(fy) {
+    return Math.round((Date.UTC(fy + 1, 3, 1) - Date.UTC(fy, 3, 1)) / 864e5);
+  }
+
   function entry(x, s) {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(x.edate || '');
     let y = s.start, mo = 4, d = 1;
@@ -57,14 +61,16 @@
         (mIx(x.yto) == null || ((x.amon || 4) >= 4 ? fyy : fyy + 1) * 12 + (x.amon || 4) - 1 <= mIx(x.yto)) &&
         (!mt || ((x.amon || 4) >= 4 ? fyy : fyy + 1) * 12 + (x.amon || 4) - 1 < mt.ix),
       rem: 12 - FYM(x.amon || 4),
-      days: first ? Math.min(365, Math.round((Date.UTC(e.fy + 1, 2, 31) - Date.UTC(e.y, e.mo - 1, e.d)) / 864e5) + 1) : 365
+      fyDays: fyTotalDays(fyy),
+      days: first ? Math.round((Date.UTC(e.fy + 1, 2, 31) - Date.UTC(e.y, e.mo - 1, e.d)) / 864e5) + 1 : fyTotalDays(fyy)
     };
   }
 
   function mcm(o, x, q) {
     const r = x.ret / 12, mm = x.madd || 0, ek = q.first ? FYM(q.e.mo) : -1, out = [];
     let b = o;
-    const f0 = q.first ? Math.min(1, Math.max(0, q.days / 365 * 12 - (11 - ek))) : 1;
+    const fyDays = q.fyDays || 365;
+    const f0 = q.first ? Math.min(1, Math.max(0, q.days / fyDays * 12 - (11 - ek))) : 1;
     for (let k = 0; k < 12; k++) {
       if (q.first && k < ek) { out.push(b); continue; }
       b *= (q.first && k === ek) ? Math.pow(1 + r, f0) : 1 + r;
@@ -117,7 +123,7 @@
         amon: x.amon || 4,
         amk: FYM(x.amon || 4),
         rem: 12 - FYM(x.amon || 4),
-        firstDays: e ? Math.min(365, Math.round((Date.UTC(e.fy + 1, 2, 31) - Date.UTC(e.y, e.mo - 1, e.d)) / 864e5) + 1) : 365
+        firstDays: e ? Math.round((Date.UTC(e.fy + 1, 2, 31) - Date.UTC(e.y, e.mo - 1, e.d)) / 864e5) + 1 : 365
       };
     }
     const members = s.members;
@@ -169,28 +175,30 @@
           if (a < e.a0 || (mt && a > mt.row)) {
             val = o;
           } else {
-            const days = first ? md.firstDays : 365;
+            const fyDays = fyTotalDays(fyy);
+            const days = first ? md.firstDays : fyDays;
             if (mt && a === mt.row) {
+              const mtFyDays = fyTotalDays(mt.fyy);
               if (x.cmp === 'oa') val = o + addSum + (o + addSum) * x.ret;
               else if (x.cmp === 'monthly') {
-                const ou = mcm(o, x, { e: e, first: first, act: act, ms: ms, n: n, w: w, yp: yp, rem: md.rem, days: days });
+                const ou = mcm(o, x, { e: e, first: first, act: act, ms: ms, n: n, w: w, yp: yp, rem: md.rem, days: days, fyDays: fyDays });
                 val = (mt.km > 0 ? ou[mt.km - 1] : o) * Math.pow(1 + x.ret / 12, mt.d / mt.dim);
               } else if (!x.icr) {
-                val = o * (1 + x.ret * mt.days / 365) + addSum;
+                val = o * (1 + x.ret * mt.days / mtFyDays) + addSum;
               } else {
                 let w2 = 0;
                 for (let k = 0; k < 12; k++) if (ms[k]) w2 += mt.km - k;
                 const r2 = ay ? Math.max(0, mt.km - md.amk) : 0;
-                val = o + addSum + o * x.ret * mt.days / 365 + (mm * w2 + ay * r2) * x.ret / 12;
+                val = o + addSum + o * x.ret * mt.days / mtFyDays + (mm * w2 + ay * r2) * x.ret / 12;
               }
             } else if (x.cmp === 'oa') {
               val = o + addSum + (o + addSum) * x.ret;
             } else if (x.cmp === 'monthly') {
-              val = mcm(o, x, { e: e, first: first, act: act, ms: ms, n: n, w: w, yp: yp, rem: md.rem, days: days })[11];
+              val = mcm(o, x, { e: e, first: first, act: act, ms: ms, n: n, w: w, yp: yp, rem: md.rem, days: days, fyDays: fyDays })[11];
             } else if (!x.icr) {
-              val = o * (1 + x.ret * days / 365) + addSum;
+              val = o * (1 + x.ret * days / fyDays) + addSum;
             } else {
-              val = o + addSum + o * x.ret * days / 365 + (mm * w + ay * md.rem) * x.ret / 12;
+              val = o + addSum + o * x.ret * days / fyDays + (mm * w + ay * md.rem) * x.ret / 12;
             }
           }
         }
@@ -208,7 +216,7 @@
         sts[mi] = isChild[mi] ? stage(members[mi], a) : '';
       }
       rows.push({
-        a: a, year: s.start + a - 1, age: ages, st: sts, v: v, tot: tot,
+        a: a, year: s.start + a - 1, age: ages, st: sts, v: v, tot: tot, totRaw: totSum,
         add: a > 1 ? rowAdd : 0,
         chg: p ? tot - p.tot : 0
       });
@@ -387,9 +395,100 @@
     };
   }
 
+  function valueOnDate(state, index, dateStr, calcResult) {
+    if (!state || !Array.isArray(state.assets)) return null;
+    const x = state.assets[index];
+    if (!x) return null;
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || ''));
+    if (!m) return null;
+    const y = +m[1], mo = +m[2], d = +m[3];
+    if (!isRealDate(y, mo, d)) return null;
+    const targetUtc = Date.UTC(y, mo - 1, d);
+    const planStartUtc = Date.UTC(state.start, 3, 1);
+    const D = calcResult && Array.isArray(calcResult.rows) ? calcResult : calculate(state, {
+      stage: () => '',
+      policy: { applyToRows() {} },
+      yearsOf: yrsOf
+    });
+    const rows = D.rows;
+    if (!rows.length) return null;
+    const fy = mo >= 4 ? y : y - 1;
+    const a = fy - state.start + 2;
+    const fyStartUtc = Date.UTC(fy, 3, 1);
+    const fyDays = fyTotalDays(fy);
+    if (x.type === 'gratuity') {
+      if (targetUtc <= planStartUtc) return rows[0].v[index];
+      if (a > rows.length) return rows[rows.length - 1].v[index];
+      const o = rows[a - 2].v[index], c = rows[a - 1].v[index];
+      const frac = Math.min(1, Math.max(0, (targetUtc - fyStartUtc) / 864e5 / fyDays));
+      return o + (c - o) * frac;
+    }
+    const e = entry(x, state);
+    const edateUtc = Date.UTC(e.y, e.mo - 1, e.d);
+    if (targetUtc <= edateUtc) return x.value;
+    const mt = matOf(x, state);
+    if (mt) {
+      const mtUtc = Date.UTC(x.mat, mt.mo - 1, mt.d);
+      if (targetUtc >= mtUtc) {
+        const mr = Math.min(rows.length - 1, Math.max(0, mt.row - 1));
+        return rows[mr].v[index];
+      }
+    }
+    if (a < 2) return x.value;
+    if (a > rows.length) return rows[rows.length - 1].v[index];
+    if (a < e.a0) return x.value;
+    const o = rows[a - 2].v[index];
+    const q = fyInfo(x, state, a);
+    const dateMonthIx = y * 12 + (mo - 1);
+    const amon = x.amon || 4;
+    const amk = FYM(amon);
+    const amIx = (amon >= 4 ? fy : fy + 1) * 12 + (amon - 1);
+    const curK = FYM(mo);
+    const startUtc = q.first ? edateUtc : fyStartUtc;
+    const elapsedDays = Math.max(0, (targetUtc - startUtc) / 864e5);
+    const mm = x.madd || 0;
+    let depDue = 0;
+    if (q.act) {
+      for (let k = 0; k <= curK; k++) {
+        if (q.ms[k]) {
+          const mYear = k <= 8 ? fy : fy + 1;
+          const mMon = (k + 3) % 12;
+          const mIxCur = mYear * 12 + mMon;
+          if (mIxCur <= dateMonthIx) depDue += mm;
+        }
+      }
+      if (q.yp && x.add > 0 && amIx <= dateMonthIx) depDue += x.add;
+    }
+    if (x.cmp === 'monthly') {
+      const rm = (x.ret || 0) / 12;
+      const startK = q.first ? FYM(e.mo) : 0;
+      const f0 = q.first ? Math.min(1, Math.max(0, q.days / (q.fyDays || 365) * 12 - (11 - startK))) : 1;
+      let b = o;
+      for (let k = startK; k < curK; k++) {
+        b *= (q.first && k === startK) ? Math.pow(1 + rm, f0) : (1 + rm);
+        if (q.act && q.ms[k]) b += mm;
+        if (q.act && q.yp && amk === k) b += x.add;
+      }
+      const dim = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+      const startDay = (q.first && curK === startK) ? e.d : 1;
+      const fracCur = (q.first && curK === startK)
+        ? Math.max(0, (d - startDay) / Math.max(1, dim - startDay + 1)) * f0
+        : Math.max(0, (d - startDay) / dim);
+      b *= Math.pow(1 + rm, fracCur);
+      if (q.act && q.ms[curK]) b += mm;
+      if (q.act && q.yp && amk === curK) b += x.add;
+      return b;
+    }
+    if (x.icr || x.cmp === 'oa') {
+      return o + depDue;
+    }
+    return o * (1 + (x.ret || 0) * elapsedDays / fyDays) + depDue;
+  }
+
   root.VRCalcCore = {
-    mIx: mIx, vm: vm, FYM: FYM, isRealDate: isRealDate, entry: entry, matOf: matOf, fyInfo: fyInfo, mcm: mcm,
+    mIx: mIx, vm: vm, FYM: FYM, isRealDate: isRealDate, fyTotalDays: fyTotalDays, entry: entry, matOf: matOf, fyInfo: fyInfo, mcm: mcm,
     yrsOf: yrsOf, gratuity: gratuity, calculate: calculate, holdingAnnualYield: holdingAnnualYield,
-    expectedPlanRoi: expectedPlanRoi, additionalInvestmentRequired: additionalInvestmentRequired
+    expectedPlanRoi: expectedPlanRoi, additionalInvestmentRequired: additionalInvestmentRequired,
+    valueOnDate: valueOnDate
   };
 })(window);

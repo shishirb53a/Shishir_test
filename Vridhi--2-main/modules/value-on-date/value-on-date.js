@@ -31,7 +31,7 @@ function dateValue(rows,index,date,assets){
  value=+value;if(p.day===1)return value;
  var next=rows[at+1],target;
  if(next&&next.v[index]!=null&&isFinite(+next.v[index]))target=+next.v[index]-(+(next.ad&&next.ad[index])||0);
- else target=value*Math.pow(1+(+(assets[index]&&assets[index].ret)||0)/12,1);
+ else{var a0=assets[index],r0=(+(a0&&a0.ret)||0);target=a0&&a0.cmp==='monthly'?value*Math.pow(1+r0/12,1):value*(1+r0/12)}
  var fraction=(p.day-1)/daysInMonth(p.year,p.month);
  if(value>0&&target>0)return value*Math.pow(target/value,fraction);
  return value+(target-value)*fraction
@@ -117,14 +117,18 @@ function planRows(plan,date,allowSnapshots,snapshotAsOf,selectedIds){
   var ca=asset.ca?((typeof ymdLoc==='function'?ymdLoc(asset.ca):String(asset.ca).slice(0,10))):'';
   if(ca&&ca>date){excluded++;return}
   if(!ca)notDated++;
-  var val=dateValue(mod.rows,index,date,mod.assets),snap=allowSnapshots?snapshotFor(plan,date,asset,snapshotAsOf):null,basis=snapshotBasis(snap),
-  entered=!snap&&date<=today()&&String(asset.edate||'').slice(0,10)===date&&val!=null&&Math.abs(+val-(+asset.value||0))<.5;
+  var engVal=(window.VRCalcCore&&typeof window.VRCalcCore.valueOnDate==='function'&&mod.result&&mod.result.D&&Array.isArray(mod.result.D.rows))?window.VRCalcCore.valueOnDate(state,index,date,mod.result.D):null,
+  val=engVal!=null?engVal:dateValue(mod.rows,index,date,mod.assets),snap=allowSnapshots?snapshotFor(plan,date,asset,snapshotAsOf):null,basis=snapshotBasis(snap),
+  edate=String(asset.edate||'').slice(0,10),
+  effDate=edate||(state.start?state.start+'-04-01':''),
+  entered=!snap&&date<=today()&&edate===date&&val!=null&&Math.abs(+val-(+asset.value||0))<.5,
+  basisDate=(!snap&&!entered&&basis==='Projected'&&effDate&&effDate<date)?effDate:'';
   if(snap)val=snap.value;
   else if(entered)basis='Entered'
   if(val==null)val=0;
   var numVal=+val||0;
   var nm=String(asset.name||'Holding'),ct=String(asset.cat||'');
-  rows.push({client:plan.name,name:nm,cat:ct,value:numVal,basis:basis,id:String(asset.id),asset:asset,_hay:[plan.name,nm,ct,numVal,formatMoney(numVal),basis].join(' ').toLowerCase()})
+  rows.push({client:plan.name,name:nm,cat:ct,value:numVal,basis:basis,basisDate:basisDate,id:String(asset.id),asset:asset,_hay:[plan.name,nm,ct,numVal,formatMoney(numVal),basis,basisDate].join(' ').toLowerCase()})
  });
  var ps=policyState(plan),policyOn=!!(window.VRPolicy&&VRPolicy.hasPayouts('goal',ps)),policy=policyOn&&window.VRPolicy.receivedByDate?window.VRPolicy.receivedByDate(ps,date):0;
  return{rows:rows,excluded:excluded,notDated:notDated,total:selectedAssets.length,outside:false,policy:policy,policyOn:policyOn}
@@ -186,14 +190,15 @@ function snapshotMessage(plans,date){
 }
 function columnVisible(key){return !window.RCOLS||!window.RCOLS.vis||window.RCOLS.vis('vdate',key)}
 function cardDetailHTML(r,total){
- return(columnVisible('cat')?'<dt>Category</dt><dd>'+escape(r.cat)+'</dd>':'')+'<dt>Value on date</dt><dd>'+formatMoney(r.value)+'</dd>'+(columnVisible('pct')?'<dt>Share of total</dt><dd>'+percent(r.value,total).toFixed(2)+'%</dd>':'')+(columnVisible('basis')?'<dt>Basis</dt><dd>'+escape(r.basis)+'</dd>':'');
+ var bTxt=escape(r.basis)+(r.basisDate?' <small class="mu">(from '+escape(displayDate(r.basisDate))+')</small>':'');
+ return(columnVisible('cat')?'<dt>Category</dt><dd>'+escape(r.cat)+'</dd>':'')+'<dt>Value on date</dt><dd>'+formatMoney(r.value)+'</dd>'+(columnVisible('pct')?'<dt>Share of total</dt><dd>'+percent(r.value,total).toFixed(2)+'%</dd>':'')+(columnVisible('basis')?'<dt>Basis</dt><dd>'+bTxt+'</dd>':'');
 }
 function tableHTML(rows,selected){
  var header=[['name','Holding'],['cat','Category'],['val','Value on date'],['pct','% of total'],['basis','Basis']],
  th=header.map(function(h){return'<th'+(h[0]==='val'||h[0]==='pct'?' class="vod-n"':'')+' data-vod-col="'+h[0]+'" aria-sort="'+(ST.sort===h[0]?(ST.direction>0?'ascending':'descending'):'none')+'"><button type="button" data-vod-sort="'+h[0]+'" data-rk="'+h[0]+'">'+h[1]+(ST.sort===h[0]?(ST.direction>0?' ▲':' ▼'):'')+'</button></th>'}).join(''),
  tableRows=rows.map(function(r){
-  var isSel=ST.sel===r.id;
-  return'<tr data-r="'+escape(r.id)+'"'+(isSel?' class="sel"':'')+' tabindex="0" aria-selected="'+isSel+'"><td><b>'+escape(r.name)+'</b></td><td>'+escape(r.cat)+'</td><td class="vod-n nw">'+formatMoney(r.value)+'</td><td class="vod-n nw">'+percent(r.value,selected.total).toFixed(2)+'%</td><td class="nw">'+escape(r.basis)+'</td></tr>';
+  var isSel=ST.sel===r.id,bCell=escape(r.basis)+(r.basisDate?' <small class="mu">(from '+escape(displayDate(r.basisDate))+')</small>':'');
+  return'<tr data-r="'+escape(r.id)+'"'+(isSel?' class="sel"':'')+' tabindex="0" aria-selected="'+isSel+'"><td><b>'+escape(r.name)+'</b></td><td>'+escape(r.cat)+'</td><td class="vod-n nw">'+formatMoney(r.value)+'</td><td class="vod-n nw">'+percent(r.value,selected.total).toFixed(2)+'%</td><td class="nw">'+bCell+'</td></tr>';
  }).join(''),
  total='<tr class="vr-tot"><td><b>Total</b></td><td></td><td class="vod-n nw"><b>'+formatMoney(selected.total)+'</b></td><td class="vod-n nw"><b>'+(selected.total?'100.00':'0.00')+'%</b></td><td></td></tr>';
  return'<table class="rt vod-table" aria-label="Value on Date holdings"><thead><tr>'+th+'</tr></thead><tbody>'+tableRows+total+'</tbody></table>';
@@ -283,7 +288,7 @@ function reportMarkup(plans){
   clientHtml:clientSel,
   csvId:'csv'
  }):'';
- return rh+'<div class="card mp-card vod-page"><div class="rph2" data-rpx><div class="rpt"><h2>Value on Date</h2>'+(window.rptInfo?window.rptInfo('Portfolio value on a selected date. Future dates use the Monthly Portfolio Projection engine. On or before today, the nearest saved holding snapshot on or before that date is used when available; otherwise the projection engine is used. A holding added after the date is excluded. Daily values between monthly projection rows are accrued from the engine values; the first of each month matches the Monthly Portfolio Projection report. Click any row to highlight it.','About this report'):'')+'</div>'+(hasRh?'':clientSel)+(window.rptCsv?window.rptCsv('csv'):'<button type="button" id="csv" class="vr-ib vr-ib-csv" title="Copy as CSV" aria-label="Copy as CSV"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></button>')+'</div>'+
+  return rh+'<div class="card mp-card vod-page"><div class="rph2" data-rpx><div class="rpt"><h2>Value on Date</h2>'+(window.rptInfo?window.rptInfo('Portfolio value on a selected date. Future dates use the shared Goal Planner calculation engine. On or before today, the nearest saved holding snapshot on or before that date is used when available; otherwise the calculation engine projects from the holding’s balance date using its own rate, compounding, and deposit dates (never earlier than the balance date). A holding added after the date is excluded. Click any row to highlight it.','About this report'):'')+'</div>'+(hasRh?'':clientSel)+(window.rptCsv?window.rptCsv('csv'):'<button type="button" id="csv" class="vr-ib vr-ib-csv" title="Copy as CSV" aria-label="Copy as CSV"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></button>')+'</div>'+
   '<div class="tb vod-toolbar">'+sliderMarkup(selected)+'<div class="vod-date-wrap"><span class="vod-select-label">Date</span><button type="button" class="vod-date" data-vod="toggle" aria-haspopup="dialog" aria-label="Choose report date, '+escape(displayDate(ST.date))+'" aria-expanded="'+ST.open+'">'+escape(displayDate(ST.date))+' <span aria-hidden="true">▾</span></button>'+calendarMarkup(plans)+'</div></div>'+
   '<div class="mp-ctrl-bar vod-ctrl-bar">'+window.rsDrops()+'<div class="tb vod-tools"><input id="vod-q" type="search" aria-label="Search holdings" placeholder="Search holding, category, basis…" value="'+escape(ST.query)+'"><select id="vod-s" aria-label="Sort by">'+sortOpts.map(function(o){return'<option value="'+o[0]+'"'+(ST.sort===o[0]?' selected':'')+'>Sort: '+o[1]+'</option>'}).join('')+'</select><button id="vod-d" type="button" aria-label="Toggle sort direction">'+(ST.direction>0?'▲':'▼')+'</button></div></div>'+
   '<div id="rr"><div id="vod-body">'+bodyHTML(plans)+'</div></div></div>'

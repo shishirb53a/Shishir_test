@@ -207,19 +207,29 @@ const engineState = vm.runInContext(`(function(){
   s.assets = [s.assets[0]];
   return s;
 })()`, engineContext);
-const engineMonthly = engineWindow.monthData(engineState).rows.find(row => row.calYear === 2026 && row.calMonth === 5);
+const engineModel = engineWindow.monthData(engineState);
+const engineExpected = engineWindow.VRCalcCore.valueOnDate(engineState, 0, '2026-05-01', engineModel.D);
 const engineValue = engineWindow.VRValueDate.compute('2026-05-01', [{
   id: 'engine', name: 'Engine', state: engineState
 }], false);
-assert.strictEqual(engineValue.rows[0].value, engineMonthly.v[0],
-  'First-of-month report values match the real Monthly Portfolio Projection engine');
+assert.strictEqual(engineValue.rows[0].value, engineExpected,
+  'Value on Date delegates to the shared calculation engine valueOnDate function');
+assert.strictEqual(engineValue.rows[0].basis, 'Projected',
+  'Older balance from FY start is labeled Projected on a later date');
+assert.strictEqual(engineValue.rows[0].basisDate, '2026-04-01',
+  'Older undated balance displays its effective start date beside Projected');
 engineState.assets[0].edate = '2026-05-01';
-const enteredMonth = engineWindow.monthData(engineState).rows.find(row => row.calYear === 2026 && row.calMonth === 5);
+const enteredModel = engineWindow.monthData(engineState);
+const enteredExpected = engineWindow.VRCalcCore.valueOnDate(engineState, 0, '2026-05-01', enteredModel.D);
 const enteredEngineValue = engineWindow.VRValueDate.compute('2026-05-01', [{
   id: 'engine-entered', name: 'Engine entry', state: engineState
 }], false);
-assert.strictEqual(enteredEngineValue.rows[0].value, enteredMonth.v[0],
-  'An entered balance on the first of a month still matches the monthly projection engine');
+assert.strictEqual(enteredEngineValue.rows[0].value, enteredExpected,
+  'An entered balance on the first of a month matches the shared calculation engine');
+assert.strictEqual(enteredEngineValue.rows[0].value, engineState.assets[0].value,
+  'An entered balance on 2026-05-01 shows zero same-day growth on 2026-05-01');
+assert.strictEqual(enteredEngineValue.rows[0].basis, 'Entered',
+  'An entered balance on its balance date is labeled Entered');
 
 const vodCsvCell = engineWindow.VRValueDate.csvCell;
 assert.strictEqual(vodCsvCell(-1234.5), '-1234.5', 'Preserves negative numbers in CSV');

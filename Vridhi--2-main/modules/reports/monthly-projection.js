@@ -60,12 +60,18 @@ for(let a=2;a<=D.rows.length;a++){
         else{let z=s;if(q.act){z+=(x.madd||0)*mcnt[i];if(q.yp&&amk<m)z+=x.add;}val=z;}
       }else if(q&&x.type!=='gratuity'&&a<q.e.a0){
         val=s;
-      }else if(q&&x.type!=='gratuity'&&q.first&&q.days<365&&m<12){
+      }else if(q&&x.type!=='gratuity'&&q.first&&q.days<(q.fyDays||365)&&m<12){
         const ek=ekList[i];
         if(m<=ek)val=s;
-        else{let z=s*(1+x.ret*q.days/365*(m-ek)/(12-ek));if(q.act){z+=(x.madd||0)*mcnt[i];if(q.yp&&amk<m)z+=x.add;}val=z;}
+        else{let z=s*(1+x.ret*q.days/(q.fyDays||365)*(m-ek)/(12-ek));if(q.act){z+=(x.madd||0)*mcnt[i];if(q.yp&&amk<m)z+=x.add;}val=z;}
+      }else if(mt&&a===mt.row&&s>0&&e>0){
+        val=s*Math.pow(e/s,Math.min(1,m/(mt.km+mt.d/mt.dim)));
+      }else if(m===12){
+        val=e;
+      }else if(!(q&&q.act)&&e<s*(1+x.ret)-1e-6&&(1+x.ret)>0){
+        val=s*Math.pow(1+x.ret,t)+(e-s*(1+x.ret))*t;
       }else{
-        val=(mt&&a===mt.row&&s>0&&e>0)?s*Math.pow(e/s,Math.min(1,m/(mt.km+mt.d/mt.dim))):s*Math.pow(1+x.ret,t)+(e-s*(1+x.ret))*t;
+        let z=s*(1+x.ret*t);if(q&&q.act){z+=(x.madd||0)*mcnt[i];if(q.yp&&amk<m)z+=x.add;}val=z;
       }
       v[i]=val;
       if(val!=null){hasLive=true;totSum+=val;pvSum+=last[i];last[i]=val;}
