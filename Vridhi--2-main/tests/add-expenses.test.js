@@ -29,12 +29,12 @@ console.log('Running Add Expenses Left-Menu & Module tests...');
 test('asset registration, CSP cleanliness, CSS brace balance, and cache-busting', () => {
   assert.ok(html.includes('modules/expenses/add-expenses.css?v=6'), 'index.html loads add-expenses.css?v=6');
   assert.ok(html.includes('modules/expenses/add-expenses.js?v=8'), 'index.html loads add-expenses.js?v=8');
-  assert.ok(html.includes('modules/app-core/app.js?v=205'), 'index.html bumps app.js to v=205');
+  assert.ok(html.includes('modules/app-core/app.js?v=208'), 'index.html bumps app.js to v=208');
   assert.ok(html.includes('modules/app-shell/mobile-drawer.css?v=8'), 'index.html bumps mobile-drawer.css to v=8');
   assert.ok(html.includes('modules/app-shell/mobile-drawer.js?v=9'), 'index.html bumps mobile-drawer.js to v=9');
   assert.ok(html.includes('modules/nav-sidebar/nav-sidebar.css?v=5'), 'index.html bumps nav-sidebar.css to v=5');
   assert.ok(html.includes('modules/nav-sidebar/nav-sidebar.js?v=3'), 'index.html bumps nav-sidebar.js to v=3');
-  assert.ok(sw.includes("CACHE_NAME = 'vriddhi-shell-v19'"), 'sw.js bumps CACHE_NAME to vriddhi-shell-v19');
+  assert.ok(sw.includes("CACHE_NAME = 'vriddhi-shell-v22'"), 'sw.js bumps CACHE_NAME to vriddhi-shell-v22');
 
   new vm.Script(expJs, { filename: 'add-expenses.js' });
   assert.strictEqual((expCss.match(/\{/g) || []).length, (expCss.match(/\}/g) || []).length, 'Unbalanced braces in add-expenses.css');
