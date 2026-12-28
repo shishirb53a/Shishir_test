@@ -149,10 +149,7 @@
       var allMatured = preAllMat !== undefined ? preAllMat : (typeof allMat === 'function' ? allMat(idx, r, false) : false);
       var yInt = preYInt !== undefined ? preYInt : yearlyIntOf(r, undefined, undefined, allMatured);
       if (typeof RCOLS !== 'undefined' && RCOLS && typeof RCOLS.annualMonthlyIncome === 'function') {
-        var recPay = (typeof window !== 'undefined' && window.VRCalcCore && typeof window.VRCalcCore.recurringPolicyPayout === 'function')
-          ? window.VRCalcCore.recurringPolicyPayout(r)
-          : (typeof r.payR === 'number' && Number.isFinite(r.payR) ? Math.max(0, r.payR) : Math.max(0, (r.pay || 0) - (r.payL || 0)));
-        return RCOLS.annualMonthlyIncome(yInt, recPay, allMatured);
+        return RCOLS.annualMonthlyIncome(yInt, r.pay || 0, allMatured);
       }
       return allMatured ? null : (yInt || 0) / 12;
     };
@@ -199,24 +196,13 @@
     var endAnnInt = yearlyIntOf(end, endTot, endRoi);
     if (endAnnInt == null) endAnnInt = Math.round(endTot * (endRoi || 0));
 
-    var polLAt = function (rowNum) {
-      if (typeof VRPolicy !== 'undefined' && VRPolicy && typeof VRPolicy.receivedLumpBy === 'function') {
-        return VRPolicy.receivedLumpBy(S, rowNum) || 0;
-      }
-      var sumL = 0;
-      for (var jL = 1; jL < rowNum && jL < nRows; jL++) sumL += rows[jL].payL || 0;
-      return sumL;
-    };
-    var retPolL = SEL.all ? polLAt(ret.a || (D.ri + 1)) : 0;
-    var retSavTot = retTot + retPolL;
-
     var goalVal = S.goal || 0;
-    var goalPct = goalVal > 0 ? (retSavTot / goalVal * 100) : 0;
+    var goalPct = goalVal > 0 ? (retTot / goalVal * 100) : 0;
 
     var model = {
       D: D, A: A, Ms: Ms, SEL: SEL, idx: idx, rows: rows,
       first: first, ret: ret, end: end, spanYrs: spanYrs, yToRet: yToRet,
-      baseTot: baseTot, retTot: retTot, retPolL: retPolL, retSavTot: retSavTot, endTot: endTot,
+      baseTot: baseTot, retTot: retTot, endTot: endTot,
       baseRoi: baseRoi, endRoi: endRoi,
       multRet: multRet, multEnd: multEnd,
       nextAdd: nextAdd, discLast: discLast,
@@ -332,7 +318,7 @@
       bodyExtra = '<div class="ap-mc-cf">' +
         '<div><span>Amount Added</span><b>' + safeEsc(yAdd > 0 ? fmtCr(yAdd) : '₹ 0') + '</b></div>' +
         '<div><span>Yearly Income</span><b>' + safeEsc(yInt != null ? fmtCr(yInt) : '—') + '</b></div>' +
-        '<div><span>' + ((r.pay || 0) > 0 ? 'Total policy payouts' : 'Year End Balance') + '</span><b>' + safeEsc((r.pay || 0) > 0 ? (fmtCr(r.pay) + ((r.payL || 0) > 0 ? ' (incl. ' + fmtCr(r.payL) + ' one-time)' : '')) : fmtCr(totVal)) + '</b></div>' +
+        '<div><span>Policy / Total</span><b>' + safeEsc((r.pay || 0) > 0 ? fmtCr(r.pay) : fmtCr(totVal)) + '</b></div>' +
       '</div>';
     } else if (isToday && m.idx.length > 0) {
       var sortedIdx = m.idx.slice().sort(function (a, b) { return (r.v[b] || 0) - (r.v[a] || 0); }).slice(0, 3);
@@ -459,8 +445,7 @@
         '<div class="ap-mob-retbox">' +
           '<div class="ap-mob-ret-hd"><span>Retirement Horizon</span><span class="ap-mob-mult">' + safeEsc(m.multRet) + '</span></div>' +
           '<div class="ap-mob-ret-dt">1 Apr ' + m.ret.year + ' (Age ' + m.ret.age[0] + ')</div>' +
-          '<div class="ap-mob-ret-corpus">' + safeEsc(fmtCr(m.retSavTot)) + ' retirement savings</div>' +
-          (m.retPolL > 0 ? '<div class="ap-mob-ret-long">Includes ' + safeEsc(typeof f === 'function' ? f(m.retPolL) : fmtCr(m.retPolL)) + ' one-time payout</div>' : '') +
+          '<div class="ap-mob-ret-corpus">' + safeEsc(fmtCr(m.retTot)) + ' at retirement</div>' +
           '<div class="ap-mob-ret-long">Long Target: ' + safeEsc(fmtCr(m.endTot)) + ' (' + m.end.year + ')</div>' +
         '</div>' +
         '<div class="ap-mob-hero-foot">' +
@@ -512,7 +497,7 @@
     return SEL.min
       ? [['a', 'S.No'], ['year', 'As on']].concat(m.idx.map(function (i) { return ['v' + i, A[i].name]; }), [['age', 'Age'], ['tot', 'Year end balance'], ['roi', 'Blended ROI'], ['add', 'Amount deposited'], ['int', 'Yearly income'], ['mi', 'Monthly income'], ['chg', 'Yearly change']])
       : [['a', 'S.No'], ['year', 'As on'], ['age', 'Age'], ['tot', 'Year end balance'], ['roi', 'Blended ROI'], ['add', 'Amount deposited'], ['int', 'Yearly income'], ['mi', 'Monthly income']].concat(
-          (typeof VRPolicy !== 'undefined' && VRPolicy.hasPayouts && VRPolicy.hasPayouts('goal')) ? [['pay', 'Total policy payouts'], ['ti', 'Total income']] : [],
+          (typeof VRPolicy !== 'undefined' && VRPolicy.hasPayouts && VRPolicy.hasPayouts('goal')) ? [['pay', 'Policy payouts'], ['ti', 'Total income']] : [],
           [['chg', 'Yearly change']],
           A.map(function (x, i) { return ['v' + i, x.name]; })
         );
@@ -585,8 +570,8 @@
     var clientSelHtml = typeof window.gppClientSelectHTML === 'function' ? window.gppClientSelectHTML() : '';
 
     var goalHealth = m.goalVal > 0
-      ? 'Retirement savings: ' + safeEsc(fmtCr(m.retSavTot)) + ' (' + m.goalPct.toFixed(1) + '% of ' + safeEsc(fmtCr(m.goalVal)) + ' target goal)'
-      : 'Retirement savings: ' + safeEsc(fmtCr(m.retSavTot)) + ' · portfolio grows ' + safeEsc(m.multEnd) + ' across ' + m.spanYrs + ' projection years';
+      ? 'Retirement capital covers ' + m.goalPct.toFixed(1) + '% of ' + safeEsc(fmtCr(m.goalVal)) + ' target goal'
+      : 'Portfolio grows ' + safeEsc(m.multEnd) + ' across ' + m.spanYrs + ' projection years';
 
     var mobMarkup = '';
     if (isMob) {
@@ -875,8 +860,8 @@
         var footHealth = wrap.querySelector('.ap-foot-health');
         if (footHealth) {
           var goalHealth = m.goalVal > 0
-            ? 'Retirement savings: ' + fmtCr(m.retSavTot) + ' (' + m.goalPct.toFixed(1) + '% of ' + fmtCr(m.goalVal) + ' target goal)'
-            : 'Retirement savings: ' + fmtCr(m.retSavTot) + ' · portfolio grows ' + m.multEnd + ' across ' + m.spanYrs + ' projection years';
+            ? 'Retirement capital covers ' + m.goalPct.toFixed(1) + '% of ' + fmtCr(m.goalVal) + ' target goal'
+            : 'Portfolio grows ' + m.multEnd + ' across ' + m.spanYrs + ' projection years';
           if (footHealth.textContent !== goalHealth) footHealth.textContent = goalHealth;
         }
       }

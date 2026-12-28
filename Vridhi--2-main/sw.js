@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vriddhi-shell-v24';
+const CACHE_NAME = 'vriddhi-shell-v23';
 const SHELL_ASSETS = [
   './',
   './index.html',

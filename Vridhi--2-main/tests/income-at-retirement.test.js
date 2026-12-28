@@ -103,9 +103,13 @@ assert.strictEqual(polD.payRet, 999999, 'D.payRet remains unchanged (next row)')
 const polInc = core.retiredRowIncome(polD);
 assert.strictEqual(polInc.payR, 240000, 'retiredRowIncome returns Retired row recurring policy payouts');
 const polHtml = vm.runInContext('d3', ctx)({ D: polD, rr: polD.rows[polD.ri], G: polSt.goal });
-assert.ok(polHtml.includes('Yearly policy payouts: ' + ctx.f(240000)), 'Dashboard shows Retired row policy payouts');
+assert.ok(!polHtml.includes('/ yr policies'), 'Dashboard does not show policy payouts under Income at Retirement');
+assert.ok(!polHtml.includes(ctx.cr(240000)), 'Dashboard omits Retired row policy payout amount');
 assert.ok(!polHtml.includes(ctx.cr(999999)), 'Dashboard does not show next row policy payouts');
-console.log('  ok   policy payouts on Dashboard match Retired row while D.payRet remains unchanged');
+assert.ok(polHtml.includes('policy payouts are excluded'), 'Dashboard tooltip explains policy payouts are excluded');
+assert.ok(polHtml.includes(ctx.cr(polInc.yearly) + ' / yr'), 'Dashboard still shows Retired row yearly portfolio income');
+assert.ok(polHtml.includes(ctx.cr(polInc.monthly) + ' <small class="dz-u">/ mo</small>'), 'Dashboard still shows Retired row monthly portfolio income');
+console.log('  ok   Income at Retirement hides policy payouts and tooltip states policy payouts are excluded');
 
 // 3. Edge case: retirement age equals current age (rr.a === 1, no year elapsed yet)
 const zeroSt = makeState(58, 58, [

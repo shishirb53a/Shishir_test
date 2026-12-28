@@ -225,16 +225,13 @@ console.log('  ok   Subtitles and growth card update cleanly across add, edit, a
 // 7. Policy payouts only at retirement (no current value, no contributions)
 {
   const prev = ctx.VRPolicy.receivedBy;
-  const prevL = ctx.VRPolicy.receivedLumpBy;
   ctx.VRPolicy.receivedBy = (_s, rowNum) => (rowNum >= 5 ? 500000 : 0);
-  ctx.VRPolicy.receivedLumpBy = (_s, rowNum) => (rowNum >= 5 ? 500000 : 0);
   const { d1Html, d2Html } = renderAll([
     { id: 1, name: 'Empty', cat: 'Equity', value: 0, add: 0, madd: 0, amon: 4, ret: 0.08, yrs: 0, cmp: 'annual', edate: '2026-12-28' }
   ]);
   ctx.VRPolicy.receivedBy = prev;
-  ctx.VRPolicy.receivedLumpBy = prevL;
   const g = growthText(d2Html);
-  assert.ok(g.startsWith('One-time policy payouts add '), `Policy-only growth text: ${g}`);
+  assert.ok(g.startsWith('Policy payouts add '), `Policy-only growth text: ${g}`);
   assert.ok(!g.includes('×'));
   assertCleanNumbers(d1Html + d2Html, 'Policy payouts only');
 }

@@ -14,7 +14,7 @@
   var HINTS = {
     age: 'Your age and your children’s ages in that year',
     int: 'Interest and income earned during the year ending on this row’s date (post-retirement yield on the Retired corpus appears on the next year’s row)',
-    mi: '(Yearly income + recurring policy payouts) ÷ 12. One-off and maturity policy payouts are excluded from monthly income.',
+    mi: 'Yearly income divided by 12. When Policy payouts column is visible, includes total policy payouts (recurring + lump-sum maturity) ÷ 12. Dashboard keeps recurring policy payouts separate.',
     pay: 'Total money paid out by your insurance policies in the year (recurring payouts + one-time maturity lump sums)',
     ti: 'Yearly income plus policy payouts',
     tot: 'Total value of all your holdings at the end of the year',
@@ -39,12 +39,8 @@
       var D = window.vrReportCalc ? window.vrReportCalc() : calc(S), sum = function (r) { return r.v.reduce(function (a, b) { return a + b; }, 0); };
       var first = D.rows[0], ret = D.rows[D.ri];
       if (!first || !ret) return '';
-      var retPolL = (typeof VRPolicy !== 'undefined' && VRPolicy && typeof VRPolicy.receivedLumpBy === 'function')
-        ? (VRPolicy.receivedLumpBy(S, ret.a || (D.ri + 1)) || 0)
-        : D.rows.slice(1, D.ri + 1).reduce(function (a, r) { return a + (r.payL || 0); }, 0);
-      var retSav = sum(ret) + retPolL, base = sum(first);
-      return '<span>Today <b>' + money(base) + '</b></span><span>→ Retirement savings (1 Apr ' + ret.year + ') <b>' + money(retSav) + '</b></span>'
-        + (base > 0 ? '<span>' + (retSav / base).toFixed(1) + '× today</span>' : '') + '<span class="vr-sn">Whole portfolio · retirement row is highlighted · hover a column to highlight it</span>';
+      return '<span>Today <b>' + money(sum(first)) + '</b></span><span>→ At retirement (1 Apr ' + ret.year + ') <b>' + money(sum(ret)) + '</b></span>'
+        + '<span>' + (sum(ret) / sum(first)).toFixed(1) + '× today</span><span class="vr-sn">Whole portfolio · retirement row is highlighted · hover a column to highlight it</span>';
     } catch (e) { return ''; }
   }
   function barHTML() {
