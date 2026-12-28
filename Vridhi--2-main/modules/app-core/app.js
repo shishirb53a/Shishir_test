@@ -238,7 +238,7 @@ const hasClient=window.gppClientList?gppClientList().length>0:!!(S.gpp&&S.gpp.pr
 if(!hasClient){const clientBtn=(UI.tab==='Dashboard'||UI.tab==='Holdings')&&window.gppDashClient?gppDashClient():'';
 return`<section class="gp-profile-banner gp-profile-setup" data-gp-profile-summary data-gp-unconfigured aria-label="Set up client goal profile"><div class="gp-pb-top"><div class="dz-who"><div class="fhp-ht"><span class="fhp-eb">Get started</span><div class="dz-nr"><h2 class="fhp-nm sm">Set up your first client goal profile</h2><span class="fhp-sub">Enter the client&rsquo;s name, current age, target retirement age, and target corpus before adding holdings.</span></div></div></div><div class="gp-pb-acts">${clientBtn}<button type="button" class="p" data-gpp="add">+ Start Your Goal Plan</button></div></div></section>`}
 const m=S.members&&S.members[0],a0=m&&Number.isFinite(+m.age)?Math.round(+m.age):48,ret=Number.isFinite(+S.ret)?Math.round(+S.ret):Math.min(100,a0+9),yrs=Math.max(0,ret-a0),retYr=S.start+yrs,hero=window.gppHeroInner?gppHeroInner():`<div class="dz-who"><div class="fhp-ht"><span class="fhp-eb">Goal plan prepared for</span><div class="dz-nr"><h2 class="fhp-nm sm">${esc(m&&m.name||'Self')}</h2></div></div></div>`;
-return`<section class="gp-profile-banner" data-gp-profile-summary aria-label="Saved client goal profile"><div class="gp-pb-top">${hero}<div class="gp-pb-acts">${clientSel}<button type="button" class="tbs" data-go="Family">Edit in Family Info</button></div></div><div class="gp-pb-grid"><div class="gp-pb-kpi"><small>Current Age</small><b>${a0} yrs</b><span>Starting ${S.start}</span></div><div class="gp-pb-kpi"><small>Target Retirement Age</small><b>${ret} yrs</b><span>${yrs>0?'In '+yrs+(yrs===1?' yr':' yrs')+' ('+retYr+')':'Target year '+retYr}</span></div><div class="gp-pb-kpi"><small>Target Corpus</small><b>${cr(S.goal)}</b><span>${f(S.goal)}</span></div><div class="gp-pb-kpi"><small>Forecast Horizon</small><b>${S.start}\u2013${S.end}</b><span>Age ${a0} to ${a0+Math.max(0,S.end-S.start)}</span></div></div></section>`}
+return`<section class="gp-profile-banner" data-gp-profile-summary aria-label="Saved client goal profile"><div class="gp-pb-top">${hero}<div class="gp-pb-acts">${clientSel}${UI.tab==='Holdings'&&!S.assets.length?'<button type="button" id="hcsvi-empty" data-hcsvi="1" class="tbs" aria-label="Import CSV" title="Import holdings from a CSV file">Import CSV</button>':''}<button type="button" class="tbs" data-go="Family">Edit in Family Info</button></div></div><div class="gp-pb-grid"><div class="gp-pb-kpi"><small>Current Age</small><b>${a0} yrs</b><span>Starting ${S.start}</span></div><div class="gp-pb-kpi"><small>Target Retirement Age</small><b>${ret} yrs</b><span>${yrs>0?'In '+yrs+(yrs===1?' yr':' yrs')+' ('+retYr+')':'Target year '+retYr}</span></div><div class="gp-pb-kpi"><small>Target Corpus</small><b>${cr(S.goal)}</b><span>${f(S.goal)}</span></div><div class="gp-pb-kpi"><small>Forecast Horizon</small><b>${S.start}\u2013${S.end}</b><span>Age ${a0} to ${a0+Math.max(0,S.end-S.start)}</span></div></div></section>`}
 function gpEmpty(){return'<div class="fh-page rp2-page">'+gpProfileBanner()+window.vrWelcome(window.VRW_GOAL)+'</div>'}
 document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('[data-wel-add]');if(t){var a=document.getElementById('add');if(a)a.click()}});
 function dash(){if(!S.assets.length)return gpEmpty();
@@ -260,18 +260,19 @@ function stepRet(d){const a0=S.members[0].age,mx=a0+window.vrReportCalc().rows.l
 
 
 /* ===== Holdings: Export CSV (all holdings, exact columns, final Total row) ===== */
-const HCSV_COLS=['Holding Name','Category','Current Value','Yearly Addition','Monthly Addition','Addition Period','Expected Return (%)','Value at Retirement'];
+const HCSV_COLS=['Holding Name','Category','Current Value','Yearly Addition','Monthly Addition','Addition Period','Expected Return (%)','Value at Retirement','Balance As Of','Compounding','Monthly From','Yearly From','Paid In Month'];
 window.vrCsvCell=function(v){if(v===null||v===undefined)return'';if(typeof v==='number')return Number.isFinite(v)?String(v):'';const s=String(v);const safe=/^[=+\-@\t\r]/.test(s)&&!/^-?\d+(?:\.\d+)?$/.test(s)?"'"+s:s;return /[",\r\n]/.test(safe)?'"'+safe.replace(/"/g,'""')+'"':safe};
 window.vrCsvCellQuoted=function(v){if(v===null||v===undefined)return'""';if(typeof v==='number')return Number.isFinite(v)?'"'+String(v)+'"':'""';const s=String(v);const safe=/^[=+\-@\t\r]/.test(s)&&!/^-?\d+(?:\.\d+)?$/.test(s)?"'"+s:s;return'"'+safe.replace(/"/g,'""')+'"'};
 function holdCSV(){const D=window.vrReportCalc(),rh=D.rows[D.hi],q=v=>{const c=window.vrCsvCell(v);return c&&!/^"/.test(c)&&/^\s|\s$/.test(c)?'"'+c.replace(/"/g,'""')+'"':c};
 const L=S.assets.map((x,i)=>({x,i,fv:rh.v[i],cur:D.rows[0].v[i]})),val=o=>UI.k==='yrs'?o.x.yrs:UI.k==='fv'?o.fv:UI.k==='cur'?o.cur:UI.k==='ret'?o.x.ret:UI.k==='add'?o.x.add:UI.k==='ca'?(o.x.ca||''):UI.k==='cat'?o.x.cat:o.x.name.toLowerCase();
 L.sort((a,b)=>(val(a)>val(b)?1:val(a)<val(b)?-1:0)*UI.d);
+const fmtRet=r=>{const n=+(r*100).toFixed(3);return Math.abs(n*100-Math.round(n*100))<1e-6?n.toFixed(2):String(n)};
 const R=n=>Math.round(+n||0),rows=L.map(o=>{const x=o.x,per=x.type?'Auto (no additions)':[ayT(x,' '),matT(x,'')].filter(Boolean).join('; ');
-return{name:x.name,cat:x.cat+(x.type?' (auto)':''),cur:R(o.cur),yr:x.type?0:R(x.add),mo:x.type?0:R(x.madd),per,ret:+(x.ret*100).toFixed(2),fv:R(o.fv)}});
+return{name:x.name,cat:x.cat+(x.type?' (auto)':''),cur:R(o.cur),yr:x.type?0:R(x.add),mo:x.type?0:R(x.madd),per,ret:+(x.ret*100).toFixed(3),retTxt:fmtRet(x.ret),fv:R(o.fv),edate:x.type?'':(x.edate||''),cmp:x.type?'':(x.cmp||''),mfrom:x.type||!(x.madd>0)?'':(x.mfrom||''),yfrom:x.type||!(x.add>0)?'':(x.yfrom?String(x.yfrom).slice(0,4):''),amon:x.type||!(x.add>0)?'':MSN[(x.amon||4)-1]}});
 const T=rows.reduce((t,r)=>({cur:t.cur+r.cur,yr:t.yr+r.yr,mo:t.mo+r.mo,fv:t.fv+r.fv,w:t.w+r.cur*r.ret}),{cur:0,yr:0,mo:0,fv:0,w:0});
-const out=[HCSV_COLS.map(q).join(',')].concat(rows.map(r=>[r.name,r.cat,r.cur,r.yr,r.mo,r.per,r.ret.toFixed(2),r.fv].map(q).join(',')));
-/* Total row: money columns are sums; Expected Return is the average weighted by Current Value (percentages cannot be added); Category and Addition Period are left blank */
-out.push(['Total','',T.cur,T.yr,T.mo,'',T.cur>0?(T.w/T.cur).toFixed(2):'',T.fv].map(q).join(','));
+const out=[HCSV_COLS.map(q).join(',')].concat(rows.map(r=>[r.name,r.cat,r.cur,r.yr,r.mo,r.per,r.retTxt,r.fv,r.edate,r.cmp,r.mfrom,r.yfrom,r.amon].map(q).join(',')));
+/* Total row: money columns are sums; Expected Return is the average weighted by Current Value (percentages cannot be added); Category, Addition Period, and holding-specific columns are left blank */
+out.push(['Total','',T.cur,T.yr,T.mo,'',T.cur>0?(T.w/T.cur).toFixed(2):'',T.fv,'','','','',''].map(q).join(','));
 return out.join('\r\n')}
 async function exportHoldings(){const say=m=>{try{toast(m)}catch(e){}};
 if(!S.assets.length){say('No holdings to export');return}
@@ -283,11 +284,11 @@ try{const url=URL.createObjectURL(new Blob([data],{type:'text/csv;charset=utf-8'
 text('Holdings CSV',csv)}/* last resort: show it to copy */
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#hcsv'))exportHoldings()});
 
-/* ===== Holdings: Import CSV (same 8 columns as Export CSV; Value at Retirement is calculated by the app and ignored) ===== */
+/* ===== Holdings: Import CSV (Export CSV columns; trailing columns and Value at Retirement are optional, older 8-column CSVs still import) ===== */
 const HIMP_TPL=[HCSV_COLS.join(','),
-'Sample Equity SIP,Equity,500000,0,25000,till Mar 2035,12.00,',
-'Sample PPF,Retirement,300000,150000,0,till Apr 2035,7.10,',
-'Sample Bank FD,Fixed income,200000,0,0,Matures Mar 2030,7.00,'].join('\r\n');
+'Sample Equity SIP,Equity,500000,0,25000,till Mar 2035,12.00,,'+todayStr()+',monthly,,,' ,
+'Sample PPF,Retirement,300000,150000,0,till Apr 2035,7.10,,'+todayStr()+',ppf,,,Apr',
+'Sample Bank FD,Fixed income,200000,0,0,Matures Mar 2030,7.00,,'+todayStr()+',annual,,,'].map(l=>l.trim()).join('\r\n');
 function csvParse(t){t=String(t==null?'':t).replace(/^\uFEFF/,'');const f0=t.split(/\r\n|\r|\n/)[0]||'',dl=f0.includes(',')?',':f0.includes(';')?';':f0.includes('\t')?'\t':',',rows=[];let r=[],c='',q=false;
 for(let i=0;i<t.length;i++){const ch=t[i];
 if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}
@@ -307,12 +308,19 @@ if(mo>=0){let y=+m[3],mm=mo+1;if(m[1]&&+m[1]===1){mm--;if(mm<1){mm=12;y--}}o.end
 else if((m=/(?:till|until)?\s*\b(\d{4})-(\d{1,2})\b/i.exec(t))&&+m[2]>=1&&+m[2]<=12)o.end={y:+m[1],m:+m[2]};
 else if((m=/(?:till|until)\s+(\d{4})\b/i.exec(t)))o.end={y:+m[1],m:0};
 return o}
-function hImpParse(text,mode){const rows=csvParse(text),R={add:[],upd:[],skip:[],err:[],fatal:''};
+function hDate(s){s=String(s==null?'':s).trim();if(!s)return'';const m=/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/.exec(s);if(!m)return null;const ymd=m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0');return vd(ymd)||null}
+function hCmp(s){s=String(s==null?'':s).trim().toLowerCase().replace(/\s+/g,' ');if(!s)return'';if(s==='ppf'||s==='ppf style'||s==='epf')return'ppf';if(s==='annual'||s==='annual compounding'||s==='yearly')return'annual';if(s==='monthly'||s==='monthly compounding')return'monthly';if(s==='oa'||s==='on opening + additions'||s==='opening + additions'||s==='opening+additions')return'oa';return null}
+function hMon(s){s=String(s==null?'':s).trim();if(!s)return'';let m=/^(\d{4})[-/](\d{1,2})$/.exec(s);if(m){const ym=m[1]+'-'+m[2].padStart(2,'0');return vm(ym)||null}m=/^([A-Za-z]{3})[A-Za-z]*\.?,?\s+(\d{4})$/.exec(s);if(m){const mi=MSN.findIndex(n=>n.toLowerCase()===m[1].toLowerCase());if(mi>=0)return m[2]+'-'+String(mi+1).padStart(2,'0')}return null}
+function hYear(s){s=String(s==null?'':s).trim();if(!s)return'';const m=/^(\d{4})(?:[-/]\d{1,2})?$/.exec(s);if(!m)return null;const y=+m[1];return y>=1990&&y<=2200?y+'-01':null}
+function hAmon(s){s=String(s==null?'':s).trim();if(!s)return 0;if(/^\d{1,2}$/.test(s)){const n=+s;return n>=1&&n<=12?n:null}const m=/^([A-Za-z]{3})[A-Za-z]*\.?$/.exec(s);if(m){const mi=MSN.findIndex(n=>n.toLowerCase()===m[1].toLowerCase());if(mi>=0)return mi+1}return null}
+function hImpParse(text,mode){const rows=csvParse(text),R={add:[],upd:[],skip:[],err:[],warn:[],fatal:''};
 if(rows.length<2){R.fatal='No data rows found. The first row must be the column headings, then one holding per row.';return R}
 const H=rows[0].map(h=>String(h).trim().toLowerCase().replace(/\s+/g,' ')),col=(...n)=>H.findIndex(h=>n.includes(h)),
-ci={name:col('holding name','name','holding'),cat:col('category'),cur:col('current value','current'),yr:col('yearly addition','yearly add'),mo:col('monthly addition','monthly add'),per:col('addition period','period'),ret:col('expected return (%)','expected return','return (%)','return')};
+ci={name:col('holding name','name','holding'),cat:col('category'),cur:col('current value','current'),yr:col('yearly addition','yearly add'),mo:col('monthly addition','monthly add'),per:col('addition period','period'),ret:col('expected return (%)','expected return','return (%)','return'),edate:col('balance as of','balance date','as of date','as of','edate'),cmp:col('compounding','interest calculation','compounding method','cmp'),mfrom:col('monthly from','monthly addition from','sip from','mfrom'),yfrom:col('yearly from','yearly addition from','yfrom'),amon:col('paid in month','deposit month','yearly month','amon')};
 if(ci.name<0||ci.cur<0){R.fatal='The headings must include "Holding Name" and "Current Value". Download the template to see all columns.';return R}
-const cell=(r,k)=>k<0?'':String(r[k]==null?'':r[k]).trim(),start=S.start,rY=start+Math.max(0,S.ret-S.members[0].age),eIx=start*12+3,seen={},room=60-S.assets.length;let adds=0;
+const today=todayStr();
+if(ci.edate<0)R.warn.push('This CSV has no "Balance As Of" column. New holdings will use today ('+today+'); replaced holdings will keep their existing date.');
+const cell=(r,k)=>k<0?'':String(r[k]==null?'':r[k]).trim(),start=S.start,rY=start+Math.max(0,S.ret-S.members[0].age),seen={},room=60-S.assets.length;let adds=0;
 rows.slice(1).forEach((r,ri)=>{const row=ri+2,name=cell(r,ci.name),bad=m=>R.err.push({row,name:name||'(no name)',msg:m});
 if(/^total$/i.test(name)&&!cell(r,ci.cat))return;/* the Total row written by Export CSV */
 const catRaw=cell(r,ci.cat),perTxt=cell(r,ci.per);
@@ -325,17 +333,25 @@ if(cur==null||Number.isNaN(cur)||cur<0){bad('Current Value must be a number, 0 o
 if((yr!=null&&(Number.isNaN(yr)||yr<0))||(mo!=null&&(Number.isNaN(mo)||mo<0))){bad('Yearly and Monthly Addition must be numbers, 0 or more.');return}
 if(rt==null||Number.isNaN(rt)||rt<0||rt>50){bad('Expected Return (%) must be a number from 0 to 50.');return}
 if(cur>1e12||(yr||0)>1e12||(mo||0)>1e12){bad('Amounts cannot exceed 1,00,000 crore.');return}
+const edRaw=hDate(cell(r,ci.edate)),cmpRaw=hCmp(cell(r,ci.cmp)),mfRaw=hMon(cell(r,ci.mfrom)),yfRaw=hYear(cell(r,ci.yfrom)),amRaw=hAmon(cell(r,ci.amon));
+if(edRaw===null){bad('Balance As Of must be a valid date (YYYY-MM-DD).');return}
+if(cmpRaw===null){bad('Compounding must be annual, monthly, ppf, or oa.');return}
+if(mfRaw===null){bad('Monthly From must be a valid month (YYYY-MM).');return}
+if(yfRaw===null){bad('Yearly From must be a valid year (1990–2200).');return}
+if(amRaw===null){bad('Paid In Month must be a month name or number (1–12).');return}
+const ex=S.assets.findIndex(x=>x.name.toLowerCase()===name.toLowerCase()),isRep=ex>=0&&!S.assets[ex].type&&mode==='replace',exA=isRep?S.assets[ex]:null;
 let cat=CATS.find(c=>c.toLowerCase()===catRaw.toLowerCase()),note='';if(!cat){cat='Other';if(catRaw)note='category "'+catRaw+'" not found, set to Other'}
-const add=yr||0,madd=mo||0,P=hPer(perTxt);let amon=4,mto='',yto='',kind='';
-if(add>0&&madd>0)kind='both';else if(add>0)kind='yearly';else if(madd>0)kind='monthly';
-if(madd>0){const e=P.end;mto=e?e.y+'-'+String(e.m||3).padStart(2,'0'):rY+'-03'}
-if(add>0){const e=P.end;if(e&&e.m)amon=e.m;yto=e?e.y+'-12':(amon>=4?rY-1:rY)+'-12'}
-const edate=start+'-04-01',y=yrsOf({madd,add,mto,yto},S);
-const n=A(0,name,cat,cur,add,rt/100,Math.round(y),undefined,madd,amon,edate,undefined,'',mto,undefined,false,0,'','',kind,'',yto,P.mat,[]);
-if(madd>0&&mIx(mto)<eIx){bad('Monthly addition ends before the balance date (Apr '+start+').');return}
-if(add>0){let c=0;for(let q=2;q<=Math.min(61,n.yrs);q++){const z=fyInfo(n,S,q);if(z.act&&z.yp)c++}if(!c){bad('No yearly deposit falls between Apr '+start+' and the end date in Addition Period.');return}}
-if(P.mat&&(P.mat<=start||P.mat>2200)){bad('Maturity year must be after '+start+' and not beyond 2200.');return}
-const ex=S.assets.findIndex(x=>x.name.toLowerCase()===name.toLowerCase());
+const add=yr||0,madd=mo||0,P=hPer(perTxt);let amon=4,mfrom='',mto='',yfrom='',yto='',kind='';
+if(add>0&&madd>0)kind='both';else if(add>0)kind='yearly';else if(madd>0)kind='monthly';else if(isRep&&exA.kind)kind=exA.kind;
+if(madd>0){const e=P.end;mto=e?e.y+'-'+String(e.m||3).padStart(2,'0'):rY+'-03';mfrom=mfRaw||(isRep&&exA.madd>0&&exA.mfrom&&mIx(exA.mfrom)<=mIx(mto)?exA.mfrom:'')}
+if(add>0){const e=P.end;amon=amRaw||(e&&e.m?e.m:(isRep&&exA.amon?exA.amon:4));yto=e?e.y+'-12':(amon>=4?rY-1:rY)+'-12';yfrom=yfRaw||(isRep&&exA.add>0&&exA.yfrom&&mIx(exA.yfrom)<=mIx(yto)?exA.yfrom:'')}
+const edate=edRaw||(isRep&&exA.edate?exA.edate:today),e0=entry({edate},S),eIx=e0.y*12+e0.mo-1;
+const cmp=cmpRaw||(isRep&&exA.cmp?exA.cmp:undefined),icr=cmp===undefined?undefined:cmp==='ppf';
+const y=yrsOf({madd,add,mto,yto},S);
+const n=A(0,name,cat,cur,add,rt/100,Math.round(y),undefined,madd,amon,edate,icr,mfrom,mto,cmp,false,0,'','',kind,yfrom,yto,P.mat,[]);
+if(madd>0){if(mIx(mfrom)!=null&&mIx(mfrom)>mIx(mto)){bad('Monthly From cannot be after Monthly Addition end month.');return}if(mIx(mfrom)!=null&&mIx(mfrom)<eIx){bad('Monthly From cannot be before the Balance As Of month ('+MSN[e0.mo-1]+' '+e0.y+').');return}if(mIx(mto)<eIx){bad('Monthly addition ends before the balance date ('+MSN[e0.mo-1]+' '+e0.y+').');return}}
+if(add>0){if(mIx(yfrom)!=null&&Math.floor(mIx(yfrom)/12)<e0.y){bad('Yearly From cannot be before the Balance As Of year ('+e0.y+').');return}if(mIx(yfrom)!=null&&mIx(yfrom)>mIx(yto)){bad('Yearly From cannot be after the end year in Addition Period.');return}let c=0;for(let q=2;q<=Math.min(61,n.yrs);q++){const z=fyInfo(n,S,q);if(z.act&&z.yp)c++}if(!c){bad('No yearly deposit falls between '+MSN[e0.mo-1]+' '+e0.y+' and the end date in Addition Period.');return}}
+if(P.mat&&(P.mat<=e0.y||P.mat>2200)){bad('Maturity year must be after '+e0.y+' and not beyond 2200.');return}
 if(ex>=0){if(S.assets[ex].type){R.skip.push({row,name,msg:'automatic holding with the same name'});return}
 if(mode!=='replace'){R.skip.push({row,name,msg:'already exists (kept as it is)'});return}R.upd.push({row,name,asset:n,idx:ex,note});return}
 if(adds>=room){bad('Over the limit of 60 holdings.');return}adds++;R.add.push({row,name,asset:n,idx:-1,note})});
@@ -351,8 +367,8 @@ catch(e){if(e&&e.code==='declined')return;if(e&&e.code==='rate_limited'){toast('
 try{const url=URL.createObjectURL(new Blob([data],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);toast('Downloaded '+name);return}catch(e){}
 text(name,csv)}
 function importHoldings(){
-open(`<h2>Import holdings from CSV</h2><p class="mu">Use the same columns as <b>Export CSV</b>: Holding Name, Category, Current Value, Yearly Addition, Monthly Addition, Addition Period, Expected Return (%), Value at Retirement. Only Holding Name, Current Value and Expected Return are required. Value at Retirement is calculated by the app and ignored.</p>
-<p class="mu">Addition Period can be written like <b>till Mar 2035</b> (the last month of the additions) and, for maturing holdings, <b>Matures Mar 2030</b>. Leave it empty to run additions until retirement. A file saved by Export CSV imports as it is.</p>
+open(`<h2>Import holdings from CSV</h2><p class="mu">Use the same columns as <b>Export CSV</b>. Only <b>Holding Name</b>, <b>Current Value</b> and <b>Expected Return (%)</b> are required. Optional columns — <b>Balance As Of</b> (YYYY-MM-DD), <b>Compounding</b> (annual, monthly, ppf or oa), <b>Monthly From</b> (YYYY-MM), <b>Yearly From</b> (YYYY) and <b>Paid In Month</b> — preserve full calculation details on re-import. Value at Retirement is calculated by the app and ignored.</p>
+<p class="mu">Addition Period can be written like <b>till Mar 2035</b> (the last month of the additions) and, for maturing holdings, <b>Matures Mar 2030</b>. Leave it empty to run additions until retirement. Older 8-column CSV files still import cleanly (missing Balance As Of defaults to today for new holdings and keeps the existing date when replacing).</p>
 <div class="tb" style="justify-content:flex-start;gap:8px;flex-wrap:wrap"><input type="file" id="hif" accept=".csv,text/csv,text/plain" aria-label="Choose a CSV file"><button type="button" id="hit">Download template</button></div>
 <div class="hf1" style="margin:10px 0"><label for="him">If a holding with the same name already exists</label><select id="him"><option value="skip">Keep the existing one (skip the row)</option><option value="replace">Replace it with the CSV row (notes are kept)</option></select></div>
 <textarea id="hix" rows="7" placeholder="…or paste the CSV text here" aria-label="CSV text" style="width:100%;font:12px/1.4 var(--ff)"></textarea>
@@ -364,6 +380,7 @@ function pre(){const t=ta.value;go.disabled=true;R=null;if(!t.trim()){pv.innerHT
 R=hImpParse(t,$('#him').value);if(R.fatal){pv.innerHTML='<div class="hw">'+esc(R.fatal)+'</div>';R=null;return}
 const n=R.add.length+R.upd.length;go.disabled=!n;
 pv.innerHTML='<div class="pvbox"><b>'+R.add.length+'</b> to add · <b>'+R.upd.length+'</b> to update · <b>'+R.skip.length+'</b> skipped · <b>'+R.err.length+'</b> with errors'+(n?'':'<div class="mu">Nothing can be imported yet.</div>')+'</div>'
++(R.warn&&R.warn.length?'<div class="hw" style="margin-top:6px">'+R.warn.map(w=>esc(w)).join('<br>')+'</div>':'')
 +(R.err.length?'<div class="hw" style="margin-top:6px"><b>Not imported (fix and try again):</b>'+L(R.err)+'</div>':'')+(R.skip.length?'<div class="mu" style="margin-top:6px"><b>Skipped:</b>'+L(R.skip)+'</div>':'')
 +(R.add.concat(R.upd).some(x=>x.note)?'<div class="mu" style="margin-top:6px"><b>Notes:</b>'+L(R.add.concat(R.upd).filter(x=>x.note).map(x=>({row:x.row,name:x.name,msg:x.note})))+'</div>':'')}
 ta.addEventListener('input',pre);$('#him').addEventListener('change',pre);
@@ -371,7 +388,7 @@ $('#hif').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0
 $('#hit').onclick=()=>hSaveCsv('Vriddhi-Holdings-Import-Template.csv',HIMP_TPL);
 $('#cn').onclick=()=>dg.close();
 go.onclick=()=>{if(!R)return;const r=R;dg.close();hImpApply(r)}}
-document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#hcsvi'))importHoldings()});
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#hcsvi,[data-hcsvi]'))importHoldings()});
 document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('#hg,[data-gh],[data-gh-all]');if(!c)return;const h=document.getElementById('hr');if(!h)return;
 if(c.id==='hg'){UI.g=!UI.g;try{localStorage.setItem('vr-grp',UI.g?'1':'0')}catch(x){}render();return}
 else if(c.hasAttribute('data-gh-all')){UI.gc=UI.gc||{};S.assets.forEach(x=>{UI.gc[x.cat]=c.dataset.ghAll!=='expand'})}
