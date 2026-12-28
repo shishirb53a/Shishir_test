@@ -6,12 +6,12 @@ month:{fixed:['year','v','tot'],defaultVisible:['age','roi','add','int','pay','t
 int:{fixed:['year','open','close'],defaultVisible:['add','v','int','mi','roi'],optional:['a','age']},
 vdate:{fixed:['name','val'],defaultVisible:['cat','pct','basis'],optional:[]}};
 var LAB={
-year:{year:'Year (as on)',v:"Holding\u2019s value (\u20b9 L)",tot:'Year end balance',age:'Ages',int:'Yearly income',mi:'Monthly income',pay:'Policy payouts',ti:'Total income',roi:'Blended ROI',add:'Amount deposited',a:'S.No',chg:'Change (\u20b9 L)',hi:'Total (\u0939\u093f\u0928\u094d\u0926\u0940)',s:'Child stage columns'},
+year:{year:'Year (as on)',v:"Holding\u2019s value (\u20b9 L)",tot:'Year end balance',age:'Ages',int:'Yearly income',mi:'Monthly income',pay:'Total policy payouts',ti:'Total income',roi:'Blended ROI',add:'Amount deposited',a:'S.No',chg:'Change (\u20b9 L)',hi:'Total (\u0939\u093f\u0928\u094d\u0926\u0940)',s:'Child stage columns'},
 month:{year:'Month',v:"Holding\u2019s value (\u20b9 L)",tot:'Month end balance',age:'Ages',roi:'Blended ROI',add:'Amount deposited',int:'Interest earned',pay:'Policy payout',ti:'Total income',a:'S.No',chg:'Change (\u20b9 L)',hi:'Total (\u0939\u093f\u0928\u094d\u0926\u0940)',fy:'Financial year',s:'Child stage columns'},
 int:{year:'Financial year',open:'Opening balance',close:'Closing balance',add:'Additions',v:"Holding\u2019s interest",int:'Interest earned',mi:'Monthly income',roi:'Yield on opening',a:'S.No',age:'Age'},
 vdate:{name:'Holding',val:'Value on date',cat:'Category',pct:'% of total',basis:'Basis'}};
 var NAME={year:'Annual Portfolio Projection',month:'Monthly Portfolio Projection',int:'Interest & Income Statement',vdate:'Value on Date'};
-var CL={year:{'Blended ROI':'roi','Yearly income':'int','Monthly income':'mi','Policy payouts':'pay','Total income':'ti','Amount deposited':'add','Yearly change':'chg'},
+var CL={year:{'Blended ROI':'roi','Yearly income':'int','Monthly income':'mi','Policy payouts':'pay','Total policy payouts':'pay','Total income':'ti','Amount deposited':'add','Yearly change':'chg'},
 month:{'Blended ROI':'roi','Amount deposited':'add','Interest earned':'int','Policy payout':'pay','Total income':'ti','Monthly change':'chg'},
 int:{'Opening balance':'open','Additions':'add','Interest earned':'int','Monthly income':'mi','Yield on opening':'roi','Closing balance':'close','Year end balance':'close'}};
 var CK='fwt4-cols'+(window.__UK?'-'+window.__UK:''),P={};
@@ -40,8 +40,8 @@ function setPref(v,g,on){var t=tier(v,g);if(t==='fixed'||t==='other')return;P[v]
 function reset(v){delete P[v];delete O[v];persist();persistO()}
 function showAll(v){P[v]={};CFG[v].defaultVisible.concat(CFG[v].optional).forEach(function(g){setPref(v,g,true)});persist()}
 function hasPol(g){if(g!=='pay'&&g!=='ti')return true;var v=view(),pref=P[v]&&P[v][g];return !!((window.VRPolicy&&VRPolicy.hasPayouts('goal'))||pref===true)}
-/* Annual Projection's Monthly income = (yearly interest + total policy payouts payR + payL, when the Policy payouts column is visible) / 12. Dashboard Income at Retirement keeps recurring policy payouts (payRet = payR) separate from portfolio yield. */
-function annualMonthlyIncome(interest,pay,allm){var p=vis('year','pay')&&pay>0?pay:0;if(interest==null&&!p||allm&&!p)return null;return((allm?0:(interest||0))+p)/12}
+/* Monthly income = (yearly interest + recurring policy payouts payR, when the Policy payouts column is visible) / 12. One-off and maturity payouts (payL) are excluded so Dashboard and Annual Projection match. */
+function annualMonthlyIncome(interest,payR,allm){var p=vis('year','pay')&&payR>0?payR:0;if(interest==null&&!p||allm&&!p)return null;return((allm?0:(interest||0))+p)/12}
 function groups(v){var c=CFG[v];return c.fixed.concat(c.defaultVisible,c.optional).filter(hasPol)}
 /* put the movable column groups in the chosen order. Pinned columns keep their place; movable groups swap among the slots movable groups already occupy. */
 function reorderBlocks(blocks,v){var mv=DEFORD[v],slots=blocks.filter(function(b){return b.g&&mv.indexOf(b.g)>-1});if(slots.length<2)return null;

@@ -74,8 +74,8 @@ assert.ok(appSrc.includes("'Policy payouts':'#0891b2','Gratuity':'#7c3aed'"),
   'Policy payouts and Gratuity have distinct palette colors');
 assert.ok(appSrc.includes('const FALLBACK_COLS=') && appSrc.includes('usedCols.has(col)'),
   'Runtime Asset Allocation palette resolver deduplicates category colors');
-assert.ok(appSrc.includes('cr(py.m[y])') && appSrc.includes('Total received: ${cr(bs.polV)}'),
-  'Policy payouts footnote uses unified cr() formatting matching Asset Allocation bars');
+assert.ok(appSrc.includes('cr(py.m[y])') && appSrc.includes('Total policy payouts: ${f(polTot)}'),
+  'Policy payouts footnote uses unified cr() year breakdown and exact Total policy payouts label');
 assert.ok(appSrc.includes('const nodes=goalEarly?[mStart,mGoal,mRet]:[mStart,mRet,mGoal]'),
   'Timeline orders milestones chronologically across equal 0%/50%/100% positions');
 assert.ok(appSrc.includes('₹ ${v} Cr'),

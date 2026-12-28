@@ -103,7 +103,7 @@ assert.strictEqual(polD.payRet, 999999, 'D.payRet remains unchanged (next row)')
 const polInc = core.retiredRowIncome(polD);
 assert.strictEqual(polInc.payR, 240000, 'retiredRowIncome returns Retired row recurring policy payouts');
 const polHtml = vm.runInContext('d3', ctx)({ D: polD, rr: polD.rows[polD.ri], G: polSt.goal });
-assert.ok(polHtml.includes(ctx.cr(240000) + ' / yr policies'), 'Dashboard shows Retired row policy payouts');
+assert.ok(polHtml.includes('Yearly policy payouts: ' + ctx.f(240000)), 'Dashboard shows Retired row policy payouts');
 assert.ok(!polHtml.includes(ctx.cr(999999)), 'Dashboard does not show next row policy payouts');
 console.log('  ok   policy payouts on Dashboard match Retired row while D.payRet remains unchanged');
 

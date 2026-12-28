@@ -95,7 +95,7 @@ function mkState({ age, retAge, goal, val, ret, edate = TODAY, cmp = 'annual', e
 
 // 1. Source wiring checks (Rules 1, 2, 6)
 assert.ok(appSrc.includes('x.edate||(i==null?todayStr():'), 'New holding Balance As Of defaults to todayStr()');
-assert.ok(appSrc.includes('projRaw=(rr.totRaw!=null?rr.totRaw:rr.tot)'), 'Dashboard suggestion uses unrounded totRaw');
+assert.ok(appSrc.includes('projRaw=(rr.totRaw!=null?rr.totRaw:(rr.tot-(rr.polV||0)))+(rr.polV||0)'), 'Dashboard suggestion uses unrounded totRaw without double-counting polV');
 assert.ok(intSrc.includes('holdingAnnualYield('), 'Interest summary tile uses shared VRCalcCore.holdingAnnualYield');
 assert.ok(gppSrc.includes('expectedPlanRoi(S,D2)'), 'Client Compare uses shared VRCalcCore.expectedPlanRoi');
 

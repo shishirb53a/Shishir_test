@@ -485,20 +485,32 @@
     return o * (1 + (x.ret || 0) * elapsedDays / fyDays) + depDue;
   }
 
+  function recurringPolicyPayout(r) {
+    if (!r) return 0;
+    if (typeof r.payR === 'number' && Number.isFinite(r.payR)) return r.payR > 0 ? r.payR : 0;
+    const tot = r.pay > 0 ? r.pay : 0;
+    const lump = r.payL > 0 ? r.payL : 0;
+    return Math.max(0, tot - lump);
+  }
+
   function retiredRowIncome(D) {
     if (!D || !Array.isArray(D.rows) || !D.rows.length) {
-      return { yearly: 0, monthly: 0, pay: 0, payR: 0, year: null, hasRow: false };
+      return { yearly: 0, monthly: 0, pay: 0, payR: 0, payL: 0, totalYearly: 0, year: null, hasRow: false };
     }
     const rr = D.rows[D.ri];
     if (!rr || !(rr.a > 1)) {
-      return { yearly: 0, monthly: 0, pay: 0, payR: 0, year: rr ? rr.year : null, hasRow: false };
+      return { yearly: 0, monthly: 0, pay: 0, payR: 0, payL: 0, totalYearly: 0, year: rr ? rr.year : null, hasRow: false };
     }
     const yearly = (rr.chg || 0) - (rr.add || 0);
+    const payR = recurringPolicyPayout(rr);
+    const payL = rr.payL > 0 ? rr.payL : 0;
     return {
       yearly: yearly,
-      monthly: yearly / 12,
+      monthly: (yearly + payR) / 12,
       pay: rr.pay || 0,
-      payR: rr.payR || 0,
+      payR: payR,
+      payL: payL,
+      totalYearly: yearly + (rr.pay || 0),
       year: rr.year,
       hasRow: true
     };
@@ -508,6 +520,6 @@
     mIx: mIx, vm: vm, FYM: FYM, isRealDate: isRealDate, fyTotalDays: fyTotalDays, entry: entry, matOf: matOf, fyInfo: fyInfo, mcm: mcm,
     yrsOf: yrsOf, gratuity: gratuity, calculate: calculate, holdingAnnualYield: holdingAnnualYield,
     expectedPlanRoi: expectedPlanRoi, additionalInvestmentRequired: additionalInvestmentRequired,
-    valueOnDate: valueOnDate, retiredRowIncome: retiredRowIncome
+    valueOnDate: valueOnDate, recurringPolicyPayout: recurringPolicyPayout, retiredRowIncome: retiredRowIncome
   };
 })(window);

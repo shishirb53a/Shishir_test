@@ -153,11 +153,11 @@
     if (st && PFREQ[p.freq]) {
       var yrs = Math.min(60, Math.max(0, Math.round(+p.yrs) || 0)), n = PFREQ[p.freq] * yrs, step = PSTEP[p.freq];
       if (p.amt > 0) for (var k = 0; k < n; k++) { var t = pAt(st, k * step); out.push({ n: k + 1, ix: t.ix, date: t.date, amt: +p.amt, kind: 'payout' }); }
-      if (p.lump > 0 && yrs > 0) { var u = pAt(st, yrs * 12); out.push({ n: n + 1, ix: u.ix, date: u.date, amt: +p.lump, kind: 'lump' }); }
+      if (p.lump > 0 && yrs > 0) { var u = pAt(st, yrs * 12); out.push({ n: n + 1, ix: u.ix, date: u.date, amt: +p.lump, kind: 'lump', reinvested: p.reinvested === true || undefined }); }
     }
     (p && Array.isArray(p.maturities) ? p.maturities : []).forEach(function (m) {
       var d = pDate(m && m.date), amount = +m.amt;
-      if (d && amount > 0) out.push({ n: out.length + 1, ix: d.y * 12 + d.mo - 1, date: m.date, amt: amount, kind: 'maturity' });
+      if (d && amount > 0) out.push({ n: out.length + 1, ix: d.y * 12 + d.mo - 1, date: m.date, amt: amount, kind: 'maturity', reinvested: m.reinvested === true || undefined });
     });
     out.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : a.n - b.n; });
     out.forEach(function (e, i) { e.n = i + 1; });
@@ -260,10 +260,24 @@
     listOf(s).forEach(function (p) { schedule(p).forEach(function (e) { if (e.ix === ix) t += e.amt; }); });
     return t;
   }
-  /* payouts RECEIVED up to the end of plan row a (nothing for row 1): what the dashboard counts in the corpus */
+  /* payouts RECEIVED up to the end of plan row a (nothing for row 1): total payouts (recurring + one-time) */
   function receivedBy(s, a) {
     var t = 0;
     listOf(s).forEach(function (p) { schedule(p).forEach(function (e) { var r = rowOf(e.ix, s); if (r >= 2 && r <= a) t += e.amt; }); });
+    return t;
+  }
+  /* one-time / maturity payouts RECEIVED up to the end of plan row a that are not already reinvested in a holding */
+  function receivedLumpBy(s, a) {
+    var t = 0;
+    listOf(s).forEach(function (p) {
+      if (p && p.reinvested === true) return;
+      schedule(p).forEach(function (e) {
+        if (e.kind !== 'lump' && e.kind !== 'maturity') return;
+        if (e.reinvested === true) return;
+        var r = rowOf(e.ix, s);
+        if (r >= 2 && r <= a) t += e.amt;
+      });
+    });
     return t;
   }
   function receivedByDate(s, date) {
@@ -441,13 +455,16 @@
         var date = m && m.date, d = pDate(date), benefit = Math.round(num(m && m.amt, 0, 1e12, 0) * 100) / 100;
         if (!d || !(benefit > 0)) return;
         var canonicalDate = d.y + '-' + String(d.mo).padStart(2, '0') + '-' + String(d.d).padStart(2, '0');
-        maturities.push({ date: canonicalDate, amt: benefit });
+        var matEntry = { date: canonicalDate, amt: benefit };
+        if (m && m.reinvested === true) matEntry.reinvested = true;
+        maturities.push(matEntry);
       });
       maturities.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : a.amt - b.amt; });
       if (!(amt > 0 || lump > 0 || maturities.length || prem)) return; /* something must be paid in or out */
       var p = { id: id, name: name, amt: amt, freq: frq, start: startS, yrs: yrs, lump: lump,
                 note: String(x.note == null ? '' : x.note).replace(/\r\n?/g, '\n').trim().slice(0, 200),
                 ca: num(x.ca, 0, 9e12, 0) || undefined, ma: num(x.ma, 0, 9e12, 0) || undefined };
+      if (x.reinvested === true) p.reinvested = true;
       if (maturities.length) p.maturities = maturities;
       var insurer = String(x.insurer == null ? '' : x.insurer).replace(/\s+/g, ' ').trim().slice(0, 60); if (insurer) p.insurer = insurer;
       var no = String(x.no == null ? '' : x.no).replace(/\s+/g, ' ').trim().slice(0, 40); if (no) p.no = no;
@@ -595,7 +612,7 @@
     events: events, summary: summary, byFinancialYear: byFinancialYear, payoutMatrix: payoutMatrix,
     /* for other modules */
     usedBy: usedBy, setUsedBy: setUsedBy, hasPayouts: hasPayouts,
-    applyToRows: applyToRows, monthPayout: monthPayout, receivedBy: receivedBy, receivedByDate: receivedByDate,
+    applyToRows: applyToRows, monthPayout: monthPayout, receivedBy: receivedBy, receivedLumpBy: receivedLumpBy, receivedByDate: receivedByDate,
     receivedByYear: receivedByYear, planStreams: planStreams,
     /* policies shared with the open Goal / Retirement Planner client (whether or not they have payouts yet) */
     linkedPolicies: function (who) { return policiesFor(who).slice(); }
