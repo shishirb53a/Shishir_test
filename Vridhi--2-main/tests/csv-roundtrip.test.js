@@ -21,6 +21,7 @@ function sliceBetween(startRe, endRe) {
 // Extract exact runtime helpers from app.js so we test real code, not a copy.
 const snippets = [
   lines.slice(11, 38).join('\n'),   // todayStr, cmClean, PFRE, MNL, A, mIx, vm, MSN, mfmt, mwT, yrsOf, ...
+  lines.find((l) => l.startsWith('const yrsLeft=')),
   sliceBetween(/^function gpProfileBanner/, /^document\.addEventListener\('click',function\(e\)\{var t=e\.target\.closest&&e\.target\.closest\('\[data-wel-add\]'\)/),
   sliceBetween(/^const HCSV_COLS=/, /^async function exportHoldings/),
   sliceBetween(/^const HIMP_TPL=/, /^async function hSaveCsv/)

@@ -485,10 +485,29 @@
     return o * (1 + (x.ret || 0) * elapsedDays / fyDays) + depDue;
   }
 
+  function retiredRowIncome(D) {
+    if (!D || !Array.isArray(D.rows) || !D.rows.length) {
+      return { yearly: 0, monthly: 0, pay: 0, payR: 0, year: null, hasRow: false };
+    }
+    const rr = D.rows[D.ri];
+    if (!rr || !(rr.a > 1)) {
+      return { yearly: 0, monthly: 0, pay: 0, payR: 0, year: rr ? rr.year : null, hasRow: false };
+    }
+    const yearly = (rr.chg || 0) - (rr.add || 0);
+    return {
+      yearly: yearly,
+      monthly: yearly / 12,
+      pay: rr.pay || 0,
+      payR: rr.payR || 0,
+      year: rr.year,
+      hasRow: true
+    };
+  }
+
   root.VRCalcCore = {
     mIx: mIx, vm: vm, FYM: FYM, isRealDate: isRealDate, fyTotalDays: fyTotalDays, entry: entry, matOf: matOf, fyInfo: fyInfo, mcm: mcm,
     yrsOf: yrsOf, gratuity: gratuity, calculate: calculate, holdingAnnualYield: holdingAnnualYield,
     expectedPlanRoi: expectedPlanRoi, additionalInvestmentRequired: additionalInvestmentRequired,
-    valueOnDate: valueOnDate
+    valueOnDate: valueOnDate, retiredRowIncome: retiredRowIncome
   };
 })(window);

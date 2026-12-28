@@ -20,6 +20,8 @@ const d3Block = lines.slice(d3Start, d3Start + 2).join('\n');
 const d2Start = lines.findIndex((l) => l.startsWith('function d2('));
 const d2End = lines.findIndex((l, i) => i > d2Start && l.startsWith('function gpProfileBanner('));
 const d2Block = lines.slice(d2Start, d2End).join('\n');
+const gpEnd = lines.findIndex((l, i) => i > d2End && l.startsWith('function gpEmpty('));
+const gpBlock = lines.slice(d2End, gpEnd).join('\n');
 
 assert.ok(yrsLeftLine && ymLine && dtLine && dzGoalStart >= 0 && d3Start >= 0 && d2Start >= 0 && d2End > d2Start,
   'Located Dashboard duration helpers and renderers in app.js');
@@ -40,11 +42,13 @@ function runWithDate(isoDate, state, c, assets) {
   FakeDate.prototype = RealDate.prototype;
 
   const ctx = {
+    window: {},
     Date: FakeDate,
     Math, Number, String, Array, Object,
     S: state,
-    UI: { ab: 'now' },
+    UI: { ab: 'now', tab: 'Dashboard' },
     CC: {},
+    PC: null,
     VRPolicy: { hasPayouts: () => false },
     UN: (_k, v) => v,
     DLC: () => 'en-IN',
@@ -54,9 +58,9 @@ function runWithDate(isoDate, state, c, assets) {
     addInfo: () => ({ tot: 0, sub: 'no additions planned', tip: '' })
   };
   vm.createContext(ctx);
-  vm.runInContext([ymLine, dtLine, yrsLeftLine, dzGoalBlock, d3Block, d2Block].join('\n'), ctx);
+  vm.runInContext([ymLine, dtLine, yrsLeftLine, dzGoalBlock, d3Block, d2Block, gpBlock].join('\n'), ctx);
   const fullC = Object.assign({
-    D: { ri: c.yr, incT: 0, payRet: 0 },
+    D: { ri: c.yr, incT: 0, payRet: 0, rows: assets.rows },
     R: assets.rows,
     r0: assets.rows[0],
     rr: assets.rows[c.yr],
@@ -65,12 +69,13 @@ function runWithDate(isoDate, state, c, assets) {
     t: c.t,
     tm: c.tm
   });
-  const fns = vm.runInContext('({ yrsLeft, dzGoal, d3, d2 })', ctx);
+  const fns = vm.runInContext('({ yrsLeft, dzGoal, d3, d2, gpProfileBanner })', ctx);
   return {
     card: fns.yrsLeft(fullC),
     short: fns.yrsLeft(fullC, 1),
     d3Html: fns.d3(fullC),
     d2Html: fns.d2(fullC),
+    gpHtml: fns.gpProfileBanner(),
     goal: fns.dzGoal(fullC)
   };
 }
@@ -78,6 +83,7 @@ function runWithDate(isoDate, state, c, assets) {
 function mkState(age, ret, start = 2026, end = 2070) {
   return {
     start, end, ret, goal: 50000000,
+    gpp: { active: 'c1', profiles: { c1: { name: 'QA', d: {} } } },
     members: [{ id: 1, name: 'QA', role: 'Self', age }],
     assets: [{ id: 1, name: 'Base', cat: 'Equity', value: 1000000 }]
   };
@@ -101,8 +107,10 @@ for (const [age, ret, cardExp, tlExp] of [
   assert.strictEqual(out.card, cardExp, `${age}->${ret} card`);
   assert.ok(out.d3Html.includes(`>${cardExp}<`), `${age}->${ret} card HTML shows ${cardExp}`);
   assert.ok(out.d2Html.includes(`<span>${tlExp}</span>`), `${age}->${ret} timeline HTML shows ${tlExp}`);
+  const bnExp = `In ${out.short.replace(/^\+/, '')} (${2026 + yr})`;
+  assert.ok(out.gpHtml.includes(`<span>${bnExp}</span>`), `${age}->${ret} profile banner HTML shows ${bnExp}`);
 }
-console.log('  ok   all three 28 Dec 2026 cases match between Retirement Date card and Timeline');
+console.log('  ok   all three 28 Dec 2026 cases match between Retirement Date card, Timeline, and Profile Banner');
 
 // 2. Boundary cases: <1 month, exactly 1 year, and either side of 1 April
 const boundaries = [
