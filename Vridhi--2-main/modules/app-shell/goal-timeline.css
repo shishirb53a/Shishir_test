@@ -31,7 +31,7 @@ html body .fh-inctbl tfoot tr{background:var(--ds-tbl-tot-bg,color-mix(in srgb,v
 html body .fh-inctbl tfoot th,html body .fh-inctbl tfoot td{font-weight:800;border-bottom:0;padding:9px 6px}
 html body .fh-lumptw{overflow-x:auto;margin:8px 0}
 html body .fh-lumptbl{width:100%;min-width:0;border-collapse:collapse;font-size:12px;table-layout:fixed;font-variant-numeric:tabular-nums}
-html body .fh-lumptbl col.c1{width:15%}html body .fh-lumptbl col.c2{width:15%}html body .fh-lumptbl col.c3{width:9%}html body .fh-lumptbl col.c4{width:12%}html body .fh-lumptbl col.c5{width:14%}html body .fh-lumptbl col.c6{width:12%}html body .fh-lumptbl col.c7{width:23%}
+html body .fh-lumptbl col.c1{width:14%}html body .fh-lumptbl col.c2{width:14%}html body .fh-lumptbl col.c3{width:9%}html body .fh-lumptbl col.c4{width:11%}html body .fh-lumptbl col.c5{width:14%}html body .fh-lumptbl col.c6{width:12%}html body .fh-lumptbl col.c7{width:26%}
 html body .fh-lumptbl th,html body .fh-lumptbl td{padding:8px 6px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:middle;overflow-wrap:anywhere}
 html body .fh-lumptbl :is(th,td):nth-child(n+2):nth-child(-n+5){text-align:right}
 html body .fh-lumptbl :is(th,td):nth-child(6){padding-left:10px}
@@ -43,7 +43,7 @@ html body .fh-lumptbl td.fh-lump-auto{background:color-mix(in srgb,var(--mu) 8%,
 html body .fh-lumptbl tr.is-edit td.fh-lump-auto{background:color-mix(in srgb,var(--ds-accent,var(--ac,#2563eb)) 10%,transparent);color:var(--tx)}
 html body .fh-lumptbl tfoot tr{background:var(--ds-tbl-tot-bg,color-mix(in srgb,var(--mu) 6%,var(--card)));border-top:1.5px solid var(--ds-border-strong,var(--bd))}
 html body .fh-lumptbl tfoot th,html body .fh-lumptbl tfoot td{font-weight:800;border-bottom:0;padding:9px 6px}
-html body .fh-lumptbl .fh-act{white-space:nowrap}
+html body .fh-lumptbl .fh-act{white-space:nowrap;padding:8px 4px}
 html body .fh-auto-chip{display:inline-block;margin-left:4px;padding:0 6px;border:1px solid var(--bd);border-radius:99px;color:var(--mu);font-size:10px;font-weight:800;text-transform:uppercase;vertical-align:middle}
 html body .fh-lump-empty{display:flex;flex-direction:column;gap:4px;margin:8px 0;padding:14px 16px;border:1px dashed var(--bd);border-radius:12px;background:color-mix(in srgb,var(--mu) 4%,var(--card));color:var(--mu);font-size:12px;line-height:1.45}
 html body .fh-lump-empty b{color:var(--tx);font-size:13px;font-weight:700}
@@ -58,6 +58,7 @@ html body .fh-lumpsummary small{display:block;color:var(--mu)}
 html body .fh-chk{font-size:10.5px;font-weight:800;text-transform:uppercase;border:1px solid #be123c;border-radius:99px;padding:1px 6px;margin-left:4px}
 html body .fh-act{white-space:nowrap;text-align:right}
 html body .fh-act button{height:28px;min-height:28px;padding:0 10px;margin-left:4px;border:1px solid var(--bd);border-radius:6px;background:var(--card);color:var(--tx);font:inherit;font-size:12px;font-weight:600;line-height:1;cursor:pointer;transition:background-color .15s ease,border-color .15s ease,color .15s ease}
+html body .fh-act button:first-child{margin-left:0}
 html body .fh-act button:hover,html body .fh-act button:focus-visible{background:color-mix(in srgb,var(--tx) 5%,var(--card));border-color:color-mix(in srgb,var(--tx) 25%,var(--bd))}
 html body .fh-act button.d{color:#be123c;background:transparent;border-color:color-mix(in srgb,#be123c 24%,var(--bd))}
 html body .fh-act button.d:hover,html body .fh-act button.d:focus-visible{background:color-mix(in srgb,#be123c 9%,var(--card));border-color:color-mix(in srgb,#be123c 55%,var(--bd))}

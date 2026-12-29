@@ -563,6 +563,31 @@ ${panel("weddings", `<div class="fh-plan fh-cw"><div class="fh-hrow">${childPill
     setLumpValues(count, ["", "", "", "", "keep"]);
     FH.v.lumpCount = String(count - 1);
   }
+  function dropLumpIn(v, k) {
+    const count = FHE.lumpSumCount(v);
+    if (k < 1 || k > count) return;
+    for (let index = k; index < count; index++)
+      LUMP_PARTS.forEach(part => { v[part + index] = String(v[part + (index + 1)] == null ? "" : v[part + (index + 1)]); });
+    ["", "", "", "", "keep"].forEach((val, i) => { v[LUMP_PARTS[i] + count] = val; });
+    v.lumpCount = String(count - 1);
+  }
+  function insertLumpIn(v, k, vals) {
+    const count = FHE.lumpSumCount(v);
+    const pos = Math.max(1, Math.min(k, count + 1));
+    for (let index = count; index >= pos; index--)
+      LUMP_PARTS.forEach(part => { v[part + (index + 1)] = String(v[part + index] == null ? "" : v[part + index]); });
+    LUMP_PARTS.forEach((part, i) => { v[part + pos] = String(vals[i] == null ? "" : vals[i]); });
+    v.lumpCount = String(count + 1);
+  }
+  function persistSavedLumpOnly(sv) {
+    sv.t = Date.now();
+    const P = typeof NS.fhpEnsure === "function" ? NS.fhpEnsure() : null;
+    if (P && P.profiles && P.profiles[P.active]) {
+      P.profiles[P.active].v = Object.assign({}, sv.v);
+      P.profiles[P.active].t = sv.t;
+    }
+    if (typeof save === "function") save();
+  }
   function finishLump(k) {                                                // Done: check this row, then close the editor
     const row = FHE.lumpSumRows(FH.v).find(item => item.k === k), issues = row ? lumpIssues(k, row) : {};
     const need = [["lumpAmount", "Enter the lump sum amount."], ["lumpYear", "Choose the year the lump sum is received."]];
@@ -577,19 +602,49 @@ ${panel("weddings", `<div class="fh-plan fh-cw"><div class="fh-hrow">${childPill
   }
   function cancelLump(k) { dropLump(k); FH.lumpEdit = 0; FH.lumpNew = 0; dirty(); renderLumpSumTable(); updateLive(); focusLump("#fh-lumpadd"); }
   function deleteLumpSum(k) {
-    FH.lumpUndo = { k, vals: lumpValues(k), name: lumpName(k) };
+    const sv = typeof NS.savedState === "function" ? NS.savedState() : null;
+    const svCount = sv ? FHE.lumpSumCount(sv.v) : 0;
+    const hadSavedRow = !!(sv && k >= 1 && k <= svCount && k !== FH.lumpNew);
+    const svVals = hadSavedRow ? LUMP_PARTS.map(part => sv.v[part + k]) : null;
+    const wasClean = FH.mode === "done";
+    FH.lumpUndo = { k, vals: lumpValues(k), svVals, name: lumpName(k) };
     dropLump(k); FH.lumpEdit = 0; FH.lumpNew = 0;
-    dirty(); renderLumpSumTable(); updateLive();
+    if (hadSavedRow) {
+      if (wasClean && FHE.validateAll(FH.v).length === 0 && typeof NS.persist === "function") {
+        NS.persist();
+      } else {
+        dirty();
+        dropLumpIn(sv.v, k);
+        persistSavedLumpOnly(sv);
+      }
+    } else {
+      dirty();
+    }
+    renderLumpSumTable(); updateLive();
     focusLump("#fh-lumpundo");
   }
   function undoLumpDelete() {
     const u = FH.lumpUndo; if (!u) return;
     FH.lumpUndo = null;
-    const count = lumpCount();
-    for (let index = count; index >= u.k; index--) setLumpValues(index + 1, lumpValues(index));
-    setLumpValues(u.k, u.vals);
-    FH.v.lumpCount = String(count + 1);
-    dirty(); renderLumpSumTable(); updateLive();
+    const wasClean = FH.mode === "done";
+    insertLumpIn(FH.v, u.k, u.vals);
+    if (u.svVals) {
+      const sv = typeof NS.savedState === "function" ? NS.savedState() : null;
+      if (sv) {
+        if (wasClean && FHE.validateAll(FH.v).length === 0 && typeof NS.persist === "function") {
+          NS.persist();
+        } else {
+          dirty();
+          insertLumpIn(sv.v, u.k, u.svVals);
+          persistSavedLumpOnly(sv);
+        }
+      } else {
+        dirty();
+      }
+    } else {
+      dirty();
+    }
+    renderLumpSumTable(); updateLive();
     focusLump(`[data-fh-lump-edit="${u.k}"]`);
   }
 
@@ -650,7 +705,9 @@ ${panel("weddings", `<div class="fh-plan fh-cw"><div class="fh-hrow">${childPill
 
   function fillIncome(p) {
     const inc = FHE.incomeSummary(FH.v);
-    $(p + "income-none").hidden = inc.has;
+    const noneEl = $(p + "income-none"), sec = noneEl && noneEl.closest ? noneEl.closest("section") : null;
+    if (sec) sec.hidden = !inc.has;
+    noneEl.hidden = inc.has;
     $(p + "income-stats").hidden = !inc.has;
     if (inc.has) {
       $(p + "inc-amount").textContent = inc.amountText;
@@ -662,8 +719,11 @@ ${panel("weddings", `<div class="fh-plan fh-cw"><div class="fh-hrow">${childPill
   }
 
   function fillLumpSumSummary(p) {
-    const summary = FHE.lumpSumSummary(FH.v), { rows } = summary;
-    $(p + "lump-none").hidden = rows.length > 0;
+    const summary = FHE.lumpSumSummary(FH.v);
+    const rows = summary.rows.filter(row => row.complete || row.label || (Number.isFinite(row.amount) && row.amount > 0));
+    const noneEl = $(p + "lump-none"), sec = noneEl && noneEl.closest ? noneEl.closest("section") : null;
+    if (sec) sec.hidden = rows.length === 0;
+    noneEl.hidden = rows.length > 0;
     $(p + "lump-stats").hidden = rows.length === 0;
     $(p + "lump-principal").textContent = FHE.currency(summary.principal);
     $(p + "lump-income").textContent = FHE.currency(summary.annualIncome);

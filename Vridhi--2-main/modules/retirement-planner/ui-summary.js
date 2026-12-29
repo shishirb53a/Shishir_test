@@ -164,19 +164,15 @@ html body .sx .sx-key{margin:0 0 2px;font-size:11px;color:var(--mu)}
     let oi = "";
     try {
       const st = FHE.incomeStreams(v), sp = x => esc(String(M(x)));
-      const rows = st.map(q => `<li><span>${esc(q.name ? q.name : st.length > 1 ? "Income source " + q.k : "Other income")}</span><small>${sp(q.amount)} a year \u00b7 ${q.fromY === q.toY ? q.fromY : q.fromY + "\u2013" + q.toY}${q.g ? " \u00b7 +" + +(q.g * 100).toFixed(2) + "% a year" : ""}</small></li>`).join("");
-      let note, head;
       if (st.length) {
+        const rows = st.map(q => `<li><span>${esc(q.name ? q.name : st.length > 1 ? "Income source " + q.k : "Other income")}</span><small>${sp(q.amount)} a year \u00b7 ${q.fromY === q.toY ? q.fromY : q.fromY + "\u2013" + q.toY}${q.g ? " \u00b7 +" + +(q.g * 100).toFixed(2) + "% a year" : ""}</small></li>`).join("");
         const w = FHE.calculate(Object.assign({}, v, { incomeOn: "0" })), save = w.ok ? w.needed - r.needed : 0, tot = st.reduce((t, q) => t + q.amount, 0);
-        head = `${sp(tot)} a year today${st.length > 1 ? " \u00b7 " + st.length + " sources" : ""}`;
-        note = save > 0.5 ? `Cuts the money needed today by ${sp(save)} (${sp(w.needed)} \u2192 ${sp(r.needed)}), so your corpus goes further.` : "No effect yet: this income falls outside the plan years.";
-      } else {
-        head = "None added";
-        note = "Rent, pension or part-time income would lower the money needed today, so the same corpus goes further.";
+        const head = `${sp(tot)} a year today${st.length > 1 ? " \u00b7 " + st.length + " sources" : ""}`;
+        const note = save > 0.5 ? `Cuts the money needed today by ${sp(save)} (${sp(w.needed)} \u2192 ${sp(r.needed)}), so your corpus goes further.` : "No effect yet: this income falls outside the plan years.";
+        oi = `<section class="oi" aria-label="Other income"><div class="oi-h"><span>Other income</span><span>${head}</span></div>${rows ? `<ul>${rows}</ul>` : ""}<p class="oi-n"><b>Impact:</b> ${note}</p></section>`;
       }
-      oi = `<section class="oi" aria-label="Other income"><div class="oi-h"><span>Other income</span><span>${head}</span></div>${rows ? `<ul>${rows}</ul>` : ""}<p class="oi-n"><b>Impact:</b> ${note}</p></section>`;
     } catch (e) { oi = ""; }
-    const allLumpSums = FHE.lumpSumRows(v);
+    const allLumpSums = FHE.lumpSumRows(v).filter(q => q.complete || q.label || (Number.isFinite(q.amount) && q.amount > 0));
     if (allLumpSums.length) {
       const valid = allLumpSums.filter(q => q.valid), sp = x => esc(String(M(x)));
       const li = allLumpSums.map(q => `<li><span>${esc(q.label || `Lump sum ${q.k}`)}</span><small>${q.complete && Number.isFinite(q.amount) ? sp(q.amount) : "Incomplete"} \u00b7 ${q.year || "Year not set"}${q.treatment === "spent" ? " \u00b7 spent" : ` \u00b7 ${sp(q.income)} a year from ${q.year ? q.year + 1 : "the following year"}`}${q.valid ? "" : " \u00b7 ignored until valid"}</small></li>`).join("");

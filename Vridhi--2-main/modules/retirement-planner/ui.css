@@ -208,6 +208,7 @@ html[data-theme=dark] body dialog.hf.fh .fh-edbtns .fh-scancel{color:#fb7185!imp
 html[data-theme=dark] body dialog.hf.fh .fh-edbtns .fh-scancel:hover:not(:disabled),html[data-theme=dark] body dialog.hf.fh .fh-edbtns .fh-scancel:focus-visible{background:color-mix(in srgb,#fb7185 12%,var(--card))!important;border-color:color-mix(in srgb,#fb7185 60%,var(--bd))!important;color:#fb7185!important}
 @media (prefers-color-scheme:dark){html:not([data-theme=light]) body dialog.hf.fh .fh-edbtns .fh-scancel{color:#fb7185!important;border-color:color-mix(in srgb,#fb7185 32%,var(--bd))!important}html:not([data-theme=light]) body dialog.hf.fh .fh-edbtns .fh-scancel:hover:not(:disabled),html:not([data-theme=light]) body dialog.hf.fh .fh-edbtns .fh-scancel:focus-visible{background:color-mix(in srgb,#fb7185 12%,var(--card))!important;border-color:color-mix(in srgb,#fb7185 60%,var(--bd))!important;color:#fb7185!important}}
 html body dialog.hf.fh .fh-act button{height:28px!important;min-height:28px!important;padding:0 10px!important;border-radius:6px!important;font-size:12px!important;font-weight:600!important}
+html body dialog.hf.fh .fh-lumptbl .fh-act button{padding:0 8px!important}
 html body dialog.hf.fh .fh-inc .fh-stream .hg>.hf1:first-child{grid-column:1/-1}
 html body dialog.hf.fh .fh-lump-calc-wrap .fh-lump-calc{height:36px;min-height:36px;margin:0;padding:0 10px;border:1px solid var(--bd);border-radius:8px;background:color-mix(in srgb,var(--mu) 8%,var(--card))}
 @media (max-width:640px){html body dialog.hf.fh .fh-plan .fh-stream .hg>.hf1 label{min-height:0}}
