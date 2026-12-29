@@ -187,4 +187,83 @@ function openLumpTab(env) {
   assert.ok(/\.fh-lumptbl \.fh-act button\{padding:0 8px!important\}/.test(uiCss), 'Lump sum action buttons fit cleanly inside desktop column');
 })();
 
-console.log('  ok   Lump sum 1 delete persists across close/Summary/reopen, supports Undo, isolates drafts, and fits desktop layout');
+// 7. Saved incomplete/blank ghost row (blank amount/label/rate, default year) stays visible in grid and can be deleted
+(function testGhostIncompleteRowIsVisibleAndDeletable() {
+  const yr = new Date().getFullYear() + 1;
+  const env = makeSavedPlanEnv({
+    lumpCount: '1', lumpLabel1: '', lumpAmount1: '', lumpYear1: String(yr), lumpRate1: '', lumpTreatment1: 'keep'
+  });
+
+  openLumpTab(env);
+  assert.strictEqual(env.doc.querySelectorAll('#fh-lumptbody tr').length, 1, 'Ghost incomplete row must be visible in Lump Sum grid');
+  assert.strictEqual(env.doc.getElementById('fh-lump-empty').hidden, true, 'Empty state must stay hidden when a saved ghost row exists');
+  assert.strictEqual(env.doc.getElementById('fh-lump-body').hidden, false, 'Lump sum table body must be visible');
+
+  const delBtn = env.doc.querySelector('[data-fh-lump-delete="1"]');
+  assert.ok(delBtn, 'Delete button must be available for ghost row');
+  delBtn.click();
+  assert.strictEqual(env.doc.querySelectorAll('#fh-lumptbody tr').length, 0, 'Ghost row deleted from grid');
+  assert.strictEqual(env.doc.getElementById('fh-lump-empty').hidden, false, 'Empty state shown after deleting ghost row');
+  assert.strictEqual(env.ctx.S.fh.v.lumpCount, '0', 'S.fh.v.lumpCount cleared to 0');
+  assert.strictEqual(env.ctx.S.fhp.profiles.shishir.v.lumpCount, '0', 'Profile lumpCount cleared to 0');
+
+  env.doc.getElementById('fh-hx').click();
+  openLumpTab(env);
+  assert.strictEqual(env.doc.querySelectorAll('#fh-lumptbody tr').length, 0, 'Ghost row stays gone after reopen');
+})();
+
+// 8. Finish auto-prunes completely empty draft rows added with + Add lump sum, while keeping populated or explicit 0%/spent rows
+(function testFinishPrunesEmptyGhostRowOnly() {
+  const yr = new Date().getFullYear() + 1;
+  const env = makeSavedPlanEnv({ lumpCount: '0', lumpLabel1: '', lumpAmount1: '', lumpYear1: '', lumpRate1: '' });
+  openLumpTab(env);
+  env.doc.getElementById('fh-lumpadd').click();
+  assert.strictEqual(env.doc.querySelectorAll('#fh-lumptbody tr').length, 1);
+  // Leave blank and click Finish
+  env.doc.getElementById('fh-finish').click();
+  assert.strictEqual(env.ctx.S.fh.v.lumpCount, '0', 'Empty draft row is pruned on Finish');
+  assert.ok(!env.doc.getElementById('fh-sx').innerHTML.includes('aria-label="Lump sums"'), 'Summary omits Lump sums after Finish');
+
+  // Row with non-zero amount (even without rate) is preserved so user can edit or delete it
+  const env2 = makeSavedPlanEnv({
+    lumpCount: '1', lumpLabel1: '', lumpAmount1: '250000', lumpYear1: String(yr), lumpRate1: '', lumpTreatment1: 'keep'
+  });
+  openLumpTab(env2);
+  env2.doc.getElementById('fh-finish').click();
+  assert.strictEqual(env2.ctx.S.fh.v.lumpCount, '1', 'Partially filled row with amount > 0 is not auto-pruned');
+  env2.doc.getElementById('fh-hedit').click();
+  env2.doc.getElementById('fh-t-planning').click();
+  env2.doc.querySelector('[data-fh-plan="lump"]').click();
+  env2.doc.querySelector('[data-fh-lump-delete="1"]').click();
+  assert.strictEqual(env2.ctx.S.fh.v.lumpCount, '0', 'Partially filled row can be deleted');
+  env2.doc.getElementById('fh-hedit').click();
+  assert.ok(!env2.doc.getElementById('fh-sx').innerHTML.includes('aria-label="Lump sums"'));
+
+  // Explicit 0 amount, 0% rate, spent row is not pruned
+  const env3 = makeSavedPlanEnv({
+    lumpCount: '1', lumpLabel1: '', lumpAmount1: '0', lumpYear1: String(yr), lumpRate1: '0', lumpTreatment1: 'spent'
+  });
+  openLumpTab(env3);
+  env3.doc.getElementById('fh-finish').click();
+  assert.strictEqual(env3.ctx.S.fh.v.lumpCount, '1', 'Explicitly completed 0/0% row is preserved');
+})();
+
+// 9. Copied profile inherits ghost/incomplete row visibly and deleting it removes it from the copy without affecting original
+(function testDeleteGhostRowOnCopiedProfile() {
+  const yr = new Date().getFullYear() + 1;
+  const env = makeSavedPlanEnv({
+    lumpCount: '1', lumpLabel1: '', lumpAmount1: '', lumpYear1: String(yr), lumpRate1: '', lumpTreatment1: 'keep'
+  });
+  const copyName = env.ctx.__RPUI_NS.fhpDuplicate('shishir');
+  assert.ok(copyName, 'Profile duplicated');
+  const copyId = Object.keys(env.ctx.S.fhp.profiles).find(id => id !== 'shishir');
+  env.ctx.__RPUI_NS.fhpSwitch(copyId, false);
+
+  openLumpTab(env);
+  assert.strictEqual(env.doc.querySelectorAll('#fh-lumptbody tr').length, 1, 'Copied profile shows ghost row in grid');
+  env.doc.querySelector('[data-fh-lump-delete="1"]').click();
+  assert.strictEqual(env.ctx.S.fhp.profiles[copyId].v.lumpCount, '0', 'Ghost row removed from copied profile');
+  assert.strictEqual(env.ctx.S.fhp.profiles.shishir.v.lumpCount, '1', 'Original profile unaffected');
+})();
+
+console.log('  ok   Lump sum 1 delete persists across close/Summary/reopen, supports Undo, isolates drafts, handles ghost rows, and fits desktop layout');

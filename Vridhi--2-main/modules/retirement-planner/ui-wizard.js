@@ -498,18 +498,11 @@ ${panel("weddings", `<div class="fh-plan fh-cw"><div class="fh-hrow">${childPill
   }
   function renderLumpGrid() {
     const tb = $("lumptbody"); if (!tb) return;
-    const count = lumpCount(), rows = FHE.lumpSumRows(FH.v);
-    const visibleRows = rows.filter(row => {
-      if (row.k === FH.lumpEdit) return true;
-      const amountBlank = FHE.isBlank(FH.v["lumpAmount" + row.k]);
-      const amountVal = Number(String(FH.v["lumpAmount" + row.k] || "").replace(/,/g, ""));
-      const isZeroOrBlank = amountBlank || (!Number.isFinite(amountVal) || amountVal === 0);
-      return !isZeroOrBlank || row.label;
-    });
-    tb.innerHTML = visibleRows.map(row => lumpRowHTML(row.k, row)).join("");
+    const rows = FHE.lumpSumRows(FH.v);
+    tb.innerHTML = rows.map(row => lumpRowHTML(row.k, row)).join("");
     const empty = $("lump-empty"), body = $("lump-body");
-    if (empty) empty.hidden = count > 0 && visibleRows.length > 0;
-    if (body) body.hidden = count === 0 || visibleRows.length === 0;
+    if (empty) empty.hidden = rows.length > 0;
+    if (body) body.hidden = rows.length === 0;
     const principal = $("lumptotal-amount"), income = $("lumptotal-income");
     if (principal) principal.textContent = lumpMoney(rows.reduce((t, row) => t + (Number.isFinite(row.amount) && row.amount >= 0 ? row.amount : 0), 0));
     if (income) income.textContent = lumpMoney(rows.reduce((t, row) => {
@@ -578,6 +571,19 @@ ${panel("weddings", `<div class="fh-plan fh-cw"><div class="fh-hrow">${childPill
       LUMP_PARTS.forEach(part => { v[part + (index + 1)] = String(v[part + index] == null ? "" : v[part + index]); });
     LUMP_PARTS.forEach((part, i) => { v[part + pos] = String(vals[i] == null ? "" : vals[i]); });
     v.lumpCount = String(count + 1);
+  }
+  function isEmptyLumpRow(v, k) {
+    const label = String(v["lumpLabel" + k] || "").trim();
+    const amtRaw = v["lumpAmount" + k];
+    const amt = Number(String(amtRaw == null ? "" : amtRaw).replace(/,/g, ""));
+    const noAmt = FHE.isBlank(amtRaw) || !Number.isFinite(amt) || amt === 0;
+    const noRate = FHE.isBlank(v["lumpRate" + k]);
+    return !label && noAmt && noRate;
+  }
+  function pruneEmptyLumpRows(v) {
+    for (let k = FHE.lumpSumCount(v); k >= 1; k--) {
+      if (isEmptyLumpRow(v, k)) dropLumpIn(v, k);
+    }
   }
   function persistSavedLumpOnly(sv) {
     sv.t = Date.now();
@@ -787,6 +793,6 @@ ${panel("weddings", `<div class="fh-plan fh-cw"><div class="fh-hrow">${childPill
     updateVisibility, INC_PARTS, incCount, updateIncomeUI, dirty,
     editStream, addStream, finishStream, cancelStream, deleteStream, undoDelete,
     indianAmount, updateLumpRow, addLumpSum, editLump, finishLump, cancelLump,
-    deleteLumpSum, undoLumpDelete, updateLive, fillDetail, renderSummarySection
+    deleteLumpSum, undoLumpDelete, pruneEmptyLumpRows, updateLive, fillDetail, renderSummarySection
   });
 })();

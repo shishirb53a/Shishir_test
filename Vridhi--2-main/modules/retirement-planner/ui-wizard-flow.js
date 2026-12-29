@@ -7,7 +7,7 @@
     setField, autofillFromFamily, applyDefaultAllocation, setErr, clearErrs, clearInvalid,
     buildNav, updateVisibility, INC_PARTS, incCount, updateIncomeUI, dirty,
     editStream, addStream, finishStream, cancelStream, deleteStream, undoDelete,
-    updateLumpRow, addLumpSum, editLump, finishLump, cancelLump, deleteLumpSum, undoLumpDelete,
+    updateLumpRow, addLumpSum, editLump, finishLump, cancelLump, deleteLumpSum, undoLumpDelete, pruneEmptyLumpRows,
     updateLive, fillDetail, renderSummarySection,
     SX_CSS, renderSummaryX, hdrActs, RPT, updatePill, renderMilestones, downloadReport
   } = NS;
@@ -203,6 +203,7 @@
     const issues = FHE.validateAll(FH.v);
     if (issues.length) { gotoIssue(issues[0]); return; }
     clearErrs(); clearInvalid();
+    pruneEmptyLumpRows(FH.v);
     FH.incEdit = 0; FH.incNew = 0; FH.incUndo = null;
     FH.lumpEdit = 0; FH.lumpNew = 0; FH.lumpUndo = null;
     persist();
@@ -216,6 +217,7 @@
     const issues = FHE.validateAll(FH.v);
     if (issues.length) { gotoIssue(issues[0]); return; }
     clearErrs(); clearInvalid();
+    pruneEmptyLumpRows(FH.v);
     FH.incEdit = 0; FH.incNew = 0; FH.incUndo = null;
     FH.lumpEdit = 0; FH.lumpNew = 0; FH.lumpUndo = null;
     persist(true);
