@@ -156,7 +156,21 @@ html body .sx .sx-key{margin:0 0 2px;font-size:11px;color:var(--mu)}
     } catch (e) { cash = `<p class="sx-empty">Cash flow is not available for these inputs.</p>`; }
 
     const pc = x => `${Number(x)}%`;
-    const foot = `<div class="sx-as"><span>Inflation <b>${pc(v.houseInflation)}</b></span><span>Edu infl <b>${pc(v.educationInflation)}</b></span>${n ? `<span>Wedding infl <b>${pc(v.weddingInflation)}</b></span>` : ""}${(() => { try { const e = FHE.earningSummary(v); return e.on ? `<span>Return on savings <b>${pc(e.roi)}</b></span>` : ""; } catch (x) { return ""; } })()}<span>Return <b>${pc(v.roi)}</b></span></div>`;
+    const eduItems = [], wedItems = [];
+    for (let c = 1; c <= n; c++) {
+      if (!FHE.isNA(v, c)) eduItems.push({ c, rate: Number(FHE.eduInflationOf(v, c)) });
+      wedItems.push({ c, rate: Number(FHE.wedInflationOf(v, c)) });
+    }
+    const fmtInf = (label, items, fallback) => {
+      if (!items.length) return `<span>${label} <b>${pc(fallback)}</b></span>`;
+      const uniq = new Set(items.map(x => x.rate));
+      return uniq.size > 1
+        ? items.map(x => `<span>${label} C${x.c} <b>${pc(x.rate)}</b></span>`).join("")
+        : `<span>${label} <b>${pc(items[0].rate)}</b></span>`;
+    };
+    const eduTag = fmtInf("Edu infl", eduItems, FHE.eduInflationOf(v, 1));
+    const wedTag = n ? fmtInf("Wedding infl", wedItems, FHE.wedInflationOf(v, 1)) : "";
+    const foot = `<div class="sx-as"><span>Inflation <b>${pc(v.houseInflation)}</b></span>${eduTag}${wedTag}${(() => { try { const e = FHE.earningSummary(v); return e.on ? `<span>Return on savings <b>${pc(e.roi)}</b></span>` : ""; } catch (x) { return ""; } })()}<span>Return <b>${pc(v.roi)}</b></span></div>`;
     const sv0 = savedState(), added = !!(sv0 && sv0.rep);
     const actions = forFile ? "" : `<div class="sx-act" role="group" aria-label="Report actions"><button type="button" id="fh-sx-dl" class="sx-btn sx-btn-p">Download Report</button>` +
       `<button type="button" id="fh-sx-add" class="sx-btn"${added ? ' aria-pressed="true"' : ""}>${added ? "Added to Planner" : "Add to Planner"}</button></div>`;

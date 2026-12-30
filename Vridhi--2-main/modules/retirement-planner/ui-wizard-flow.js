@@ -63,8 +63,8 @@
 
     // 3. children
     for (let c = 1; c <= kids; c++) {
-      const fy = Number(v["feeYears" + c]), fee = Number(v["annualFee" + c]), ei = Number(v.educationInflation), col = FHE.collegeCost(v, c);
-      const wy = Number(v["weddingYears" + c]), wc = Number(v["weddingCost" + c]), wi = Number(v.weddingInflation), wd = FHE.weddingCost(v, c);
+      const fy = Number(v["feeYears" + c]), fee = Number(v["annualFee" + c]), ei = Number(FHE.eduInflationOf(v, c)), col = FHE.collegeCost(v, c);
+      const wy = Number(v["weddingYears" + c]), wc = Number(v["weddingCost" + c]), wi = Number(FHE.wedInflationOf(v, c)), wd = FHE.weddingCost(v, c);
       let cb = "";
       if (fy > 0 && fee > 0) {
         const rows = [];

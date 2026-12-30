@@ -58,15 +58,19 @@
     F("reduceAge", "Expenses reduce after age", 55, 18, 120, "", true, { integer: true, panel: "household", sub: "expenses" }),
     F("reducePercent", "Expenses reduce by (%)", 40, 0, 100, "Enter 0 if none.", true, { panel: "household", sub: "expenses" }),
 
-    F("educationInflation", "Annual education inflation (%)", 10, 0, 100, "Editable assumption.", true, { panel: "college", assumption: "inflation" }),
+    F("educationInflation", "Annual education inflation (%)", 10, 0, 100, "Editable assumption.", false, { panel: "college", assumption: "inflation" }),
+    F("educationInflation1", "Child 1 · annual education inflation (%)", "", 0, 100, "Editable assumption.", true, { panel: "college", child: 1, assumption: "inflation" }),
     F("feeYears1", "Child 1 · years of college fees left", 4, 0, 60, "", true, { integer: true, panel: "college", child: 1 }),
     F("annualFee1", "Child 1 · annual fee at today's price (₹)", 40000, 0, null, "Editable example.", true, { panel: "college", child: 1 }),
+    F("educationInflation2", "Child 2 · annual education inflation (%)", "", 0, 100, "Editable assumption.", true, { panel: "college", child: 2, assumption: "inflation" }),
     F("feeYears2", "Child 2 · years of college fees left", 7, 0, 60, "", true, { integer: true, panel: "college", child: 2 }),
     F("annualFee2", "Child 2 · annual fee at today's price (₹)", 400000, 0, null, "Editable example.", true, { panel: "college", child: 2 }),
 
-    F("weddingInflation", "Annual wedding-cost inflation (%)", 8, 0, 100, "Editable assumption.", true, { panel: "weddings", assumption: "inflation" }),
+    F("weddingInflation", "Annual wedding-cost inflation (%)", 8, 0, 100, "Editable assumption.", false, { panel: "weddings", assumption: "inflation" }),
+    F("weddingInflation1", "Child 1 · annual wedding-cost inflation (%)", "", 0, 100, "Editable assumption.", true, { panel: "weddings", child: 1, assumption: "inflation" }),
     F("weddingYears1", "Child 1 · years until wedding", 8, 0, 80, "", true, { integer: true, panel: "weddings", child: 1 }),
     F("weddingCost1", "Child 1 · wedding budget today (₹)", 2000000, 0, null, "Editable example.", true, { panel: "weddings", child: 1 }),
+    F("weddingInflation2", "Child 2 · annual wedding-cost inflation (%)", "", 0, 100, "Editable assumption.", true, { panel: "weddings", child: 2, assumption: "inflation" }),
     F("weddingYears2", "Child 2 · years until wedding", 10, 0, 80, "", true, { integer: true, panel: "weddings", child: 2 }),
     F("weddingCost2", "Child 2 · wedding budget today (₹)", 0, 0, null, "Editable example.", true, { panel: "weddings", child: 2 })
   ];
@@ -139,7 +143,15 @@
   /* Stage "N/A" (value 5): the child has no school or college spending. Class, fee years and annual fee then do not apply and every education cost is 0. */
   const STAGE_NA = 5;
   function isNA(inp, c) { return String(inp["stage" + c]) === String(STAGE_NA); }
-  const applies = (f, inp) => (f.child === null || f.child <= childCount(inp)) && !(f.child && isNA(inp, f.child) && /^(classToday|feeYears|annualFee|educationFund)[12]$/.test(f.id)) && (!f.gate || String(inp[f.gate]) === "1") &&
+  const eduInflationOf = (inp, child) => {
+    const own = inp["educationInflation" + child];
+    return !isBlank(own) ? own : inp.educationInflation;
+  };
+  const wedInflationOf = (inp, child) => {
+    const own = inp["weddingInflation" + child];
+    return !isBlank(own) ? own : inp.weddingInflation;
+  };
+  const applies = (f, inp) => (f.child === null || f.child <= childCount(inp)) && !(f.child && isNA(inp, f.child) && /^(classToday|feeYears|annualFee|educationFund|educationInflation)[12]$/.test(f.id)) && (!f.gate || String(inp[f.gate]) === "1") &&
     (!f.stream || (String(inp.incomeOn) === "1" && f.stream <= streamCount(inp))) && (!f.lumpRow || f.lumpRow <= lumpSumCount(inp));
 
   /* ---------- per-field validation (mirrors the HTML min / max / step / required rules) ---------- */
@@ -274,9 +286,12 @@
       let stepHasField = false;
       for (const f of fields) {
         if (f.panel !== step || !applies(f, inp)) continue;
+        const raw = /^educationInflation[12]$/.test(f.id) ? eduInflationOf(inp, f.child)
+          : /^weddingInflation[12]$/.test(f.id) ? wedInflationOf(inp, f.child)
+          : inp[f.id];
         const msg = f.id === "children"
           ? (["0", "1", "2"].includes(String(inp.children)) ? null : "Choose 0, 1 or 2.")
-          : checkField(f, inp[f.id]);
+          : checkField(f, raw);
         if (msg) {
           stepHasField = blocked = true;
           issues.push({ field: f.id, step, kind: "field", message: msg,
@@ -301,11 +316,12 @@
   /* ---------- present-value helpers (same discounting as the original) ---------- */
   function collegeCost(inp, child) {
     if (childCount(inp) < child || isNA(inp, child)) return { future: 0, present: 0 };
-    const ids = ["feeYears" + child, "annualFee" + child, "educationInflation", "roi"];
-    if (ids.some(id => isBlank(inp[id]))) return { future: NaN, present: NaN };
+    const eduInf = eduInflationOf(inp, child);
+    const ids = ["feeYears" + child, "annualFee" + child, "roi"];
+    if (isBlank(eduInf) || ids.some(id => isBlank(inp[id]))) return { future: NaN, present: NaN };
     let future = 0, present = 0;
     for (let year = 1; year <= num(inp, "feeYears" + child); year++) {
-      const bill = num(inp, "annualFee" + child) * (1 + num(inp, "educationInflation") / 100) ** (year - 1 + FIRST_YEAR_INFLATION);
+      const bill = num(inp, "annualFee" + child) * (1 + Number(eduInf) / 100) ** (year - 1 + FIRST_YEAR_INFLATION);
       future += bill;
       present += bill / (1 + num(inp, "roi") / 100) ** year;
     }
@@ -314,10 +330,11 @@
 
   function weddingCost(inp, child) {
     if (childCount(inp) < child) return { future: 0, present: 0 };
-    const ids = ["weddingYears" + child, "weddingCost" + child, "weddingInflation", "roi"];
-    if (ids.some(id => isBlank(inp[id]))) return { future: NaN, present: NaN };
+    const wedInf = wedInflationOf(inp, child);
+    const ids = ["weddingYears" + child, "weddingCost" + child, "roi"];
+    if (isBlank(wedInf) || ids.some(id => isBlank(inp[id]))) return { future: NaN, present: NaN };
     const years = num(inp, "weddingYears" + child);
-    const future = num(inp, "weddingCost" + child) * (1 + num(inp, "weddingInflation") / 100) ** years;
+    const future = num(inp, "weddingCost" + child) * (1 + Number(wedInf) / 100) ** years;
     return { future, present: future / (1 + num(inp, "roi") / 100) ** years };
   }
 
@@ -529,14 +546,15 @@
     const reduceAge = num(inp, "reduceAge"), reduceMult = 1 - num(inp, "reducePercent") / 100;
     const monthlyBase = 12 * num(inp, "monthly"), houseRate = 1 + num(inp, "houseInflation") / 100;
     const reserveYield = reserve * num(inp, "bufferRoi") / 100;
-    const eduRate = 1 + num(inp, "educationInflation") / 100, wedRate = 1 + num(inp, "weddingInflation") / 100;
-    const childNA = [], childFeeY = [], childFeeAmt = [], childWedY = [], childWedCost = [];
+    const childNA = [], childFeeY = [], childFeeAmt = [], childWedY = [], childWedCost = [], childEduRate = [], childWedRate = [];
     for (let c = 1; c <= kids; c++) {
       childNA[c] = isNA(inp, c);
       childFeeY[c] = num(inp, "feeYears" + c);
       childFeeAmt[c] = num(inp, "annualFee" + c);
       childWedY[c] = num(inp, "weddingYears" + c);
       childWedCost[c] = num(inp, "weddingCost" + c);
+      childEduRate[c] = 1 + Number(eduInflationOf(inp, c)) / 100;
+      childWedRate[c] = 1 + Number(wedInflationOf(inp, c)) / 100;
     }
     let P = num(inp, "corpus") - reserve, S = 0;
     const today = []; let todayTotal = 0;
@@ -566,11 +584,11 @@
       let O = house;
       for (let c = 1; c <= kids; c++) {
         if (!childNA[c] && year <= childFeeY[c]) {
-          fee[c] = childFeeAmt[c] * eduRate ** (year - 1 + FIRST_YEAR_INFLATION);
+          fee[c] = childFeeAmt[c] * childEduRate[c] ** (year - 1 + FIRST_YEAR_INFLATION);
           O += fee[c];
         }
         if (year === childWedY[c]) {
-          wed[c] = childWedCost[c] * wedRate ** year;
+          wed[c] = childWedCost[c] * childWedRate[c] ** year;
           O += wed[c];
         }
       }
@@ -792,5 +810,5 @@
   root.FreedomHorizon = { defaultAllocation, defaultAllocationPercents, schedule, bucketsAt, horizonReport, FIELDS, BY_ID, STEP_LABELS, defaults, stepsFor, isBlank, currency,
     checkField, incomeField, lumpSumField, lumpSumCount, lumpSumWindow, lumpSumRows, lumpSumStreams, lumpSumSummary,
     growthEngine, moneyRule, planningRule, bucketsRule, incomeSummary, timingIssues, validateAll, validateStep,
-    isNA, STAGE_NA, collegeCost, weddingCost, weddingYear, weddingAgeOf, weddingYearsFromAge, educationYear, incomeStreams, incomeWindow, policyStreams, policyNow, withoutPolicy, setClock: fn => { clock = typeof fn === "function" ? fn : () => new Date(); }, horizonText, plan, calculate, earningYears, earningSummary, simulate };
+    isNA, STAGE_NA, eduInflationOf, wedInflationOf, collegeCost, weddingCost, weddingYear, weddingAgeOf, weddingYearsFromAge, educationYear, incomeStreams, incomeWindow, policyStreams, policyNow, withoutPolicy, setClock: fn => { clock = typeof fn === "function" ? fn : () => new Date(); }, horizonText, plan, calculate, earningYears, earningSummary, simulate };
 })(typeof window !== "undefined" ? window : globalThis);

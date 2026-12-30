@@ -46,7 +46,7 @@ vm.runInContext(source, context);
 const engine = context.FreedomHorizon;
 assert.ok(engine, 'Engine exposes the existing FreedomHorizon global API');
 const inputs = engine.defaults();
-assert.strictEqual(engine.FIELDS.length, 71, 'Engine field catalogue remains available');
+assert.strictEqual(engine.FIELDS.length, 75, 'Engine field catalogue remains available');
 assert.strictEqual(engine.stepsFor(0).length, 4, 'A plan without children has four wizard steps');
 assert.strictEqual(JSON.stringify(engine.defaultAllocation(1000000, 0)), JSON.stringify({ houseFund: 400000, buffer: 100000 }), 'Default bucket allocation remains available');
 

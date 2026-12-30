@@ -236,9 +236,9 @@ ${panel("household", `<div class="fh-plan fh-hh"><div class="fh-hrow"><h3>Househ
   `<span class="fh-badge" id="fh-net" title="Monthly household spending minus other income running today">—</span></div>` +
   `<div class="hs" id="fh-hp-expenses">${grid(f => f.panel === "household" && f.sub === "expenses")}</div></div>`)}
 ${panel("college", `<div class="fh-plan fh-cw"><div class="fh-hrow">${childPills("college")}<span class="fh-badge" id="fh-cbadge">—</span></div><div class="hs"><div class="hg">` +
-  grid(f => f.panel === "college" && f.child === null).replace('<div class="hg">', "").replace(/<\/div>$/, "") + cwPanel("college", 1) + cwPanel("college", 2) + `</div></div></div>`)}
+  cwPanel("college", 1) + cwPanel("college", 2) + `</div></div></div>`)}
 ${panel("weddings", `<div class="fh-plan fh-cw"><div class="fh-hrow">${childPills("weddings")}<span class="fh-badge" id="fh-wbadge">—</span></div><div class="hs"><div class="hg">` +
-  grid(f => f.panel === "weddings" && f.child === null).replace('<div class="hg">', "").replace(/<\/div>$/, "") + cwPanel("weddings", 1) + cwPanel("weddings", 2) + `</div></div></div>`)}
+  cwPanel("weddings", 1) + cwPanel("weddings", 2) + `</div></div></div>`)}
 </div>
 
 </div>

@@ -109,7 +109,15 @@
     for (const k of Object.keys(sv.v)) if (sv.v[k] !== undefined && sv.v[k] !== null) FH.v[k] = String(sv.v[k]);
     for (const c of [1, 2]) {                                    // plans saved before these boxes existed
       if (!("classToday" + c in sv.v)) FH.v["classToday" + c] = String(Math.min(12, Math.max(1, 12 - (Number(FH.v["feeYears" + c]) - NS.COLLEGE_YEARS))));
+      if (!("educationInflation" + c in sv.v) || FHE.isBlank(sv.v["educationInflation" + c])) {
+        FH.v["educationInflation" + c] = !FHE.isBlank(sv.v.educationInflation) ? String(sv.v.educationInflation) : "10";
+      }
+      if (!("weddingInflation" + c in sv.v) || FHE.isBlank(sv.v["weddingInflation" + c])) {
+        FH.v["weddingInflation" + c] = !FHE.isBlank(sv.v.weddingInflation) ? String(sv.v.weddingInflation) : "8";
+      }
     }
+    FH.v.educationInflation = "";
+    FH.v.weddingInflation = "";
     if (!("incomeOn" in sv.v) && Number(sv.v.income) > 0 && Number(sv.v.incomeYears) > 0) {      // saved before the income streams: one stream, this month for that many years
       const w = FHE.incomeWindow({ age: "0", until: String(Math.round(Number(sv.v.incomeYears))) });
       Object.assign(FH.v, { incomeOn: "1", incomeCount: "1", incAmt1: String(sv.v.income), incGrowth1: String(sv.v.incomeGrowth == null ? 2 : sv.v.incomeGrowth), incFrom1: w.from, incTo1: w.to });
