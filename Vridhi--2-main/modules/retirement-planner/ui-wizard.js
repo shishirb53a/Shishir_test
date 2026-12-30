@@ -134,7 +134,7 @@
   const earningCard = () => {
     const on = String(FH.v.preOn) === "1";
     return `<div class="hs fh-earn" id="fh-earn"><div class="hf1 fh-defrow"><label class="fh-def" for="fh-preon"><input type="checkbox" id="fh-preon"${on ? " checked" : ""} aria-describedby="fh-preon-h"><span id="fh-earn-title">${esc(earningTitle(FH.v))}</span></label>` +
-      `<small id="fh-preon-h">Annual earnings cover living expenses first, with any surplus saved to grow and merge into your retirement corpus</small></div>` +
+      `<small id="fh-preon-h">Flat nominal annual earnings cover living expenses first (no salary growth or inflation modeled), with any surplus saved to grow and merge into your retirement corpus</small></div>` +
       `<div class="hg" id="fh-earn-fields"${on ? "" : " hidden"}>${fieldHTML(FHE.BY_ID.preEarn)}${fieldHTML(FHE.BY_ID.preRoi)}</div></div>`;
   };
   /* Income tab: a grid of the sources (Edit / Delete on each row, + Add income source below) and one editor that opens for the source being added or edited. */
@@ -185,7 +185,7 @@
     stat("Money available today", `<b id="fh-${p}available">—</b>`) + stat("Surplus / (shortfall)", `<b id="fh-${p}diff">—</b>`) +
     stat("When does the money run out?", `<b id="fh-${p}runout">—</b>`) + "</div>";
 
-  const HOW = "Run-out is estimated at the end of the first plan year in which the spendable balance becomes negative; an expense due today is checked first. The spendable corpus earns the assumed portfolio return, then receives regular income and reserve interest and pays that year's household, education and wedding bills. The emergency reserve is not spendable during the plan; its principal is unavailable for spending and returns only at the end of the final plan year. This is a year-end approximation, not a precise day or month. Retirement age is informational. The pre-retirement earning phase inputs are saved with the plan but are not yet part of the projection. Taxes, SIPs and market volatility are not modeled. One-time lump sums entered on Planning Period > Lump Sum are included: kept principal stays in the corpus and earns the entered income from the following year, and spent principal leaves the corpus in the year received. All returns and inflation rates are assumptions and are not guaranteed.";
+  const HOW = "Run-out is estimated at the end of the first plan year in which the spendable balance becomes negative; an expense due today is checked first. A positive spendable corpus earns the assumed portfolio return (negative balances do not compound return), receives regular income and flat pre-tax reserve interest, and pays that year's household, education and wedding bills. The emergency reserve is never tapped to prevent a shortfall; its principal is unavailable for spending and returns only at the end of the final plan year. This is a year-end approximation, not a precise day or month. When the pre-retirement earning phase is turned on, retirement age ends it: flat nominal annual earnings (no salary growth or inflation modeled), regular income and reserve interest cover yearly bills first, any leftover builds a separate savings fund at the savings return rate, and that fund merges into the corpus at retirement. When the earning phase is off, retirement age is informational. Taxes, SIPs and market volatility are not modeled. One-time lump sums entered on Planning Period > Lump Sum are included: kept principal is held outside the spendable corpus until the final plan year (when it is added back) and earns a simple flat, non-compounding nominal annual income (not inflated) from the following year, while spent principal leaves the corpus in the year received. All returns and inflation rates are assumptions and are not guaranteed.";
 
   // The detailed results. `p` is an id prefix so the wizard's Result tab ("") and the Financial Freedom Summary ("sm-") can coexist.
   const detailHTML = p => `<div id="fh-${p}detail">` +
@@ -231,10 +231,10 @@ ${panel("buckets", `<div class="fh-plan"><div class="fh-ph"><h3>Money Buckets</h
   `<div class="fh-bk"><h4>Household / Living <span aria-hidden="true">*</span></h4>${fieldHTML(FHE.BY_ID.houseFund)}</div>` +
   `<div class="fh-bk"><h4>Emergency Fund <span aria-hidden="true">*</span></h4>${fieldHTML(FHE.BY_ID.buffer)}${fieldHTML(FHE.BY_ID.bufferRoi)}</div>` +
   [1, 2].map(c => `<div class="fh-bk" data-fh-cond="${c}"><h4>Kids (Edu &amp; Wedding)<span class="fh-chip">Child ${c}</span></h4>${fieldHTML(FHE.BY_ID["educationFund" + c])}${fieldHTML(FHE.BY_ID["weddingFund" + c])}</div>`).join("") +
-  `<div class="fh-bk fh-bk-g"><h4>Growth Engine (Balance)</h4><div class="fh-bi"><b id="fh-growth">—</b><span class="fh-pct" id="fh-growth-pct">—</span></div></div></div></div>`)}
+  `<div class="fh-bk fh-bk-g"><h4>Growth Engine (Balance)</h4><div class="fh-bi"><b id="fh-growth">—</b><span class="fh-pct" id="fh-growth-pct">—</span></div></div></div><p class="fh-warn" id="fh-buffer-warn" role="alert" hidden></p></div>`)}
 ${panel("household", `<div class="fh-plan fh-hh"><div class="fh-hrow"><h3>Household expenses</h3>` +
   `<span class="fh-badge" id="fh-net" title="Monthly household spending minus other income running today">—</span></div>` +
-  `<div class="hs" id="fh-hp-expenses">${grid(f => f.panel === "household" && f.sub === "expenses")}</div></div>`)}
+  `<div class="hs" id="fh-hp-expenses">${grid(f => f.panel === "household" && f.sub === "expenses")}</div><p class="fh-warn" id="fh-reduce-warn" role="alert" hidden></p></div>`)}
 ${panel("college", `<div class="fh-plan fh-cw"><div class="fh-hrow">${childPills("college")}<span class="fh-badge" id="fh-cbadge">—</span></div><div class="hs"><div class="hg">` +
   cwPanel("college", 1) + cwPanel("college", 2) + `</div></div></div>`)}
 ${panel("weddings", `<div class="fh-plan fh-cw"><div class="fh-hrow">${childPills("weddings")}<span class="fh-badge" id="fh-wbadge">—</span></div><div class="hs"><div class="hg">` +
@@ -481,7 +481,7 @@ ${panel("weddings", `<div class="fh-plan fh-cw"><div class="fh-hrow">${childPill
     const issues = lumpIssues(k, row);
     for (const part of LUMP_PARTS) setErr(part + k, issues[part] || "");
     const hint = CORE.root.querySelector(`[data-fh-lump-hint="${k}"]`);
-    if (hint) hint.textContent = Object.keys(issues).length ? "Check highlighted fields." : !row.complete ? "Draft \u2014 enter Amount and ROI % to include this inflow in projections." : "";
+    if (hint) hint.textContent = Object.keys(issues).length ? "Check highlighted fields." : !row.complete ? "Draft \u2014 enter Amount and ROI % to include this inflow in projections." : !spent ? "ROI % pays a simple flat nominal income each year (does not compound or inflate); kept principal is held outside the spendable corpus until the final year." : "";
   }
   function lumpRowHTML(k, row) {
     const errs = Object.keys(lumpIssues(k, row)).length, spent = lumpSpent(k), nm = lumpName(k);
@@ -675,6 +675,17 @@ ${panel("weddings", `<div class="fh-plan fh-cw"><div class="fh-hrow">${childPill
       const m = Number(FH.v.monthly), inc = (FHE.incomeSummary(FH.v).nowAnnual || 0) + (FHE.policyNow ? FHE.policyNow() : 0), M3 = typeof cr === "function" ? cr : FHE.currency, nb = $("net");
       if (FH.v.monthly === "" || !Number.isFinite(m)) nb.textContent = "—";
       else { const net = m - inc / 12; nb.textContent = net >= 0 ? `Net spend ${M3(net)}/mo` : `Net surplus ${M3(-net)}/mo`; }
+      const rw = $("reduce-warn");
+      if (rw) {
+        const curAge = Number(FH.v.age), rAge = Number(FH.v.reduceAge), rCut = Number(FH.v.reducePercent);
+        const showWarn = !FHE.isBlank(FH.v.age) && !FHE.isBlank(FH.v.reduceAge) && !FHE.isBlank(FH.v.reducePercent) &&
+          Number.isFinite(curAge) && Number.isFinite(rAge) && Number.isFinite(rCut) && rCut > 0 && rAge < curAge;
+        rw.hidden = !showWarn;
+        if (showWarn) {
+          const reducedTxt = Number.isFinite(m) && FH.v.monthly !== "" ? ` (from ${esc(M3(m))}/mo to ${esc(M3(m * (1 - rCut / 100)))}/mo before inflation)` : "";
+          rw.innerHTML = `<b>Reduction active from Year 1:</b> Current age (${curAge}) is already past "Reduce After Age" (${rAge}), so spending drops ${rCut}% right away${reducedTxt}. Raise "Reduce After Age" to ${curAge} or above, or set "Reduce By (%)" to 0 if unintended.`;
+        } else rw.textContent = "";
+      }
     }
     {
       const cn = Number(FH.v.corpus), cp = FH.v.corpus !== "" && Number.isFinite(cn) && cn > 0 ? cn : null, n = kids();
@@ -685,9 +696,19 @@ ${panel("weddings", `<div class="fh-plan fh-cw"><div class="fh-hrow">${childPill
       const used = ids.reduce((t, i) => t + (Number(FH.v[i]) || 0), 0), M2 = typeof cr === "function" ? cr : FHE.currency, ab = $("alloc");
       ab.textContent = cp === null ? "— Allocated" : `${Math.round(Math.max(100, used / cp * 100) * 10) / 10}% Allocated • ${M2(cp)}`;
       ab.classList.toggle("fh-over", cp !== null && used > cp);
+      const bw = $("buffer-warn");
+      if (bw) {
+        const bufAmt = Number(FH.v.buffer), bRoi = Number(FH.v.bufferRoi), pRoi = Number(FH.v.roi);
+        const showBufWarn = !FHE.isBlank(FH.v.buffer) && !FHE.isBlank(FH.v.bufferRoi) && !FHE.isBlank(FH.v.roi) &&
+          Number.isFinite(bufAmt) && Number.isFinite(bRoi) && Number.isFinite(pRoi) && bufAmt > 0 && bRoi > pRoi;
+        bw.hidden = !showBufWarn;
+        if (showBufWarn) {
+          bw.innerHTML = `<b>Emergency fund return exceeds portfolio ROI:</b> Your reserve return (${bRoi}%) is higher than your portfolio ROI (${pRoi}%), so the extra ${+(bRoi - pRoi).toFixed(2)}% spread creates a yield credit that lowers Required today even though the ${esc(M2(bufAmt))} principal is locked and unspendable. Reserve interest is flat nominal pre-tax rupees (not adjusted for tax or balance growth). Lower the return to ${pRoi}% or below if unintended.`;
+        } else bw.textContent = "";
+      }
     }
     const dh = $("defalloc-h"); if (dh) dh.textContent = allocHint();
-    const year = new Date().getFullYear();
+    const year = typeof FHE.currentYear === "function" ? FHE.currentYear() : new Date().getFullYear();
     for (let c = 1; c <= 2; c++) {
       const col = FHE.collegeCost(FH.v, c), wed = FHE.weddingCost(FH.v, c), wy = FHE.weddingYear(FH.v, c, year);
       $("cf" + c).textContent = FHE.currency(col.future);
@@ -733,10 +754,19 @@ ${panel("weddings", `<div class="fh-plan fh-cw"><div class="fh-hrow">${childPill
     $(p + "lump-stats").hidden = rows.length === 0;
     $(p + "lump-principal").textContent = FHE.currency(summary.principal);
     $(p + "lump-income").textContent = FHE.currency(summary.annualIncome);
+    const cyNow = typeof FHE.currentYear === "function" ? FHE.currentYear() : new Date().getFullYear();
+    const finalYear = Number.isFinite(Number(FH.v.age)) && Number.isFinite(Number(FH.v.until)) ? cyNow + (Number(FH.v.until) - Number(FH.v.age)) : null;
     $(p + "lump-rows").innerHTML = rows.map(row => {
       const label = row.label || `Lump sum ${row.k}`;
       const annual = row.treatment === "spent" ? 0 : row.income;
-      return `<li><span>${esc(label)}</span><small>${FHE.currency(Number.isFinite(row.amount) ? row.amount : 0)} \u00b7 ${row.year || "Year not set"} \u00b7 ${row.treatment === "spent" ? "Spent; no ongoing income" : `${FHE.currency(annual)} a year from ${row.year ? row.year + 1 : "the following year"}`}${row.complete && row.valid ? "" : " \u00b7 Incomplete or invalid"}</small></li>`;
+      const tail = row.treatment === "spent"
+        ? "Spent; no ongoing income"
+        : !(annual > 0)
+          ? "Kept; no ongoing income"
+          : (finalYear !== null && Number.isFinite(row.year) && row.year >= finalYear)
+            ? `${FHE.currency(annual)} a year after plan ends (${row.year + 1})`
+            : `${FHE.currency(annual)} a year from ${row.year ? row.year + 1 : "the following year"}`;
+      return `<li><span>${esc(label)}</span><small>${FHE.currency(Number.isFinite(row.amount) ? row.amount : 0)} \u00b7 ${row.year || "Year not set"} \u00b7 ${tail}${row.complete && row.valid ? "" : " \u00b7 Incomplete or invalid"}</small></li>`;
     }).join("");
     const incomplete = rows.filter(row => !row.complete).length;
     $(p + "lump-note").textContent = incomplete ? `${incomplete} incomplete row${incomplete === 1 ? "" : "s"} are ignored in calculations.` : "";
@@ -750,7 +780,7 @@ ${panel("weddings", `<div class="fh-plan fh-cw"><div class="fh-hrow">${childPill
     fillIncome(p);
     fillLumpSumSummary(p);
     $(p + "growth").textContent = FHE.currency(FHE.growthEngine(FH.v));
-    const n = kids(), year = new Date().getFullYear();
+    const n = kids(), year = typeof FHE.currentYear === "function" ? FHE.currentYear() : new Date().getFullYear();
     $(p + "wed-none").hidden = n > 0; $(p + "wed-stats").hidden = n === 0;
     $(p + "edu-none").hidden = n > 0; $(p + "edu-stats").hidden = n === 0;
     for (let c = 1; c <= 2; c++) {

@@ -13,38 +13,44 @@
     if (!r.ok) return "";
     const M = typeof cr === "function" ? cr : FHE.currency;
     const sg = x => x < 0 ? `(${M(-x)})` : M(x);
-    const year = new Date().getFullYear(), n = Number(v.children) === 1 || Number(v.children) === 2 ? Number(v.children) : 0;
+    const year = typeof FHE.currentYear === "function" ? FHE.currentYear() : new Date().getFullYear(), n = Number(v.children) === 1 || Number(v.children) === 2 ? Number(v.children) : 0;
     const until = Number(v.until), years = until - Number(v.age);
     const when = t ? new Date(t).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "";
     const cover = r.needed > 0 ? r.available / r.needed * 100 : 100;      // how much of the estimated need the corpus covers
     const ok = cover >= 100, mid = cover >= 75, bw = Math.max(0, Math.min(100, cover));
-    const stt = ok ? ["Fully Funded", "dz-o"] : mid ? ["Within Reach", "dz-m"] : ["Shortfall", "dz-b"];
     const runs = r.plan.runout !== null, grow = FHE.growthEngine(v), inc = FHE.incomeSummary(v);
+    const cg = NS.cashGapInfo ? NS.cashGapInfo(v, r, M) : { cashGap: ok && runs, note: "" };
+    const stt = cg.cashGap ? ["Cash Gap", "dz-m"] : ok ? ["Fully Funded", "dz-o"] : mid ? ["Within Reach", "dz-m"] : ["Shortfall", "dz-b"];
     const hz = FHE.horizonText(v).split(", ");
     const kpi = (g, ey, val, vcls, cap, ccls) => `<div class="dz-kpi" style="--g:${g}"><p class="dz-ey">${ey}</p><p class="dz-kv ${vcls || ""}">${esc(val)}</p><p class="dz-kc ${ccls || ""}">${esc(cap)}</p></div>`;
     const card = (ey, h, inner, tag, cls) => `<section class="dz-card${cls ? " " + cls : ""}"><div class="dz-ch"><div><p class="dz-ey">${ey}</p><h2>${h}</h2></div>${tag ? `<div class="dz-tag">${tag}</div>` : ""}</div>${inner}</section>`;
 
+    const negReq = r.needed < -0.5;
     const status = card("Executive Status", "Your financial freedom status",
       `<div class="dz-kp">` +
-        kpi("var(--brand)", "Money Needed Today", M(r.needed), "", `Estimated over ${years} years`) +
+        kpi("var(--brand)", negReq ? "Net Surplus Credit" : "Money Needed Today", negReq ? "+" + M(-r.needed) : M(Math.max(0, r.needed)), negReq ? "dz-o" : "", negReq ? "Inflows exceed plan costs today" : `Estimated over ${years} years`) +
         kpi("#10b981", "Money Available Today", M(r.available), "", "Total corpus today", "dz-o") +
-        kpi(r.surplus >= 0 ? "#10b981" : "#f43f5e", r.surplus >= 0 ? "Surplus" : "Shortfall", sg(r.surplus), r.surplus >= 0 ? "dz-o" : "dz-b",
-          r.surplus >= 0 ? "Corpus covers the estimated need" : "Corpus falls short of the estimated need", r.surplus >= 0 ? "dz-o" : "dz-b") +
+        kpi(cg.cashGap ? "#f59e0b" : r.surplus >= 0 ? "#10b981" : "#f43f5e", cg.cashGap ? "Ending PV Surplus" : r.surplus >= 0 ? "Surplus" : "Shortfall", sg(r.surplus), cg.cashGap ? "dz-w" : r.surplus >= 0 ? "dz-o" : "dz-b",
+          cg.cashGap ? "Ends positive, but dips mid-plan" : r.surplus >= 0 ? "Corpus covers the estimated need" : "Corpus falls short of the estimated need", cg.cashGap ? "dz-w" : r.surplus >= 0 ? "dz-o" : "dz-b") +
       `</div>
 <div class="dz-rm"><div class="dz-rmh"><div><p class="dz-ey">Funding Coverage</p><div class="dz-rms"><span class="dz-rsc">${cover.toFixed(1)}%</span><span class="dz-rst ${stt[1]}">${stt[0]}</span></div></div><div class="dz-gp ${runs ? "dz-w" : "dz-o"}"><span>${esc(r.runoutText)}</span></div></div>
-<div class="dz-rb" role="progressbar" aria-label="Funding coverage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${bw.toFixed(1)}"><i class="${ok ? "dz-o" : ""}" style="width:${bw}%"></i></div>
-<div class="dz-rs"><span>Starting</span><span>50%</span><span>100% Fully funded</span></div></div>
+<div class="dz-rb" role="progressbar" aria-label="Funding coverage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${bw.toFixed(1)}"><i class="${ok && !runs ? "dz-o" : ""}" style="width:${bw}%"></i></div>
+<div class="dz-rs"><span>Starting</span><span>50%</span><span>100%${cg.cashGap ? " PV funded" : " Fully funded"}</span></div></div>
 <div class="dz-sum"><div><p class="dz-mini">Planning Period</p><p class="dz-sv">${esc(hz[0])}</p><p class="dz-sn">${esc(hz[1] || "")}</p></div>
 <div><p class="dz-mini">Growth Engine</p><p class="dz-sv dz-o">${M(grow)}</p><p class="dz-sn">left over after allocations</p></div>
-<div><p class="dz-mini">Money Runs Out</p><p class="dz-sv ${runs ? "dz-w" : "dz-o"}">${runs ? "Age " + r.plan.runout : "Not by " + until}</p><p class="dz-sn">${runs ? "first negative year-end balance" : "balance stays positive"}</p></div>
+<div><p class="dz-mini">Money Runs Out</p><p class="dz-sv ${runs ? "dz-w" : "dz-o"}">${runs ? "Age " + r.plan.runout : "Not by " + until}</p><p class="dz-sn">${cg.cashGap ? "mid-plan cash gap" : runs ? "first negative year-end balance" : "balance stays positive"}</p></div>
 <div><p class="dz-mini">Other Regular Income</p><p class="dz-sv">${inc.has ? M(inc.amount) : "None"}</p><p class="dz-sn">${inc.has ? esc(inc.yearsText + ", growing " + inc.growthText) : "none entered"}</p></div></div>`);
 
     const insights = card("Projection Intelligence", "Funding insights",
-      `<div class="dz-in"><article class="${r.surplus >= 0 ? "dz-g" : "dz-r"}"><p class="dz-ik">Funding position</p><p>${r.surplus >= 0
+      `<div class="dz-in"><article class="${cg.cashGap ? "dz-a" : r.surplus >= 0 ? "dz-g" : "dz-r"}"><p class="dz-ik">Funding position</p><p>${cg.cashGap
+          ? `Your ${M(r.available)} produces an ending PV surplus of ${M(r.surplus)} against the estimated ${negReq ? `net surplus credit of ${M(-r.needed)}` : `${M(r.needed)} need`}, but spendable cash dips negative before the end of the plan.`
+          : negReq
+          ? `Inflows and credits exceed estimated costs over ${years} years, creating a net surplus credit of ${M(-r.needed)} before counting your ${M(r.available)} corpus (total surplus ${M(r.surplus)}).`
+          : r.surplus >= 0
           ? `Your ${M(r.available)} covers the estimated ${M(r.needed)} need, leaving a surplus of ${M(r.surplus)}.`
           : `The estimated need of ${M(r.needed)} is ${M(-r.surplus)} more than your ${M(r.available)}.`}</p></article>
 <article class="dz-p"><p class="dz-ik">Growth engine</p><p>${M(grow)} of your corpus is not set aside for a purpose and keeps growing at the assumed return.</p></article>
-<article class="dz-a"><p class="dz-ik">Timing impact</p><p>${runs ? `The modeled spendable balance first turns negative around age ${r.plan.runout}.` : `The modeled spendable money stays positive through age ${until}.`}</p></article></div>`, "Auto-generated", n ? "" : "fh-wide");
+<article class="dz-a"><p class="dz-ik">Timing impact</p><p>${cg.cashGap ? esc(cg.note) : runs ? `The modeled spendable balance first turns negative around age ${r.plan.runout}.` : `The modeled spendable money stays positive through age ${until}.`}</p></article></div>`, "Auto-generated", n ? "" : "fh-wide");
 
     let ms = "";          // Family Milestones: education + wedding boxes for every child, in one compact row
     if (n) {

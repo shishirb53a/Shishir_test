@@ -41,12 +41,12 @@
     F("roi", "Annual portfolio return (%)", 8.05, 0, 100, "Editable assumption, not a forecast.", true, { panel: "planning", sub: "ready", assumption: "return" }),
     // Pre-Retirement Earning Phase (card below the timeline fields). preOn is "1" / "0"; the two inputs only count while it is "1".
     F("preOn", "Pre-retirement earning phase", "1", 0, 1, "", true, { integer: true, panel: "planning", sub: "earning" }),
-    F("preEarn", "Annual earnings (₹)", 2000000, 0, null, "", true, { panel: "planning", sub: "earning", gate: "preOn" }),
+    F("preEarn", "Annual earnings (₹)", 2000000, 0, null, "Flat nominal amount each year (no salary growth or inflation modeled).", true, { panel: "planning", sub: "earning", gate: "preOn" }),
     F("preRoi", "Expected return on earnings (%)", "5.00", 0, 100, "Editable assumption, not a forecast.", true, { panel: "planning", sub: "earning", gate: "preOn", assumption: "return" }),
 
     // Money Buckets tab
     F("houseFund", "Money set aside for household (₹)", 14000000, 0, null, "", true, { panel: "buckets" }),
-    F("buffer", "Emergency reserve (₹)", 1500000, 0, null, "", true, { panel: "buckets" }),
+    F("buffer", "Emergency reserve (₹)", 1500000, 0, null, "Locked principal; never tapped to cover a shortfall and returned only at plan end.", true, { panel: "buckets" }),
     F("bufferRoi", "Annual emergency-reserve return (%)", 6, 0, 100, "Editable assumption. Enter 0 if none.", true, { panel: "buckets", assumption: "return" }),
     F("educationFund1", "Child 1 · education set aside (₹)", "", 0, null, "Enter 0 if none.", true, { panel: "buckets", child: 1 }),
     F("weddingFund1", "Child 1 · wedding set aside (₹)", "", 0, null, "Enter 0 if none.", true, { panel: "buckets", child: 1 }),
@@ -91,7 +91,7 @@
     F("lumpLabel1", "Source", "", 0, null, "", false, { panel: "planning", sub: "lump", lumpRow: 1, kind: "text" }),
     F("lumpAmount1", "Amount", "", 0, null, "", false, { panel: "planning", sub: "lump", lumpRow: 1, kind: "rupees" }),
     F("lumpYear1", "Year", "", 1900, 2200, "", false, { integer: true, panel: "planning", sub: "lump", lumpRow: 1, kind: "year" }),
-    F("lumpRate1", "ROI %", "", 0, 100, "", false, { panel: "planning", sub: "lump", lumpRow: 1, decimals: 2 }),
+    F("lumpRate1", "ROI %", "", 0, 100, "Simple flat nominal payout % each year (does not compound or inflate).", false, { panel: "planning", sub: "lump", lumpRow: 1, decimals: 2 }),
     F("lumpTreatment1", "Principal", "keep", 0, 1, "", false, { panel: "planning", sub: "lump", lumpRow: 1, kind: "choice", choices: ["keep", "spent"] }));
   const BY_ID = Object.fromEntries(FIELDS.map(f => [f.id, f]));
 
@@ -515,7 +515,7 @@
 
   /* ---------- Pre-retirement earning phase (build 78) ----------
      When the phase is on, years 1..R (R = retirement age - current age) have earnings E (a flat yearly amount, received at year end).
-       earnings + savings fund pay that year's spending (household + college fees + weddings), in that order;
+       earnings + other income + reserve interest + savings fund pay that year's spending (household + college fees + weddings), in that order;
        whatever is left is saved in a separate savings fund that grows at the "return on earnings" rate;
        a shortfall is drawn from the savings fund first, then from the corpus;
        at the end of year R the savings fund joins the corpus (the spendable pool), and the plan continues as before.
@@ -530,6 +530,17 @@
     return { on: R > 0, years: R, from: age, retire: R > 0 ? num(inp, "retire") : (isBlank(inp.retire) ? null : num(inp, "retire")), until,
       retiredYears: R > 0 ? until - num(inp, "retire") : null, earn: R > 0 ? num(inp, "preEarn") : 0, roi: R > 0 ? num(inp, "preRoi") : 0,
       total: R > 0 ? num(inp, "preEarn") * R : 0 };
+  }
+
+  /* Canonical cash-flow waterfall for earning years:
+     inflow (earn + income + reserveYield) + savings fund + interestS pays spending O first;
+     any surplus stays in S (growing at preRoi), any deficit draws from S then corpus P. */
+  function earningCashFlow(earning, startS, interestS, earn, income, reserveYield, O) {
+    if (!earning) return { cash: 0, used: 0, endS: 0, draw: O, netSaved: 0 };
+    const inflow = earn + income + reserveYield;
+    const cash = startS + interestS + inflow;
+    const used = Math.min(cash, O);
+    return { cash, used, endS: cash - used, draw: O - used, netSaved: inflow + interestS - O };
   }
 
   /* One simulation behind plan(), schedule(), horizonReport() and the earning credit, so they cannot disagree.
@@ -593,17 +604,18 @@
         }
       }
       const earning = year <= R, earn = earning ? E : 0;
-      const startP = P, startS = S, interestP = P * rate, interestS = S * g;
-      const cash = S + interestS + earn, used = earning ? Math.min(cash, O) : 0;   // spending paid by earnings + savings fund
-      let endS = earning ? cash - used : 0;
-      const draw = O - used;                                                       // spending paid by the corpus
+      const startP = P, startS = S, interestP = P > 0 ? P * rate : 0, interestS = S * g;
+      const wf = earningCashFlow(earning, startS, interestS, earn, income, reserveYield, O);
+      const used = wf.used, draw = wf.draw, netSaved = wf.netSaved;
+      let endS = wf.endS;
       const lumpAdded = year === years ? lump.heldTotal : 0;   // kept principal still held is added to the final-year closing corpus
-      P = P * (1 + rate) + income + lump.received - lump.spent - lump.held + lumpAdded + reserveYield - draw;
+      // During earning years income & reserveYield flow into the cash pool S (avoid double-counting in P)
+      P = P + interestP + (earning ? 0 : income + reserveYield) + lump.received - lump.spent - lump.held + lumpAdded - draw;
       let merged = 0;
       if (R > 0 && year === R) { merged = endS; P += endS; endS = 0; }
       S = endS;
       rows.push({ y: year, age: age + year, earning, house, fee, wed, O, income, incomeBySource, lumpIncomeBySource: lump.incomeBySource,
-        lumpReceived: lump.received, lumpSpent: lump.spent, lumpHeld: lump.held, lumpAdded, policyBySource, policy, reserveYield, earn, used, draw, startP, interestP, endP: P,
+        lumpReceived: lump.received, lumpSpent: lump.spent, lumpHeld: lump.held, lumpAdded, policyBySource, policy, reserveYield, earn, used, draw, netSaved, startP, interestP, endP: P,
         startS, interestS, endS: earning && merged ? merged : endS, merged, total: P + S, reduction });
     }
     return fhPut(_simCache, simKey, { rows, startPool, today, todayTotal, R, reserve }, FH_SIM_CACHE_MAX);
@@ -621,16 +633,25 @@
     const years = num(inp, "until") - num(inp, "age");
     const rate = num(inp, "roi") / 100;
     const sim = simulate(inp, noEarn), reserve = sim.reserve;
-    let housePV = 0, interestPV = 0, runout = null;
+    let housePV = 0, lumpPV = 0, interestPV = 0, runout = null;
     if (sim.startPool < 0) runout = num(inp, "age");
     for (const r of sim.rows) {
-      housePV += (r.house - r.income - (r.lumpReceived - r.lumpSpent - r.lumpHeld + r.lumpAdded)) / (1 + rate) ** r.y;
+      housePV += (r.house - r.income) / (1 + rate) ** r.y;
+      lumpPV += (r.lumpReceived - r.lumpSpent - r.lumpHeld + r.lumpAdded) / (1 + rate) ** r.y;
       interestPV += r.reserveYield / (1 + rate) ** r.y;
       if (runout === null && r.total < 0) runout = r.age;
     }
     const last = sim.rows.length ? sim.rows[sim.rows.length - 1] : null;
     const endingSpendable = (last ? last.total : sim.startPool) + reserve;
-    return { housePV, reservePV: reserve - interestPV - reserve / (1 + rate) ** years, runout, endingSpendable };
+    const rawReservePV = reserve - interestPV - reserve / (1 + rate) ** years;
+    return {
+      housePV,
+      lumpPV,
+      reservePV: Math.max(0, rawReservePV),
+      reserveCreditPV: Math.max(0, -rawReservePV),
+      runout,
+      endingSpendable
+    };
   }
 
   /* ---------- year-by-year schedule (same arithmetic as plan(); used by the Plan Simulation table) ----------
@@ -639,7 +660,7 @@
        money out = household + college fees + weddings due that year + lump-sum principal spent (negative growth is also shown under money out)
      bal is the spendable money after the year (pool + savings fund), exactly as in plan(). */
   function schedule(inp, toAge, opts) {
-    const currentYear = (opts && opts.currentYear) || new Date().getFullYear();
+    const currentYear = (opts && opts.currentYear) || nowYear();
     const age = num(inp, "age"), years = Math.max(0, Math.round(toAge) - age), sim = simulate(inp);
     let seenNeg = false;
     const mk = (a, y, inn, out, bal, house, phase) => {
@@ -674,13 +695,14 @@
     const sim = simulate(inp);
     for (const r of sim.rows.slice(0, years)) {
       // earnings + savings fund pay the year's spending first, in this order: household, then each child's college fees and wedding
+      const bRate = r.startP > 0 ? rate : 0;
       let cover = r.used; const take = need => { const t = Math.min(cover, need); cover -= t; return t; };
       const hPaid = take(r.house);
-      house = house * (1 + rate) + r.income + r.reserveYield - (r.house - hPaid);
-      grow = grow * (1 + rate) + r.lumpReceived - r.lumpSpent - r.lumpHeld + r.lumpAdded;
+      house = house * (1 + bRate) + (r.earning ? 0 : r.income + r.reserveYield) - (r.house - hPaid);
+      grow = grow * (1 + bRate) + r.lumpReceived - r.lumpSpent - r.lumpHeld + r.lumpAdded;
       for (let c = 1; c <= kids; c++) {
         const fPaid = take(r.fee[c]), wPaid = take(r.wed[c]);
-        edu[c] = edu[c] * (1 + rate) - (r.fee[c] - fPaid); wed[c] = wed[c] * (1 + rate) - (r.wed[c] - wPaid);
+        edu[c] = edu[c] * (1 + bRate) - (r.fee[c] - fPaid); wed[c] = wed[c] * (1 + bRate) - (r.wed[c] - wPaid);
       }
       if (r.earning) sav = r.merged ? 0 : r.endS;
       if (r.merged) grow += r.merged;
@@ -698,8 +720,8 @@
      Kept lump-sum principal is held outside the corpus (earning only its stated income) and added to the final year's closing corpus.
      A "Today" row is added only when a wedding falls due today. Child columns are arrays indexed by child (1..kids). */
   function horizonReport(inp, opts) {
-    const currentYear = (opts && opts.currentYear) || new Date().getFullYear();
-    const cy = nowYear(), extra = extraStreams(cy);
+    const cy = nowYear(), currentYear = (opts && opts.currentYear) || cy;
+    const extra = extraStreams(cy);
     const hzKey = cy + "|" + currentYear + "|" + (noExtra ? 1 : 0) + "|" + JSON.stringify(extra) + "|" + fhInpSig(inp);
     const hit = fhGet(_hzCache, hzKey);
     if (hit) return hit.map(r => Object.assign({}, r));
@@ -716,7 +738,7 @@
     }
     if (sim.todayTotal > 0 && ev0.length) {
       rows.push(Object.assign({ today: true, year: currentYear, age, phase: phase0, what: ev0.join(" · "), monthly: 0, house: 0, fee: zero(), wed: wed0, spent: sim.todayTotal,
-        start: pool + sim.todayTotal, interest: 0, reserveInterest: 0, income: 0, policy: 0, moneyIn: 0, end: pool, status: status(pool) }, base, { fromCorpus: sim.todayTotal }));
+        start: pool + sim.todayTotal, interest: 0, reserveInterest: 0, income: 0, policy: 0, moneyIn: 0, moneyOut: sim.todayTotal, end: pool, status: status(pool) }, base, { fromCorpus: sim.todayTotal }));
     }
     for (const r of sim.rows) {
       const ev = [];
@@ -727,14 +749,17 @@
       }
       if (R > 0 && r.y === R) { ev.push(`Retires at ${retireAge}`); if (r.merged > 0) ev.push("Savings fund moves into the corpus"); }
       if (cutP > 0 && r.age === num(inp, "reduceAge") + 1) ev.push(`Household spending drops ${cutP}%`);
-      for (const e of incomeEvents(streams, r.y, years, nowYear())) ev.push(e);
+      for (const e of incomeEvents(streams, r.y, years, cy)) ev.push(e);
       for (const lump of lumpSums) {
         const label = lump.label || `Lump sum ${lump.k}`;
-        if (lump.year === nowYear() + r.y) ev.push(`${label} received${lump.treatment === "spent" ? " and spent" : " and held outside the corpus"}`);
-        if (lump.treatment === "keep" && lump.year + 1 === nowYear() + r.y) ev.push(`${label} income starts`);
+        if (lump.year === cy + r.y) ev.push(`${label} received${lump.treatment === "spent" ? " and spent" : " and held outside the corpus"}`);
+        if (lump.treatment === "keep" && lump.year + 1 === cy + r.y) ev.push(`${label} income starts`);
       }
       if (r.lumpAdded > 0) ev.push("Lump sum principal added to the closing corpus");
-      const interest = r.startP * (num(inp, "roi") / 100), moneyIn = interest + r.reserveYield + r.income + r.lumpReceived + r.lumpAdded;
+      const interest = r.interestP;
+      const interestIn = Math.max(interest, 0), interestLoss = Math.max(-interest, 0);
+      const moneyIn = interestIn + r.reserveYield + r.income + r.lumpReceived + r.lumpAdded;
+      const moneyOut = r.O + interestLoss + r.lumpSpent + r.lumpHeld;
       pool = r.endP;
       const st = status(r.total);
       if (st === "Runs out") ev.push("Money runs out");
@@ -743,8 +768,8 @@
       rows.push({ today: false, year: currentYear + r.y, age: r.age, phase: r.earning ? "Earning" : "Retired", what: plain, monthly: r.house / 12, house: r.house,
         fee: r.fee, wed: r.wed, spent: r.O, start: r.startP, interest, reserveInterest: r.reserveYield, income: r.income,
         incomeBySource: r.incomeBySource, lumpIncomeBySource: r.lumpIncomeBySource, lumpReceived: r.lumpReceived,
-        lumpSpent: r.lumpSpent, lumpHeld: r.lumpHeld, lumpAdded: r.lumpAdded, policyBySource: r.policyBySource, policy: r.policy, moneyIn, end: r.endP, status: st,
-        earn: r.earn, netSaved: r.earning ? r.earn - r.O : 0, startS: r.startS, interestS: r.interestS, endS: r.merged ? r.merged : r.endS, merged: r.merged,
+        lumpSpent: r.lumpSpent, lumpHeld: r.lumpHeld, lumpAdded: r.lumpAdded, policyBySource: r.policyBySource, policy: r.policy, moneyIn, moneyOut, end: r.endP, status: st,
+        earn: r.earn, netSaved: r.netSaved, startS: r.startS, interestS: r.interestS, endS: r.merged ? r.merged : r.endS, merged: r.merged,
         paidByEarn: r.used, fromCorpus: r.draw });
     }
     fhPut(_hzCache, hzKey, rows, FH_HZ_CACHE_MAX);
@@ -753,8 +778,8 @@
 
   /* ---------- full result ---------- */
   function calculate(inp, opts) {
-    const currentYear = (opts && opts.currentYear) || new Date().getFullYear();
-    const cy = nowYear(), extra = extraStreams(cy);
+    const cy = nowYear(), currentYear = (opts && opts.currentYear) || cy;
+    const extra = extraStreams(cy);
     const cKey = cy + "|" + currentYear + "|" + (noExtra ? 1 : 0) + "|" + JSON.stringify(extra) + "|" + fhInpSig(inp);
     const hit = fhGet(_calcCache, cKey);
     if (hit) return hit;
@@ -771,6 +796,15 @@
     const kids = childCount(inp);
     const est = plan(inp);
     const rows = [{ name: "Household, net of other income", setAside: num(inp, "houseFund"), needed: est.housePV }];
+    if (Math.abs(est.lumpPV) > 0.5) {
+      rows.push({
+        name: "Lump-sum principal, net",
+        setAside: 0,
+        needed: -est.lumpPV,
+        credit: est.lumpPV > 0,
+        lump: true
+      });
+    }
     // Earning phase: its effect on the money left at the end, brought back to today at the portfolio return. A negative "needed" is a credit.
     const earnSum = earningSummary(inp);
     if (earnSum.on) {
@@ -784,8 +818,17 @@
         { name: `Child ${c} · wedding (${currentYear + num(inp, "weddingYears" + c)})`,
           setAside: num(inp, "weddingFund" + c), needed: weddingCost(inp, c).present });
     }
-    rows.push({ name: "Emergency reserve, net", setAside: num(inp, "buffer"), needed: est.reservePV },
-      { name: "Growth engine · unallocated", setAside: growthEngine(inp), needed: 0 });
+    rows.push({ name: "Emergency reserve, net", setAside: num(inp, "buffer"), needed: est.reservePV });
+    if (est.reserveCreditPV > 0.5) {
+      rows.push({
+        name: "Reserve excess yield credit",
+        setAside: 0,
+        needed: -est.reserveCreditPV,
+        credit: true,
+        reserveCredit: true
+      });
+    }
+    rows.push({ name: "Growth engine · unallocated", setAside: growthEngine(inp), needed: 0 });
     const needed = rows.reduce((s, r) => s + r.needed, 0);
     const available = num(inp, "corpus");   // money you hold today; policy payouts not yet received are not part of it
     const surplus = available - needed;
@@ -794,8 +837,11 @@
 
     rows.push({ name: "TOTAL", setAside: available, needed });
     const until = num(inp, "until");
+    const needText = needed < -0.5
+      ? `inflows and credits exceed estimated costs, creating a net surplus credit of ${currency(-needed)} today`
+      : `the estimated need today is ${currency(Math.max(0, needed))}`;
     const explanation =
-      `Over ${until - num(inp, "age")} years, the estimated need today is ${currency(needed)}. ` +
+      `Over ${until - num(inp, "age")} years, ${needText}. ` +
       `With ${currency(available)} available, this is ${surplus >= 0 ? "a surplus" : "a shortfall"} of ` +
       `${currency(Math.abs(surplus))}. The growth engine is ${currency(growthEngine(inp))} of your existing corpus. ` +
       (est.runout === null
@@ -810,5 +856,5 @@
   root.FreedomHorizon = { defaultAllocation, defaultAllocationPercents, schedule, bucketsAt, horizonReport, FIELDS, BY_ID, STEP_LABELS, defaults, stepsFor, isBlank, currency,
     checkField, incomeField, lumpSumField, lumpSumCount, lumpSumWindow, lumpSumRows, lumpSumStreams, lumpSumSummary,
     growthEngine, moneyRule, planningRule, bucketsRule, incomeSummary, timingIssues, validateAll, validateStep,
-    isNA, STAGE_NA, eduInflationOf, wedInflationOf, collegeCost, weddingCost, weddingYear, weddingAgeOf, weddingYearsFromAge, educationYear, incomeStreams, incomeWindow, policyStreams, policyNow, withoutPolicy, setClock: fn => { clock = typeof fn === "function" ? fn : () => new Date(); }, horizonText, plan, calculate, earningYears, earningSummary, simulate };
+    isNA, STAGE_NA, eduInflationOf, wedInflationOf, collegeCost, weddingCost, weddingYear, weddingAgeOf, weddingYearsFromAge, educationYear, incomeStreams, incomeWindow, policyStreams, policyNow, withoutPolicy, currentYear: nowYear, setClock: fn => { clock = typeof fn === "function" ? fn : () => new Date(); }, horizonText, plan, calculate, earningYears, earningSummary, simulate };
 })(typeof window !== "undefined" ? window : globalThis);

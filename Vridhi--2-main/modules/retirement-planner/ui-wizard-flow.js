@@ -22,12 +22,19 @@
   function howHTML(v) {
     const r = FHE.calculate(v);
     if (!r.ok) return `<p class="hw-p">Complete your inputs first, then this explanation will show your numbers.</p>`;
-    const age = Number(v.age), until = Number(v.until), N = until - age, roi = Number(v.roi), rt = roi / 100, y0 = new Date().getFullYear();
+    const age = Number(v.age), until = Number(v.until), N = until - age, roi = Number(v.roi), rt = roi / 100, y0 = typeof FHE.currentYear === "function" ? FHE.currentYear() : new Date().getFullYear();
     const kids = Number(v.children) === 1 || Number(v.children) === 2 ? Number(v.children) : 0;
     const disc = y => (1 + rt) ** y, pc = x => (Math.round(x * 100) / 100) + "%";
     const sim = FHE.simulate(v), est = FHE.plan(v);
-    let grossPV = 0, incPV = 0, intPV = 0;
-    sim.rows.forEach(q => { grossPV += q.house / disc(q.y); incPV += q.income / disc(q.y); intPV += q.reserveYield / disc(q.y); });
+    let grossPV = 0, incPV = 0, intPV = 0, lumpPV = 0, lumpIncPV = 0;
+    sim.rows.forEach(q => {
+      grossPV += q.house / disc(q.y);
+      incPV += q.income / disc(q.y);
+      intPV += q.reserveYield / disc(q.y);
+      lumpPV += (q.lumpReceived - q.lumpSpent - q.lumpHeld + q.lumpAdded) / disc(q.y);
+      const li = q.lumpIncomeBySource ? Object.values(q.lumpIncomeBySource).reduce((t, a) => t + a, 0) : 0;
+      lumpIncPV += li / disc(q.y);
+    });
     const tbl = (head, rows) => `<div class="hw-tw"><table class="hw-t"><thead><tr>${head.map((h, i) => `<th scope="col"${i ? ' class="hw-r"' : ""}>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(rw => rw === null
       ? `<tr class="hw-dots"><td colspan="${head.length}">\u2026 and so on for every year in between \u2026</td></tr>`
       : `<tr>${rw.map((c, i) => `<td${i ? ' class="hw-r"' : ""}>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
@@ -39,23 +46,48 @@
 
     // 1. household
     const hrows = pick(sim.rows.map(q => [`Year ${q.y} \u00b7 age ${q.age} \u00b7 ${y0 + q.y}`, hwX(q.house), hwX(q.house / disc(q.y))]), 3);
-    const reduce = Number(v.reducePercent) > 0 && Number(v.reduceAge) < until ? ` From age ${v.reduceAge}, spending drops by ${pc(Number(v.reducePercent))}, and that is already included.` : "";
+    const rAge = Number(v.reduceAge), rCut = Number(v.reducePercent);
+    const reduce = rCut > 0 && rAge < age
+      ? ` Because age ${age} is already past age ${rAge}, spending is already cut by ${pc(rCut)} starting in Year 1.`
+      : rCut > 0 && rAge < until
+        ? ` After age ${rAge}, spending drops by ${pc(rCut)}, and that is already included.`
+        : "";
     const streams = FHE.incomeStreams(v);
     let hb = `<p class="hw-p">You spend <b>${hwM(Number(v.monthly))}</b> a month (${hwM(Number(v.monthly) * 12)} a year) in today's prices. Prices rise <b>${pc(Number(v.houseInflation))}</b> a year, so each year's bill is a little bigger.${reduce} Each year's bill is then divided by (1 + ${pc(roi)}) once for every year away.</p>` +
       tbl(["Year", "That year's spending", "Worth in today's money"], hrows) +
       `<p class="hw-p">Adding up all ${N} years gives <b>${hwM(grossPV)}</b>.</p>`;
     const polS = (() => { try { return FHE.policyStreams(); } catch (e) { return []; } })();
-    if (streams.length || polS.length) {
-      hb += `<p class="hw-p">You also expect other income, which pays part of those bills:</p><ul class="hw-ul">` + streams.map(q => `<li>${esc(q.name ? q.name : streams.length > 1 ? "Income source " + q.k : "Other income")}: ${hwM(q.amount)} a year in today's money, ${q.fromY === q.toY ? "in " + q.fromY : "from " + q.fromY + " to " + q.toY}${q.g ? `, growing ${pc(q.g * 100)} a year` : ""}</li>`).join("") + polS.map(q => `<li>${esc(q.name || "Policy payouts")}: ${hwM(Object.keys(q.byYear || {}).reduce((t, y) => t + q.byYear[y], 0))} in all, ${q.fromY === q.toY ? "in " + q.fromY : "from " + q.fromY + " to " + q.toY}, in fixed rupees (not inflated)</li>`).join("") + `</ul>` +
+    const lumpS = (() => { try { return FHE.lumpSumStreams(v); } catch (e) { return []; } })();
+    const hasInc = streams.length || polS.length || Math.abs(lumpIncPV) > 0.5;
+    const hasLumpPV = Math.abs(lumpPV) > 0.5;
+    if (hasInc) {
+      const incItems = streams.map(q => `<li>${esc(q.name ? q.name : streams.length > 1 ? "Income source " + q.k : "Other income")}: ${hwM(q.amount)} a year in today's money, ${q.fromY === q.toY ? "in " + q.fromY : "from " + q.fromY + " to " + q.toY}${q.g ? `, growing ${pc(q.g * 100)} a year` : ""}</li>`)
+        .concat(polS.map(q => `<li>${esc(q.name || "Policy payouts")}: ${hwM(Object.keys(q.byYear || {}).reduce((t, y) => t + q.byYear[y], 0))} in all, ${q.fromY === q.toY ? "in " + q.fromY : "from " + q.fromY + " to " + q.toY}, in fixed rupees (not inflated)</li>`))
+        .concat(lumpS.filter(q => q.treatment === "keep" && q.income > 0 && q.year < y0 + N).map(q => `<li>${esc(q.label || `Lump sum ${q.k}`)} income: ${hwM(q.income)} a year from ${q.year + 1} (flat nominal payout; does not compound or inflate)</li>`));
+      hb += `<p class="hw-p">You also expect other income, which pays part of those bills:</p><ul class="hw-ul">${incItems.join("")}</ul>` +
         `<p class="hw-p">In today's money that income is worth <b>${hwM(incPV)}</b>, so it is taken off.</p>`;
     } else hb += `<p class="hw-p">No other income (rent, pension, part-time work) was added, so nothing is taken off.</p>`;
-    h += step("Your household spending", hb, `${hwM(grossPV)}${streams.length || polS.length ? ` \u2212 ${hwM(incPV)}` : ""} = <b>Needs ${hwM(est.housePV)} today</b>`);
+    const eqParts = [hwM(grossPV)];
+    if (hasInc) eqParts.push(`\u2212 ${hwM(incPV)}`);
+    const houseRes = est.housePV < -0.5
+      ? `<b>Net surplus credit ${hwM(-est.housePV)} today</b>`
+      : `<b>Needs ${hwM(Math.max(0, est.housePV))} today</b>`;
+    h += step("Your household spending", hb, `${eqParts.join(" ")} = ${houseRes}`);
+
+    if (hasLumpPV) {
+      const lumpDesc = lumpS.map(q => `<li>${esc(q.label || `Lump sum ${q.k}`)}: ${hwM(q.amount)} in ${q.year}${q.treatment === "spent" ? " (received and spent)" : ` (held outside the corpus, added back in ${y0 + N})`}</li>`).join("");
+      const lb = `<p class="hw-p">Lump-sum principal flows (received, spent, held outside, or kept principal added back in the final year) sit in the growth engine rather than household spending, and are shown on their own row in the summary:</p>` +
+        (lumpDesc ? `<ul class="hw-ul">${lumpDesc}</ul>` : "");
+      h += step("Lump-sum principal flows", lb, lumpPV >= 0
+        ? `Lowers what you need by ${hwM(lumpPV)} (shown as <b>\u2212${hwM(lumpPV)}</b>)`
+        : `Adds <b>${hwM(Math.abs(lumpPV))}</b> to what you need today`);
+    }
 
     // 2. earnings
     const es = FHE.earningSummary(v);
     if (es.on) {
       const A = est.endingSpendable, B = FHE.plan(v, true).endingSpendable, D = A - B, Y = D / disc(N);
-      h += step("Your earnings before retirement", `<p class="hw-p">Until age ${es.retire} you earn <b>${hwM(Number(v.preEarn))}</b> a year. Each year your earnings pay that year's household spending first. Whatever is left is saved, grows at ${pc(Number(v.preRoi))} a year, and joins your corpus when you retire. That extra money means you need less today.</p>` +
+      h += step("Your earnings before retirement", `<p class="hw-p">Until age ${es.retire} you earn a flat <b>${hwM(Number(v.preEarn))}</b> a year (no salary growth or inflation modeled). Each year your earnings pay that year's household spending first. Whatever is left is saved, grows at ${pc(Number(v.preRoi))} a year, and joins your corpus when you retire. That extra money means you need less today.</p>` +
         `<ul class="hw-ul"><li>Money left at age ${until} <b>with</b> your earnings: ${hwX(A)}</li><li>Money left at age ${until} <b>without</b> them: ${hwX(B)}</li><li>Difference: ${hwX(D)}</li></ul>` +
         `<p class="hw-p">That difference is a future amount, so it is shrunk to today's money: ${hwX(D)} \u00f7 (1 + ${pc(roi)})<sup>${N}</sup> = ${hwX(Y)}.</p>`,
         `Lowers what you need by ${hwM(Y)} (shown as <b>\u2212${hwM(Y)}</b>)`);
@@ -66,9 +98,9 @@
       const fy = Number(v["feeYears" + c]), fee = Number(v["annualFee" + c]), ei = Number(FHE.eduInflationOf(v, c)), col = FHE.collegeCost(v, c);
       const wy = Number(v["weddingYears" + c]), wc = Number(v["weddingCost" + c]), wi = Number(FHE.wedInflationOf(v, c)), wd = FHE.weddingCost(v, c);
       let cb = "";
-      if (fy > 0 && fee > 0) {
+      if (!FHE.isNA(v, c) && fy > 0 && fee > 0) {
         const rows = [];
-        for (let t = 1; t <= fy; t++) { const bill = fee * (1 + ei / 100) ** t; rows.push([`Year ${t} \u00b7 ${y0 + t - 1}`, hwX(bill), hwX(bill / disc(t))]); }
+        for (let t = 1; t <= fy; t++) { const bill = fee * (1 + ei / 100) ** t; rows.push([`Year ${t} \u00b7 ${y0 + t}`, hwX(bill), hwX(bill / disc(t))]); }
         cb += `<p class="hw-p"><b>Education.</b> College costs ${hwM(fee)} a year today for ${fy} more year${fy === 1 ? "" : "s"}. Fees rise ${pc(ei)} a year.</p>` + tbl(["Year", "Fee that year", "Worth in today's money"], pick(rows, 4)) +
           `<p class="hw-p">Adding the ${fy} year${fy === 1 ? "" : "s"}: <b>Needs ${hwM(col.present)} today</b>.</p>`;
       } else cb += `<p class="hw-p"><b>Education.</b> No college fees are left to pay, so this needs ${hwM(0)}.</p>`;
@@ -79,19 +111,30 @@
     }
 
     // 4. reserve
-    const R = Number(v.buffer) || 0, retPV = R / disc(N);
+    const R = Number(v.buffer) || 0, bRoi = Number(v.bufferRoi) || 0, retPV = R / disc(N), resCred = est.reserveCreditPV || 0;
+    const resWarn = resCred > 0.5
+      ? `<p class="hw-p"><b>Note:</b> Your reserve return (${pc(bRoi)}) exceeds your portfolio ROI (${pc(roi)}). The locked reserve's own cost stops at ${hwM(0)} rather than turning negative, and the extra ${pc(+(bRoi - roi).toFixed(2))} spread appears separately as a <b>Reserve excess yield credit</b> of <b>\u2212${hwM(resCred)}</b>. Interest is modelled as flat pre-tax nominal rupees (not adjusted for tax or balance growth).</p>`
+      : "";
     h += step("Your emergency reserve", R > 0
-      ? `<p class="hw-p">You keep <b>${hwM(R)}</b> aside for emergencies, earning ${pc(Number(v.bufferRoi) || 0)} a year. You do not spend it. It comes back to you at the end of the plan. So its real cost is only the money you give up by locking it away.</p>` +
-        `<ul class="hw-ul"><li>The reserve itself: ${hwX(R)}</li><li>minus the interest it earns, in today's money: \u2212${hwX(intPV)}</li><li>minus the reserve coming back at age ${until}, in today's money: \u2212${hwX(retPV)}</li></ul>`
+      ? `<p class="hw-p">You keep <b>${hwM(R)}</b> aside for emergencies, earning ${pc(bRoi)} a year (flat, pre-tax). You do not spend it, and it is never tapped to prevent a shortfall. It comes back to you at the end of the plan. So its real cost is only the money you give up by locking it away.</p>` +
+        `<ul class="hw-ul"><li>The reserve itself: ${hwX(R)}</li><li>minus the interest it earns, in today's money: \u2212${hwX(intPV)}</li><li>minus the reserve coming back at age ${until}, in today's money: \u2212${hwX(retPV)}</li></ul>` + resWarn
       : `<p class="hw-p">No emergency reserve is set, so this needs nothing.</p>`,
-      `<b>Needs ${hwM(est.reservePV)} today</b>`);
+      resCred > 0.5
+        ? `<b>Needs ${hwM(0)} today</b> (plus separate excess yield credit \u2212${hwM(resCred)})`
+        : `<b>Needs ${hwM(Math.max(0, est.reservePV))} today</b>`);
 
     // 5. add up
     const rows = r.rows.filter(x => x.name !== "TOTAL");
     const surplus = r.available - r.needed;
-    h += step("Add it all up", `<p class="hw-p">The part of your corpus that is not set aside for anything (the growth engine) has no bill to cover, so it needs nothing. Adding every need from the steps above:</p>` +
-      tbl(["Item", "Needs today"], rows.map(x => [esc(x.name), hwM(x.needed)]).concat([[`<b>Total needed today (Required)</b>`, `<b>${hwM(r.needed)}</b>`]])) +
-      `<p class="hw-p">You hold <b>${hwM(r.available)}</b> today. ${hwM(r.available)} \u2212 ${hwM(r.needed)} = <b>${surplus >= 0 ? "surplus" : "shortfall"} of ${hwM(Math.abs(surplus))}</b>.</p>`,
+    const negTotal = r.needed < -0.5;
+    const totLabel = negTotal ? `<b>Net surplus credit today</b>` : `<b>Total needed today (Required)</b>`;
+    const totVal = negTotal ? `<b>+${hwM(-r.needed)}</b>` : `<b>${hwM(Math.max(0, r.needed))}</b>`;
+    const sumLine = negTotal
+      ? `You hold <b>${hwM(r.available)}</b> today, plus a net surplus credit of <b>${hwM(-r.needed)}</b> = <b>surplus of ${hwM(surplus)}</b>.`
+      : `You hold <b>${hwM(r.available)}</b> today. ${hwM(r.available)} \u2212 ${hwM(Math.max(0, r.needed))} = <b>${surplus >= 0 ? "surplus" : "shortfall"} of ${hwM(Math.abs(surplus))}</b>.`;
+    h += step("Add it all up", `<p class="hw-p">The part of your corpus that is not set aside for anything (the growth engine) has no bill to cover, so it needs nothing. Adding every need and credit from the steps above:</p>` +
+      tbl(["Item", "Needs today"], rows.map(x => [esc(x.name), hwM(x.needed)]).concat([[totLabel, totVal]])) +
+      `<p class="hw-p">${sumLine}</p>`,
       surplus >= 0 ? `Your corpus is more than the plan needs today.` : `Your corpus is less than the plan needs today.`);
     h += `<p class="hw-fn">These are estimates based on the numbers you entered (spending, inflation and return rates). They are not financial advice.</p>`;
     return h;
@@ -385,5 +428,5 @@
   window.addEventListener("afterprint", removePrintArea);
 
 
-  Object.assign(NS, { applyView, show, refresh, bind });
+  Object.assign(NS, { howHTML, applyView, show, refresh, bind });
 })();

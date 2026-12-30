@@ -77,39 +77,74 @@ html body dialog.hf.fh .sx .sx-lk,html body .rptv .sx .sx-lk{min-height:36px;pad
 html body dialog.hf.fh .sx .sx-x,html body .rptv .sx .sx-x{margin-left:auto;width:34px;min-width:34px;height:34px;min-height:36px;padding:0;border:0 !important;border-radius:99px;background:#ffffff2e !important;color:var(--on,#fff) !important;font-size:16px;line-height:1;box-shadow:none !important;cursor:pointer}
 html body .sx .sx-big b{white-space:nowrap}
 html body .sx .sx-key{margin:0 0 2px;font-size:11px;color:var(--mu)}
+html body .sx .sx-gap{margin:10px 0 0;padding:8px 10px;border-radius:8px;border:1px solid color-mix(in srgb,var(--sxa) 55%,transparent);background:color-mix(in srgb,var(--sxa) 14%,transparent);font-size:12px;line-height:1.4;color:var(--tx)}
+html body .sx .sx-gap b{color:color-mix(in srgb,var(--sxa) 78%,var(--tx))}
 @media (max-width:640px){html body .sx .sx-pills{grid-template-columns:repeat(var(--np,3),1fr);gap:5px}html body .sx .sx-pill{padding:8px 7px}html body .sx .sx-pill b{font-size:14px;overflow-wrap:anywhere}html body .sx .sx-pill small{font-size:11px;letter-spacing:.02em}html body .sx .sx-big b{font-size:16px}html body .sx .sx-big{gap:6px;grid-template-columns:1fr 1fr 1fr}html body .sx .sx-big small{font-size:11px;letter-spacing:.04em}html body .sx table.sx-t{font-size:12px}html body .sx table.sx-t td{padding:7px 3px}html body .sx table.sx-t th{padding:4px 3px 6px;font-size:11px;letter-spacing:.04em}}`;
+
+  function cashGapInfo(v, r, M) {
+    const runs = r.plan.runout !== null;
+    const cover = r.needed > 0 ? r.available / r.needed * 100 : 100;
+    const ok = cover >= 100, cashGap = ok && runs;
+    if (!cashGap) return { cashGap: false, heldAmt: 0, reserveAmt: 0, note: "" };
+    const heldAmt = (() => {
+      try {
+        return FHE.lumpSumStreams(v)
+          .filter(q => q.treatment === "keep" && q.amount > 0)
+          .reduce((t, q) => t + q.amount, 0);
+      } catch (e) { return 0; }
+    })();
+    const reserveAmt = Math.max(0, Number(v.buffer) || 0);
+    const fmt = M || (x => String(FHE.currency(x)).replace("\u20b9 ", "\u20b9"));
+    const locked = heldAmt > 0
+      ? `${fmt(heldAmt)} in kept lump-sum principal${reserveAmt > 0 ? ` (plus ${fmt(reserveAmt)} emergency reserve)` : ""}`
+      : reserveAmt > 0 ? `${fmt(reserveAmt)} in emergency reserve` : "";
+    const note = heldAmt > 0
+      ? `Spendable money dips below \u20b90 around age ${r.plan.runout}. The ending surplus stays positive because ${locked} is held outside the spendable pool and cannot automatically cover mid-plan shortfalls.`
+      : `Spendable money dips below \u20b90 around age ${r.plan.runout} even though the ending balance shows a surplus${locked ? `, because ${locked} stays outside the spendable pool or later inflows arrive after the dip` : ", because later inflows arrive after the gap"}.`;
+    return { cashGap: true, heldAmt, reserveAmt, note };
+  }
 
   function sxParts(v, r, forFile) {
     const M0 = typeof cr === "function" ? cr : FHE.currency, X = FHE.currency, M = x => String(M0(x)).replace("\u20b9 ", "\u20b9");
-    const year = new Date().getFullYear(), n = Number(v.children) === 1 || Number(v.children) === 2 ? Number(v.children) : 0;
+    const year = typeof FHE.currentYear === "function" ? FHE.currentYear() : new Date().getFullYear(), n = Number(v.children) === 1 || Number(v.children) === 2 ? Number(v.children) : 0;
     const age = Number(v.age), until = Number(v.until), years = until - age, runs = r.plan.runout !== null;
     const cover = r.needed > 0 ? r.available / r.needed * 100 : 100;
     const ok = cover >= 100, mid = cover >= 75, bw = Math.max(0, Math.min(100, cover));
-    const vd = ok ? ["Fully funded", "sx-ok"] : mid ? ["Within reach", "sx-mid"] : ["Shortfall", "sx-bad"];
+    const cg = cashGapInfo(v, r, M);
+    const vd = cg.cashGap ? ["Cash gap", "sx-mid", "Cash Gap"] : ok ? ["Fully funded", "sx-ok"] : mid ? ["Within reach", "sx-mid"] : ["Shortfall", "sx-bad"];
     const sgn = x => (x < 0 ? "\u2212" : "+") + M(Math.abs(x));
     const pill = (l, val, sub) => `<div class="sx-pill"><small>${l}</small><b>${esc(val)}</b><small>${esc(sub)}</small></div>`;
 
+    const negReq = r.needed < -0.5;
     const hero = `<section class="sx-hero ${vd[1]}" aria-label="Retirement health scorecard"${forFile ? "" : ' data-fh-hero="1" role="button" tabindex="0" aria-label="Retirement health scorecard. Tap to tweak inputs"'}>${forFile ? `<div class="sx-ht"><span class="sx-vd">${vd[0]}</span></div>` : ""}
-<div class="sx-big"><div><small>Required</small><b>${M(r.needed)}</b></div><div class="sx-sur"><small>${r.surplus >= 0 ? "Surplus" : "Shortfall"}</small><b>${sgn(r.surplus)}</b></div><div><small>Current corpus</small><b>${M(r.available)}</b></div></div>
-<div class="sx-bar" role="progressbar" aria-label="Funding coverage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${bw.toFixed(0)}"><i style="width:${bw}%"></i></div></section>`;
+<div class="sx-big"><div><small>${negReq ? "Net surplus credit" : "Required"}</small><b>${negReq ? `+${M(-r.needed)}` : M(Math.max(0, r.needed))}</b></div><div class="sx-sur"><small>${cg.cashGap ? "Ending PV surplus" : r.surplus >= 0 ? "Surplus" : "Shortfall"}</small><b>${sgn(r.surplus)}</b></div><div><small>Current corpus</small><b>${M(r.available)}</b></div></div>
+<div class="sx-bar" role="progressbar" aria-label="Funding coverage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${bw.toFixed(0)}"><i style="width:${bw}%"></i></div>${cg.cashGap ? `<p class="sx-gap" role="note"><b>Mid-plan cash gap:</b> ${esc(cg.note)}</p>` : ""}</section>`;
 
     const hasRet = !FHE.isBlank(v.retire);
     let earnPill = "", np = 3;
     try { const e = FHE.earningSummary(v); if (e.on) { np = 4; earnPill = pill("Earnings a year", M(e.earn), `${e.years} yr${e.years === 1 ? "" : "s"} = ${M(e.total)}`); } } catch (x) { /* no earning phase */ }
     const pills = `<div class="sx-pills" style="--np:${np}">` + pill("Retire age", hasRet ? String(v.retire) : "\u2014", hasRet ? "planned" : "not set") +
       pill("Monthly need", M(Number(v.monthly)), "today's prices") +
-      pill("Lasts until", runs ? `Age ${r.plan.runout}` : `Age ${until}+`, runs ? "then a shortfall" : "stays positive") + earnPill + `</div>`;
+      pill("Lasts until", runs ? `Age ${r.plan.runout}` : `Age ${until}+`, cg.cashGap ? "mid-plan cash gap" : runs ? "then a shortfall" : "stays positive") + earnPill + `</div>`;
 
     // Corpus buckets: thin tracks, share of corpus + exact rupees
     const rows = r.rows.filter(x => x.name !== "TOTAL");
     const buckets = `<p class="sx-key">Bar = share of your corpus \u00b7 green is fully funded, red needs more.</p><ul class="sx-bl" aria-label="Corpus buckets">` + rows.map(x => {
-      if (x.credit) return `<li class="sx-b"><div class="sx-bt"><span class="sx-trx" aria-hidden="true"></span><span class="sx-bn">${esc(x.name)}<small>Earnings and their savings fund lower the money needed today by ${M(-x.needed)}</small></span><span class="sx-bv"><b>\u2212${M(-x.needed)}</b></span></div></li>`;
-      const pct = r.available > 0 ? x.setAside / r.available * 100 : 0, grow = x.needed === 0, low = !grow && x.setAside < x.needed - 0.5;
+      if (x.credit) {
+        const cNote = x.lump
+          ? `Lump-sum principal flows lower the money needed today by ${M(-x.needed)}`
+          : x.reserveCredit
+            ? `Spread above portfolio ROI (${Number(v.bufferRoi)}% vs ${Number(v.roi)}%, flat pre-tax rupees) lowers the money needed today by ${M(-x.needed)}`
+            : `Earnings and their savings fund lower the money needed today by ${M(-x.needed)}`;
+        return `<li class="sx-b"><div class="sx-bt"><span class="sx-trx" aria-hidden="true"></span><span class="sx-bn">${esc(x.name)}<small>${cNote}</small></span><span class="sx-bv"><b>\u2212${M(-x.needed)}</b></span></div></li>`;
+      }
+      const pct = r.available > 0 ? x.setAside / r.available * 100 : 0, isGrow = x.name.startsWith("Growth engine"), grow = isGrow && x.needed === 0, lockedZero = !isGrow && x.needed === 0 && x.setAside > 0 && x.name === "Emergency reserve, net", negNeed = x.needed < -0.5, low = !grow && !negNeed && x.setAside < x.needed - 0.5;
+      const needSub = grow ? "" : lockedZero ? `<small>Needs ${M(0)} today (principal locked)</small>` : negNeed ? `<small>Net surplus credit of ${M(-x.needed)} today</small>` : `<small>Needs ${M(x.needed)} today</small>`;
       const tk = `<div class="sx-tr" role="progressbar" aria-label="${esc(x.name)} share of corpus" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.max(0, Math.min(100, pct)).toFixed(1)}"><i class="${grow ? "sx-gr" : low ? "sx-lo" : ""}" style="width:${Math.max(0, Math.min(100, pct))}%"></i></div>`;
-      return `<li class="sx-b"><div class="sx-bt">${tk}<span class="sx-bn">${esc(x.name)}${grow ? "" : `<small>Needs ${M(x.needed)} today</small>`}</span><span class="sx-bv"><b>${pct.toFixed(1)}%</b> \u00b7 ${X(x.setAside)}</span></div></li>`;
+      return `<li class="sx-b"><div class="sx-bt">${tk}<span class="sx-bn">${esc(x.name)}${needSub}</span><span class="sx-bv"><b>${pct.toFixed(1)}%</b> \u00b7 ${X(x.setAside)}</span></div></li>`;
     }).join("") + (() => {     // build 124: total of all buckets (what the corpus holds, and what the plan needs today)
       const tl = r.available < r.needed - 0.5, tk = `<div class="sx-tr" role="progressbar" aria-label="Total corpus" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i class="${tl ? "sx-lo" : ""}" style="width:100%"></i></div>`;
-      return `<li class="sx-b sx-tot"><div class="sx-bt">${tk}<span class="sx-bn">Total<small>Needs ${M(r.needed)} today</small></span><span class="sx-bv"><b>100%</b> \u00b7 ${X(r.available)}</span></div></li>`;
+      return `<li class="sx-b sx-tot"><div class="sx-bt">${tk}<span class="sx-bn">Total<small>${negReq ? `Net surplus credit ${M(-r.needed)} today` : `Needs ${M(Math.max(0, r.needed))} today`}</small></span><span class="sx-bv"><b>100%</b> \u00b7 ${X(r.available)}</span></div></li>`;
     })() + `</ul>` + (forFile ? "" : `<p class="sx-howp"><button type="button" class="sx-lnk" data-fh-how="1">How is this calculated? <span aria-hidden="true">\u2192</span></button></p>`);
 
     // Children goals: borderless micro-tables, inflation-adjusted
@@ -138,19 +173,34 @@ html body .sx .sx-key{margin:0 0 2px;font-size:11px;color:var(--mu)}
     let cash = "";
     try {
       const sch = FHE.schedule(v, until), mo = x => M(x / 12), reduceAge = Number(v.reduceAge), cut = Number(v.reducePercent);
+      const cutActiveNow = cut > 0 && Number.isFinite(reduceAge) && reduceAge < age;
+      const cutAtY1 = cut > 0 && Number.isFinite(reduceAge) && reduceAge === age;
       const st = [["Today", age, Number(v.monthly), String(year)]];
-      if (sch[1]) st.push(["Year 1", age + 1, sch[1].house / 12, String(year + 1)]);
+      if (sch[1]) {
+        st.push(cutActiveNow
+          ? [`After age ${reduceAge} (Year 1)`, age + 1, sch[1].house / 12, `${year + 1} \u00b7 already active, \u2212${cut}%`]
+          : cutAtY1
+            ? [`After age ${reduceAge} (Year 1)`, age + 1, sch[1].house / 12, `${year + 1} \u00b7 spending drops ${cut}%`]
+            : ["Year 1", age + 1, sch[1].house / 12, String(year + 1)]);
+      }
       const k = reduceAge + 1 - age;
       if (cut > 0 && k > 1 && k < years && sch[k]) st.push([`After age ${reduceAge}`, age + k, sch[k].house / 12, `spending drops ${cut}%`]);
       if (years > 1 && sch[years]) st.push(["Final year", until, sch[years].house / 12, String(year + years)]);
       const otherInc = (() => { try { return FHE.incomeSummary(v).nowAnnual || 0; } catch (e) { return 0; } })();
       const pol = (() => { try { return FHE.policyNow(); } catch (e) { return 0; } })(), inc = otherInc + pol, resv = Number(v.buffer) * Number(v.bufferRoi) / 100 / 12, net = Number(v.monthly) - inc / 12;
-      cash = `<div class="sx-tw"><table class="sx-t"><thead><tr><th scope="col">Spending stage</th><th scope="col">Age</th><th scope="col">Per month</th></tr></thead><tbody>` +
+      const cutBanner = cutActiveNow
+        ? `<p class="sx-gap" role="note"><b>Spending reduction active from Year 1:</b> Current age (${age}) is already past the reduction age (${reduceAge}), so household spending is modelled ${cut}% lower from Year 1 onward. Set "Reduce After Age" to ${age} or later, or "Reduce By (%)" to 0, if this is unintended.</p>`
+        : "";
+      const bufAmt = Number(v.buffer) || 0, bRoi = Number(v.bufferRoi) || 0, pRoi = Number(v.roi) || 0;
+      const bufBanner = bufAmt > 0 && bRoi > pRoi
+        ? `<p class="sx-gap" role="note"><b>Emergency fund return exceeds portfolio ROI:</b> ${bRoi}% is above your ${pRoi}% portfolio ROI, creating a separate excess yield credit of ${M(r.plan.reserveCreditPV || 0)} in today's money while the ${M(bufAmt)} principal remains locked. Reserve interest is modelled as flat pre-tax nominal rupees.</p>`
+        : "";
+      cash = cutBanner + bufBanner + `<div class="sx-tw"><table class="sx-t"><thead><tr><th scope="col">Spending stage</th><th scope="col">Age</th><th scope="col">Per month</th></tr></thead><tbody>` +
         st.map(x => `<tr><td>${esc(x[0])}<small>${esc(x[3])}</small></td><td>${x[1]}</td><td title="${X(x[2])}">${M(x[2])}</td></tr>`).join("") +
         `</tbody></table></div><div class="sx-tw"><table class="sx-t"><thead><tr><th scope="col">Other monthly money</th><th scope="col">Per month</th></tr></thead><tbody>` +
         `<tr><td>Other income<small>today's prices</small></td><td>${otherInc > 0 ? mo(otherInc) : "None"}</td></tr>` +
         (pol > 0 ? `<tr><td>Policy payouts<small>due next year, fixed rupees</small></td><td>${mo(pol)}</td></tr>` : "") +
-        `<tr><td>Emergency-reserve interest<small>at ${Number(v.bufferRoi)}% a year</small></td><td>${mo(Number(v.buffer) * Number(v.bufferRoi) / 100)}</td></tr>` +
+        `<tr><td>Emergency-reserve interest<small>at ${bRoi}% a year \u00b7 flat, pre-tax</small></td><td>${mo(bufAmt * bRoi / 100)}</td></tr>` +
         `<tr><td>${net >= 0 ? "Net spend" : "Net surplus"}<small>spending minus other income</small></td><td class="${net >= 0 ? "" : "sx-hi"}">${M(Math.abs(net))}</td></tr></tbody></table></div>`;
       void resv;
     } catch (e) { cash = `<p class="sx-empty">Cash flow is not available for these inputs.</p>`; }
@@ -189,12 +239,25 @@ html body .sx .sx-key{margin:0 0 2px;font-size:11px;color:var(--mu)}
     const allLumpSums = FHE.lumpSumRows(v).filter(q => q.complete || q.label || (Number.isFinite(q.amount) && q.amount > 0));
     if (allLumpSums.length) {
       const valid = allLumpSums.filter(q => q.valid), sp = x => esc(String(M(x)));
-      const li = allLumpSums.map(q => `<li><span>${esc(q.label || `Lump sum ${q.k}`)}</span><small>${q.complete && Number.isFinite(q.amount) ? sp(q.amount) : "Incomplete"} \u00b7 ${q.year || "Year not set"}${q.treatment === "spent" ? " \u00b7 spent" : ` \u00b7 ${sp(q.income)} a year from ${q.year ? q.year + 1 : "the following year"}`}${q.valid ? "" : " \u00b7 ignored until valid"}</small></li>`).join("");
+      const cyNow = typeof FHE.currentYear === "function" ? FHE.currentYear() : year;
+      const finalYear = Number.isFinite(Number(v.age)) && Number.isFinite(Number(v.until)) ? cyNow + (Number(v.until) - Number(v.age)) : null;
+      const afterPlan = q => finalYear !== null && Number.isFinite(q.year) && q.year >= finalYear;
+      const fmtLumpTail = q => {
+        if (q.treatment === "spent") return "spent";
+        if (!(q.income > 0)) return "kept; no ongoing income";
+        if (afterPlan(q)) return `${sp(q.income)} a year after plan ends (${q.year + 1})`;
+        return `${sp(q.income)} a year from ${q.year ? q.year + 1 : "the following year"}`;
+      };
+      const li = allLumpSums.map(q => `<li><span>${esc(q.label || `Lump sum ${q.k}`)}</span><small>${q.complete && Number.isFinite(q.amount) ? sp(q.amount) : "Incomplete"} \u00b7 ${q.year || "Year not set"} \u00b7 ${fmtLumpTail(q)}${q.valid ? "" : " \u00b7 ignored until valid"}</small></li>`).join("");
       const without = FHE.calculate(Object.assign({}, v, { lumpCount: "0" }));
       const save = without.ok && r.ok !== false ? without.needed - r.needed : 0;
-      const principal = valid.reduce((total, q) => total + q.amount, 0), annual = valid.reduce((total, q) => total + q.income, 0);
+      const principal = valid.reduce((total, q) => total + q.amount, 0);
+      const inPlanIncome = valid.filter(q => q.treatment === "keep" && q.income > 0 && !afterPlan(q));
+      const annual = inPlanIncome.reduce((total, q) => total + q.income, 0);
       const note = save > 0.5
-        ? `Receipts and their ongoing income reduce the money needed today by ${sp(save)} (${sp(without.needed)} \u2192 ${sp(r.needed)}).`
+        ? (inPlanIncome.length
+          ? `Receipts and their ongoing income (flat nominal payout; does not compound or inflate) reduce the money needed today by ${sp(save)} (${sp(without.needed)} \u2192 ${sp(r.needed)}).`
+          : `Receipts reduce the money needed today by ${sp(save)} (${sp(without.needed)} \u2192 ${sp(r.needed)}), with no ongoing income within the plan years.`)
         : valid.length ? "No net effect on the estimate yet." : "Incomplete or invalid rows are ignored in calculations.";
       oi += `<section class="oi" aria-label="Lump sums"><div class="oi-h"><span>Lump sums</span><span>${sp(principal)} principal \u00b7 ${sp(annual)} yearly income</span></div><ul>${li}</ul><p class="oi-n"><b>Impact:</b> ${note}</p></section>`;
     }
@@ -429,16 +492,23 @@ ${msMarkup(v, r)}</main></body></html>`;
   function updatePill(vd) {
     const el = $("pill");
     if (!el) return;
-    if (!vd) { const r = result(); if (r.ok) { const c = r.needed > 0 ? r.available / r.needed * 100 : 100; vd = c >= 100 ? ["", "sx-ok"] : c >= 75 ? ["", "sx-mid"] : ["", "sx-bad"]; } }
+    if (!vd) {
+      const r = result();
+      if (r.ok) {
+        const c = r.needed > 0 ? r.available / r.needed * 100 : 100;
+        const cashGap = c >= 100 && r.plan.runout !== null;
+        vd = cashGap ? ["Cash gap", "sx-mid", "Cash Gap"] : c >= 100 ? ["", "sx-ok"] : c >= 75 ? ["", "sx-mid"] : ["", "sx-bad"];
+      }
+    }
     el.hidden = !vd;
     if (!vd) return;
     el.className = "fh-pill " + vd[1];
-    el.textContent = vd[1] === "sx-ok" ? "On Track" : vd[1] === "sx-mid" ? "Within Reach" : "Off Track";
+    el.textContent = vd[2] || (vd[1] === "sx-ok" ? "On Track" : vd[1] === "sx-mid" ? "Within Reach" : "Off Track");
   }
 
   /* Plan events in date order (college start / end, weddings, spending drop, retirement, last year). Shared by Milestones and the planner page. */
   function planEvents(v, preRows) {
-    const year = new Date().getFullYear(), age = Number(v.age);
+    const year = typeof FHE.currentYear === "function" ? FHE.currentYear() : new Date().getFullYear(), age = Number(v.age);
     let hrRows = Array.isArray(preRows) ? preRows : null;
     if (!hrRows) {
       try { hrRows = FHE.horizonReport(v); } catch (e) { hrRows = []; }
@@ -489,7 +559,7 @@ ${msMarkup(v, r)}</main></body></html>`;
   /* Milestones markup (Goals + Timeline) from the plan values: used by the Milestones view and by its downloaded report. */
   function msMarkup(v, r) {
     const M0 = typeof cr === "function" ? cr : FHE.currency, M = x => String(M0(x)).replace("\u20b9 ", "\u20b9");
-    const year = new Date().getFullYear(), n = kids(), age = Number(v.age), until = Number(v.until);
+    const year = typeof FHE.currentYear === "function" ? FHE.currentYear() : new Date().getFullYear(), n = kids(), age = Number(v.age), until = Number(v.until);
     const goals = [];
     for (let c = 1; c <= n; c++) {
       const ed = r.rows.find(x => x.name === `Child ${c} \u00b7 education`), wd = r.rows.find(x => x.name.indexOf(`Child ${c} \u00b7 wedding`) === 0);
@@ -539,7 +609,7 @@ ${msMarkup(v, r)}</main></body></html>`;
 
 
   Object.assign(NS, {
-    SX_CSS, sxParts, renderSummaryX, hdrActs, RPT, rp2Welcome, rptInner,
+    SX_CSS, cashGapInfo, sxParts, renderSummaryX, hdrActs, RPT, rp2Welcome, rptInner,
     updatePill, planEvents, renderMilestones, downloadReport
   });
 })();

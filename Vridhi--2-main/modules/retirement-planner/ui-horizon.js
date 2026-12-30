@@ -655,17 +655,18 @@ ${hzPhaseBar(w.v, w.rows, w.allRows, w.earnSummary, w.earn)}
   function rp2Body(sv) {
     const v = sv.v, r = FHE.calculate(v), b = simRange(v);
     ensureSxCss();
-    const P = sxParts(v, r, true), year = new Date().getFullYear();
+    const P = sxParts(v, r, true), year = typeof FHE.currentYear === "function" ? FHE.currentYear() : new Date().getFullYear();
     const n = Number(v.children) === 1 || Number(v.children) === 2 ? Number(v.children) : 0;
     const cover = r.needed > 0 ? r.available / r.needed * 100 : 100;
-    const st = cover >= 100 ? ["On Track", "ok"] : cover >= 75 ? ["Within Reach", "mid"] : ["Off Track", "bad"];
-    const sgn = x => (x < 0 ? "\u2212" : "+") + sh(Math.abs(x));
     const runs = r.plan.runout !== null, mx = Math.max(100, cover);
+    const cg = NS.cashGapInfo ? NS.cashGapInfo(v, r, sh) : { cashGap: cover >= 100 && runs, note: "" };
+    const st = cg.cashGap ? ["Cash Gap", "mid"] : cover >= 100 ? ["On Track", "ok"] : cover >= 75 ? ["Within Reach", "mid"] : ["Off Track", "bad"];
+    const sgn = x => (x < 0 ? "\u2212" : "+") + sh(Math.abs(x));
     const when = sv.t ? new Date(sv.t).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "";
-    const status = `<section class="rp2-st" aria-label="Plan status"><div class="rp2-sr"><span class="rp2-dot rp2-${st[1]}" aria-hidden="true"></span><b>${st[0]}</b><span class="rp2-am rp2-${st[1]}">(${sgn(r.surplus)})</span>${when ? `<small class="rp2-sv">${sv.rep ? "Final report" : "Saved"} \u00b7 ${esc(when)}</small>` : ""}</div><small>${runs ? `Money runs out around age ${r.plan.runout}` : `Money lasts beyond age ${b.until}`}</small></section>`;
+    const status = `<section class="rp2-st" aria-label="Plan status"><div class="rp2-sr"><span class="rp2-dot rp2-${st[1]}" aria-hidden="true"></span><b>${st[0]}</b><span class="rp2-am rp2-${st[1]}">(${sgn(r.surplus)})</span>${when ? `<small class="rp2-sv">${sv.rep ? "Final report" : "Saved"} \u00b7 ${esc(when)}</small>` : ""}</div><small>${cg.cashGap ? esc(cg.note) : runs ? `Money runs out around age ${r.plan.runout}` : `Money lasts beyond age ${b.until}`}</small></section>`;
     const meter = `<section class="rp2-mt" aria-label="Funding target"><div class="rp2-mh"><span>Funding target</span><b>${cover.toFixed(0)}% funded</b></div>
 <div class="rp2-bar rp2-${st[1]}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100, cover).toFixed(0)}"><i style="width:${(cover / mx * 100).toFixed(1)}%"></i><s style="left:${(100 / mx * 100).toFixed(1)}%"></s></div>
-<div class="rp2-ms"><span>${sh(r.available)} corpus</span><span>${sh(r.needed)} needed</span></div></section>`;
+<div class="rp2-ms"><span>${sh(r.available)} corpus</span><span>${r.needed < -0.5 ? `${sh(-r.needed)} surplus credit` : `${sh(Math.max(0, r.needed))} needed`}</span></div></section>`;
 
     const monthly = Number(v.monthly), sch = FHE.schedule(v, b.until), endHouse = sch.length > 1 ? sch[sch.length - 1].house / 12 : monthly;
     const otherInc = (() => { try { return FHE.incomeSummary(v).nowAnnual || 0; } catch (e) { return 0; } })();
@@ -676,7 +677,7 @@ ${hzPhaseBar(w.v, w.rows, w.allRows, w.earnSummary, w.earn)}
       tile("yy", "Monthly need", `${sh(monthly)}/mo`, `${sh(endHouse)}/mo by ${b.until}`) +
       tile("yy", "Passive income", `${sh(passive)}/mo`, "income + reserve interest") +
       tile("kids", "Kids goals", n ? sh(kSet) : "None", n ? `needs ${sh(kNeed)} today` : "no children included") +
-      tile("fund", "Net surplus", sgn(r.surplus), "corpus minus need", r.surplus >= 0 ? "sx-hi" : "sx-lo") + `</section>`;
+      tile("fund", cg.cashGap ? "Ending PV surplus" : "Net surplus", sgn(r.surplus), cg.cashGap ? "ends positive, dips mid-plan" : "corpus minus need", cg.cashGap ? "" : r.surplus >= 0 ? "sx-hi" : "sx-lo") + `</section>`;
 
     const evs = planEvents(v).slice(0, 4);
     const events = `<section aria-label="Upcoming events"><h3 class="rp2-h">Upcoming events</h3>` + (evs.length ? `<ul class="rp2-ev">` + evs.map(e => `<li><span class="rp2-ey"><b>${e.year}</b><small>Age ${e.age}</small></span><span>${esc(e.what)}</span></li>`).join("") + `</ul>` : `<p class="sx-empty">No upcoming events.</p>`) +

@@ -64,6 +64,8 @@ html body dialog.hf.fh .wzt button:focus-visible,html body dialog.hf.fh .tb butt
 .fh-as{display:inline-block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mu);border:1px solid var(--bd);border-radius:99px;padding:0 6px;margin-left:4px;white-space:nowrap;vertical-align:1px}
 html body dialog.hf.fh .fh-err{display:block;min-height:0;margin:3px 0 0;font-size:12px;font-weight:600}
 html body dialog.hf.fh .fh-err:empty{display:none}
+html body .fh-warn{margin:10px 0 0;padding:8px 10px;border-radius:8px;border:1px solid color-mix(in srgb,#f59e0b 55%,transparent);background:color-mix(in srgb,#f59e0b 14%,transparent);font-size:12px;line-height:1.4;color:var(--tx)}
+html body .fh-warn b{color:color-mix(in srgb,#f59e0b 78%,var(--tx))}
 html body dialog.hf.fh input[aria-invalid=true],html body dialog.hf.fh select[aria-invalid=true]{border-color:var(--er)!important}
 html body dialog.hf.fh .fh-panel:focus,html body dialog.hf.fh #fh-done:focus,html body dialog.hf.fh #fh-s-summary:focus{outline:none}
 html body dialog.hf.fh .fh-sections{margin:0 0 10px}
