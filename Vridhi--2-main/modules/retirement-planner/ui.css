@@ -2,6 +2,8 @@
 /* Retirement planner pop-up. It reuses Add holding's dialog classes (hf, hs, hg, hf1, wzt, tb);
    the rules below only add what Add holding does not have. Tokens: --card --bd --ac --ac2 --mu --tx --hv --er. */
 html body dialog.hf.fh{width:min(560px,96vw)}
+html body dialog.hf.fh{scroll-padding-top:84px;scroll-padding-bottom:84px}
+html body dialog.hf.fh #fh{overflow:visible}
 html body dialog.hf.fh [hidden]{display:none!important}
 html:not([data-uic=off]) body dialog.hf.fh h2::before{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 18h18'/%3E%3Cpath d='M7 18a5 5 0 0 1 10 0'/%3E%3Cpath d='M12 5v3M5 9l2 2M19 9l-2 2'/%3E%3C/svg%3E")}
 .fh-page{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}.fh-page .card{margin:0}.fh-page .acts{margin-top:10px}
@@ -41,7 +43,7 @@ html body dialog.hf.fh .fh-sub button {
   white-space: nowrap !important;
   padding: 0 12px !important;
 }
-html body dialog.hf.fh #fh .tb{display:flex;flex-wrap:nowrap;align-items:center;justify-content:stretch;gap:10px}
+html body dialog.hf.fh #fh .tb{position:sticky;bottom:0;z-index:5;display:flex;flex-wrap:nowrap;align-items:center;justify-content:stretch;gap:10px;background:var(--card);border-top:1px solid var(--bd);box-shadow:0 -10px 24px -16px #0f172a40}
 html body dialog.hf.fh #fh .tb button{flex:1 1 0 !important;width:auto !important;min-width:0 !important;max-width:none !important;height:44px !important;min-height:44px !important;margin:0 !important;padding:0 16px !important;border-radius:var(--ds-r-ctl,8px) !important;border:1px solid var(--ds-accent,var(--ac)) !important;background:var(--ds-accent,var(--ac)) !important;color:var(--ds-accent-on,var(--on,#fff)) !important;box-shadow:0 1px 2px color-mix(in srgb,var(--ds-accent,var(--ac)) 30%,transparent) !important;font-size:14px !important;font-weight:650 !important;line-height:1.15 !important;white-space:nowrap !important;text-align:center}
 html body dialog.hf.fh #fh .tb button:hover:not(:disabled){background:color-mix(in srgb,var(--ds-accent,var(--ac)) 88%,#000) !important;border-color:color-mix(in srgb,var(--ds-accent,var(--ac)) 88%,#000) !important;color:var(--ds-accent-on,var(--on,#fff)) !important;box-shadow:0 4px 12px -2px color-mix(in srgb,var(--ds-accent,var(--ac)) 36%,transparent) !important}
 html[data-ubt="soft"] body dialog.hf.fh #fh .tb button{background:var(--ds-accent-mid,color-mix(in srgb,var(--ac) 16%,var(--card))) !important;color:var(--ds-accent,var(--ac)) !important;border-color:var(--ds-accent-border,color-mix(in srgb,var(--ac) 34%,var(--card))) !important;box-shadow:none !important}

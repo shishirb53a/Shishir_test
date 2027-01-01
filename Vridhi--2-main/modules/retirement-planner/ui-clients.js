@@ -255,10 +255,28 @@
     return { pr, L, cl, ids };
   }
   const hpTotal = (cl, ids) => cl.items.reduce((t, i) => t + (ids.includes(i.id) ? i.val : 0), 0);
+  const hpRetOf = item => {
+    if (!item || item.ret === "" || item.ret === null || item.ret === undefined) return null;
+    const r = Number(item.ret);
+    return Number.isFinite(r) && r >= 0 ? r : null;
+  };
+  const hpBlendedRoi = (cl, ids) => {
+    let wSum = 0, rSum = 0;
+    for (const i of cl.items) {
+      if (!ids.includes(i.id)) continue;
+      const r = hpRetOf(i), w = Number(i.val);
+      if (r !== null && Number.isFinite(w) && w > 0) { wSum += w; rSum += w * r; }
+    }
+    return wSum > 0 ? Math.round((rSum / wSum) * 10000) / 100 : null;
+  };
+  const hpFmtRoi = pct => pct === null ? "\u2014" : `${pct.toFixed(2)}%`;
   function hpSave(st, ids) { FH.holdDraft = { gp: st.cl.id, ids: ids.slice() }; dirty(); }
-  function hpApply(total) {                       // same steps as typing a new value into the Current Corpus box
+  function hpApply(total, blendedRoi) {             // same steps as typing new values into Current Corpus / Expected Return
     setField("corpus", Math.round(total));
     const a = $("corpus-amt"); if (a) a.textContent = amtText(FH.v.corpus);
+    if (blendedRoi !== null && blendedRoi !== undefined && Number.isFinite(blendedRoi)) {
+      setField("roi", blendedRoi);
+    }
     dirty();
     updateLive();
     if (FH.defAlloc) applyDefaultAllocation();
@@ -275,12 +293,16 @@
     else if (!st.cl) body = `<p class="fh-hmsg">No Goal Planner client is named \u201c${esc(st.pr.name)}\u201d. Choose the client above.</p>`;
     else if (!st.cl.items.length) body = `<p class="fh-hmsg">${esc(st.cl.name)} has no holdings in the Goal Planner yet.</p>`;
     else {
-      const on = new Set(st.ids), all = st.cl.items.every(i => on.has(i.id)), tot = hpTotal(st.cl, st.ids), cur = Number(FH.v.corpus), n = st.cl.items.filter(i => on.has(i.id)).length;
-      const rows = st.cl.items.map(i => `<tr><td><input type="checkbox" class="fh-hold-cb" data-hid="${esc(i.id)}" aria-label="Include ${esc(i.name)}"${on.has(i.id) ? " checked" : ""}></td><td>${esc(i.name)}</td><td>${esc(i.cat)}</td><td class="fh-n" title="\u20b9 ${Math.round(i.val).toLocaleString("en-IN")}">${hpM(i.val)}</td></tr>`).join("");
-      const differs = n > 0 && Math.round(cur) !== Math.round(tot);
-      body = `<div class="fh-htw"><table class="fh-ht"><thead><tr><th><input type="checkbox" id="fh-hold-all" aria-label="Select all holdings"${all ? " checked" : ""}></th><th>Holding</th><th>Category</th><th class="fh-n">Current value</th></tr></thead><tbody>${rows}</tbody></table></div>` +
-        `<div class="fh-hf"><span>${n} of ${st.cl.items.length} selected \u00b7 <b>${hpM(tot)}</b></span>${differs ? `<button type="button" class="fh-happly" data-fh-hold="apply">Use ${hpM(tot)} as Current Corpus</button>` : n ? `<span>Current Corpus matches</span>` : ""}</div>` +
-        `<small class="hh">Today\u2019s values from the Goal Planner. Ticking a holding sets Current Corpus to the selected total; you can still type over the box. Nothing in the Goal Planner is changed.</small>`;
+      const on = new Set(st.ids), all = st.cl.items.every(i => on.has(i.id)), tot = hpTotal(st.cl, st.ids), blended = hpBlendedRoi(st.cl, st.ids), cur = Number(FH.v.corpus), curRoi = Number(FH.v.roi), n = st.cl.items.filter(i => on.has(i.id)).length;
+      const rows = st.cl.items.map(i => { const r = hpRetOf(i); return `<tr><td><input type="checkbox" class="fh-hold-cb" data-hid="${esc(i.id)}" aria-label="Include ${esc(i.name)}"${on.has(i.id) ? " checked" : ""}></td><td>${esc(i.name)}</td><td>${esc(i.cat)}</td><td class="fh-n" title="\u20b9 ${Math.round(i.val).toLocaleString("en-IN")}">${hpM(i.val)}</td><td class="fh-n">${esc(r === null ? "\u2014" : hpFmtRoi(r * 100))}</td></tr>`; }).join("");
+      const corpusDiffers = n > 0 && Math.round(cur) !== Math.round(tot);
+      const roiDiffers = blended !== null && (String(FH.v.roi).trim() === "" || !Number.isFinite(curRoi) || Math.abs(curRoi - blended) > 0.001);
+      const differs = corpusDiffers || roiDiffers;
+      const applyLbl = blended !== null ? `Use ${hpM(tot)} &amp; ${hpFmtRoi(blended)} ROI` : `Use ${hpM(tot)} as Current Corpus`;
+      const matchLbl = blended !== null ? "Corpus &amp; ROI match" : "Current Corpus matches";
+      body = `<div class="fh-htw"><table class="fh-ht"><thead><tr><th><input type="checkbox" id="fh-hold-all" aria-label="Select all holdings"${all ? " checked" : ""}></th><th>Holding</th><th>Category</th><th class="fh-n">Current value</th><th class="fh-n">ROI (%)</th></tr></thead><tbody>${rows}</tbody></table></div>` +
+        `<div class="fh-hf"><span>${n} of ${st.cl.items.length} selected \u00b7 <b>${hpM(tot)}</b>${blended !== null ? ` \u00b7 Blended ROI: <b>${hpFmtRoi(blended)}</b>` : ""}</span>${differs ? `<button type="button" class="fh-happly" data-fh-hold="apply">${applyLbl}</button>` : n ? `<span>${matchLbl}</span>` : ""}</div>` +
+        `<small class="hh">Today\u2019s values and ROI from the Goal Planner. Ticking a holding sets Current Corpus to the selected total and Expected Return to the value-weighted blended ROI; you can still type over either box. Nothing in the Goal Planner is changed.</small>`;
     }
     box.innerHTML = pick + body;
   }
@@ -288,7 +310,7 @@
   document.addEventListener("click", e => {
     const b = e.target.closest && e.target.closest("[data-fh-hold]"); if (!b) return;
     if (b.dataset.fhHold === "toggle") { HP.open = !HP.open; hpRender(); }
-    else if (b.dataset.fhHold === "apply") { const st = hpState(); if (st && st.cl) hpApply(hpTotal(st.cl, st.ids)); hpRender(); }
+    else if (b.dataset.fhHold === "apply") { const st = hpState(); if (st && st.cl) hpApply(hpTotal(st.cl, st.ids), hpBlendedRoi(st.cl, st.ids)); hpRender(); }
   });
   document.addEventListener("change", e => {
     const t = e.target; if (!t) return;
@@ -303,11 +325,11 @@
     }
     if (!st.cl || !box) return;
     const ids = all ? (t.checked ? st.cl.items.map(i => i.id) : []) : Array.from(box.querySelectorAll(".fh-hold-cb:checked")).map(x => x.dataset.hid);
-    hpSave(st, ids); hpApply(hpTotal(st.cl, ids)); hpRender();
+    hpSave(st, ids); hpApply(hpTotal(st.cl, ids), hpBlendedRoi(st.cl, ids)); hpRender();
     const again = all ? document.getElementById("fh-hold-all") : Array.from(box.querySelectorAll(".fh-hold-cb")).find(x => x.dataset.hid === hid);
     if (again) again.focus();
   });
-  document.addEventListener("input", e => { if (HP.open && e.target && e.target.id === "fh-corpus") hpRender(); });   // typing over the box refreshes the "matches" line
+  document.addEventListener("input", e => { if (HP.open && e.target && (e.target.id === "fh-corpus" || e.target.id === "fh-roi")) hpRender(); });   // typing over either box refreshes the "matches" line
   (function () {
     if (document.getElementById("fh-hold-css")) return;
     const s = document.createElement("style"); s.id = "fh-hold-css";

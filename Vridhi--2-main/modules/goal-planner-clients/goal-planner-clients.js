@@ -127,7 +127,7 @@ window.gppMBar=function(){return''};
 window.gppHoldingList=function(){/* read-only: every Goal Planner client with today's value of each holding (the same numbers as Current Corpus on the Goal Planner summary) */
   const P=ensure();if(!P)return[];window.gppSync();
   return Object.keys(P.profiles).map(function(id){const p=P.profiles[id];let items=[];
-    try{const active=id===P.active&&typeof vrReportCalc==='function',d=active?S:JSON.parse(JSON.stringify(p.d)),D=active?vrReportCalc():calc(d);items=(d.assets||[]).map(function(x,i){return{id:String(x.id),name:String(x.name||'Holding'),cat:String(x.cat||''),val:Math.round(+D.rows[0].v[i]||0),ca:String(x.ca||''),ma:String(x.ma||'')}})}catch(e){items=[]}
+    try{const active=id===P.active&&typeof vrReportCalc==='function',d=active?S:JSON.parse(JSON.stringify(p.d)),D=active?vrReportCalc():calc(d);items=(d.assets||[]).map(function(x,i){const rawRet=typeof x.ret==='number'?x.ret:(x.ret==null||String(x.ret).trim()===''?NaN:Number(x.ret));const ret=Number.isFinite(rawRet)&&rawRet>=0?rawRet:null;return{id:String(x.id),name:String(x.name||'Holding'),cat:String(x.cat||''),val:Math.round(+D.rows[0].v[i]||0),ca:String(x.ca||''),ma:String(x.ma||''),ret:ret,cmp:x.cmp==='monthly'?'monthly':'annual'}})}catch(e){items=[]}
     return{id:id,name:p.name,active:id===P.active,items:items}})};
 
 function metrics(p,polSig){

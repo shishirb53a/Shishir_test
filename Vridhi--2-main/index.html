@@ -104,7 +104,7 @@ html[lang=hi] body,html[lang=hi] button,html[lang=hi] input,html[lang=hi] select
 <script src="modules/landing/landing.js?v=131"></script>
 <script src="modules/portfolio-calculations/engine.js?v=143"></script>
 
-<script src="modules/app-core/app.js?v=209"></script>
+<script src="modules/app-core/app.js?v=210"></script>
 <script src="modules/app-shell/reports-menu.js?v=1"></script>
 <script src="modules/family-management/family-management.js?v=146"></script>
 <script src="modules/help/help.js?v=143"></script>
@@ -211,7 +211,8 @@ html body .yc.a:not(.sel){background:transparent}</style>
 <style id="no-hscroll">
 /* Holdings table scrolling is defined in holdings.css; keep Add holding controls wrapping. */
 html body .hdi{flex-wrap:wrap}
-html body dialog.hf,html body dialog.hf form{max-width:100%;overflow-x:hidden}
+html body dialog.hf{max-width:100%;overflow-x:hidden}
+html body dialog.hf form{max-width:100%;overflow:visible}
 html body dialog.hf .wzt{flex-wrap:wrap}
 html body dialog.hf .wzt button{min-width:0}
 @media (max-width:640px){
@@ -222,7 +223,7 @@ html body dialog.hf .wzt button{min-width:0}
  html body dialog.hf .wzt button{white-space:normal;line-height:1.1;font-size:11px;padding:0 2px}
 }
 </style>
-<link rel="stylesheet" href="modules/retirement-planner/ui.css?v=143">
+<link rel="stylesheet" href="modules/retirement-planner/ui.css?v=144">
 <script src="modules/retirement-planner/engine.js?v=140"></script>
 <script src="modules/retirement-planner/ui-core.js?v=171"></script>
 <script src="modules/retirement-planner/ui-wizard.js?v=178"></script>
@@ -230,14 +231,14 @@ html body dialog.hf .wzt button{min-width:0}
 <script src="modules/retirement-planner/ui-wizard-flow.js?v=179"></script>
 <script src="modules/retirement-planner/ui-sim-alloc.js?v=171"></script>
 <script src="modules/retirement-planner/ui-horizon.js?v=174"></script>
-<script src="modules/retirement-planner/ui-clients.js?v=172"></script>
+<script src="modules/retirement-planner/ui-clients.js?v=173"></script>
 <script src="modules/retirement-planner/ui-clients-drawer.js?v=169"></script>
 <script src="modules/retirement-planner/ui-page.js?v=170"></script>
 <link rel="stylesheet" href="modules/stress-test/stress-test.css?v=20">
 <script src="modules/stress-test/engine.js?v=2"></script>
 <script src="modules/stress-test/ui.js?v=24"></script>
 <script src="modules/visual-report/visual-report.js?v=5"></script>
-<script src="modules/goal-planner-clients/goal-planner-clients.js?v=152"></script>
+<script src="modules/goal-planner-clients/goal-planner-clients.js?v=153"></script>
 <link rel="stylesheet" href="modules/retirement-planner/page-layout.css?v=148">
 <style>
 html body .rp-head>div:first-child{flex:1 1 320px;min-width:0}
