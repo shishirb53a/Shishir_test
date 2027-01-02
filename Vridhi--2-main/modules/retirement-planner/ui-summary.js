@@ -172,7 +172,8 @@ html body .sx .sx-gap b{color:color-mix(in srgb,var(--sxa) 78%,var(--tx))}
     // Monthly cash flow: spending stages + other monthly money
     let cash = "";
     try {
-      const sch = FHE.schedule(v, until), mo = x => M(x / 12), reduceAge = Number(v.reduceAge), cut = Number(v.reducePercent);
+      const sch = FHE.schedule(v, until), mo = x => M(x / 12), hasRed = !FHE.isBlank(v.reduceAge) && !FHE.isBlank(v.reducePercent);
+      const reduceAge = hasRed ? Number(v.reduceAge) : NaN, cut = hasRed ? Number(v.reducePercent) : 0;
       const cutActiveNow = cut > 0 && Number.isFinite(reduceAge) && reduceAge < age;
       const cutAtY1 = cut > 0 && Number.isFinite(reduceAge) && reduceAge === age;
       const st = [["Today", age, Number(v.monthly), String(year)]];

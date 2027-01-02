@@ -46,10 +46,11 @@
 
     // 1. household
     const hrows = pick(sim.rows.map(q => [`Year ${q.y} \u00b7 age ${q.age} \u00b7 ${y0 + q.y}`, hwX(q.house), hwX(q.house / disc(q.y))]), 3);
+    const hasRed = !FHE.isBlank(v.reduceAge) && !FHE.isBlank(v.reducePercent);
     const rAge = Number(v.reduceAge), rCut = Number(v.reducePercent);
-    const reduce = rCut > 0 && rAge < age
+    const reduce = hasRed && rCut > 0 && rAge < age
       ? ` Because age ${age} is already past age ${rAge}, spending is already cut by ${pc(rCut)} starting in Year 1.`
-      : rCut > 0 && rAge < until
+      : hasRed && rCut > 0 && rAge < until
         ? ` After age ${rAge}, spending drops by ${pc(rCut)}, and that is already included.`
         : "";
     const streams = FHE.incomeStreams(v);

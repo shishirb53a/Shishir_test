@@ -55,8 +55,8 @@
 
     F("monthly", "Monthly household spending today (₹)", 112000, 0, null, "", true, { panel: "household", sub: "expenses" }),
     F("houseInflation", "Annual household inflation (%)", 4, 0, 100, "Editable assumption.", true, { panel: "household", sub: "expenses", assumption: "inflation" }),
-    F("reduceAge", "Expenses reduce after age", 55, 18, 120, "", true, { integer: true, panel: "household", sub: "expenses" }),
-    F("reducePercent", "Expenses reduce by (%)", 40, 0, 100, "Enter 0 if none.", true, { panel: "household", sub: "expenses" }),
+    F("reduceAge", "Expenses reduce after age", 55, 18, 120, "", false, { integer: true, panel: "household", sub: "expenses" }),
+    F("reducePercent", "Expenses reduce by (%)", 40, 0, 100, "Enter 0 if none.", false, { panel: "household", sub: "expenses" }),
 
     F("educationInflation", "Annual education inflation (%)", 10, 0, 100, "Editable assumption.", false, { panel: "college", assumption: "inflation" }),
     F("educationInflation1", "Child 1 · annual education inflation (%)", "", 0, 100, "Editable assumption.", true, { panel: "college", child: 1, assumption: "inflation" }),
@@ -180,6 +180,14 @@
     if (isBlank(inp.corpus) || ids.some(id => isBlank(inp[id]))) return NaN;
     return num(inp, "corpus") - ids.reduce((s, id) => s + num(inp, id), 0);
   }
+  function hasExpenseReduction(inp) {
+    return !isBlank(inp.reduceAge) && !isBlank(inp.reducePercent) && num(inp, "reducePercent") > 0;
+  }
+  function householdRule(inp) {
+    if (!isBlank(inp.reducePercent) && num(inp, "reducePercent") > 0 && isBlank(inp.reduceAge))
+      return { field: "reduceAge", sub: "expenses", message: "Enter the age when the spending reduction starts, or leave Reduce By (%) blank." };
+    return null;
+  }
 
   // Planning Period rules: target age and retirement age.
   function planningRule(inp) {
@@ -299,8 +307,8 @@
         }
       }
       if (stepHasField || blocked) continue;
-      if (step === "family" || step === "planning" || step === "buckets") {
-        const r = step === "family" ? familyRule(inp) : step === "planning" ? (planningRule(inp) || incomeRule(inp)) : bucketsRule(inp);
+      if (step === "family" || step === "planning" || step === "buckets" || step === "household") {
+        const r = step === "family" ? familyRule(inp) : step === "planning" ? (planningRule(inp) || incomeRule(inp)) : step === "buckets" ? bucketsRule(inp) : householdRule(inp);
         if (r) { blocked = true; issues.push({ field: r.field, step, kind: "rule", message: r.message, sub: r.sub || (step === "planning" ? "ready" : null), child: null }); }
       } else if (step === "college" || step === "weddings") {
         for (const t of timingIssues(inp)) if (t.panel === step)
@@ -554,7 +562,8 @@
     const sources = incomeStreams(inp), streams = sources.concat(extra);
     const lumpSums = lumpSumStreams(inp);
     const R = noEarn ? 0 : earningYears(inp), E = R ? num(inp, "preEarn") : 0, g = R ? num(inp, "preRoi") / 100 : 0, age = num(inp, "age");
-    const reduceAge = num(inp, "reduceAge"), reduceMult = 1 - num(inp, "reducePercent") / 100;
+    const hasRed = hasExpenseReduction(inp);
+    const reduceAge = hasRed ? num(inp, "reduceAge") : Infinity, reduceMult = hasRed ? 1 - num(inp, "reducePercent") / 100 : 1;
     const monthlyBase = 12 * num(inp, "monthly"), houseRate = 1 + num(inp, "houseInflation") / 100;
     const reserveYield = reserve * num(inp, "bufferRoi") / 100;
     const childNA = [], childFeeY = [], childFeeAmt = [], childWedY = [], childWedCost = [], childEduRate = [], childWedRate = [];
@@ -725,7 +734,7 @@
     const hzKey = cy + "|" + currentYear + "|" + (noExtra ? 1 : 0) + "|" + JSON.stringify(extra) + "|" + fhInpSig(inp);
     const hit = fhGet(_hzCache, hzKey);
     if (hit) return hit.map(r => Object.assign({}, r));
-    const age = num(inp, "age"), years = num(inp, "until") - age, kids = childCount(inp), cutP = num(inp, "reducePercent");
+    const age = num(inp, "age"), years = num(inp, "until") - age, kids = childCount(inp), hasRed = hasExpenseReduction(inp), cutP = hasRed ? num(inp, "reducePercent") : 0;
     const streams = incomeStreams(inp).concat(extra), lumpSums = lumpSumStreams(inp), sim = simulate(inp), R = sim.R, retireAge = R > 0 ? num(inp, "retire") : null;
     let pool = sim.startPool, seenNeg = false;
     const status = bal => { if (bal >= 0) return "Funded"; const s = seenNeg ? "Shortfall" : "Runs out"; seenNeg = true; return s; };
@@ -748,7 +757,7 @@
         if (r.wed[c] > 0) ev.push(`Child ${c} wedding`);
       }
       if (R > 0 && r.y === R) { ev.push(`Retires at ${retireAge}`); if (r.merged > 0) ev.push("Savings fund moves into the corpus"); }
-      if (cutP > 0 && r.age === num(inp, "reduceAge") + 1) ev.push(`Household spending drops ${cutP}%`);
+      if (hasRed && cutP > 0 && r.age === num(inp, "reduceAge") + 1) ev.push(`Household spending drops ${cutP}%`);
       for (const e of incomeEvents(streams, r.y, years, cy)) ev.push(e);
       for (const lump of lumpSums) {
         const label = lump.label || `Lump sum ${lump.k}`;
