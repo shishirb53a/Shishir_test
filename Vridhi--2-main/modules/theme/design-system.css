@@ -1351,8 +1351,8 @@ html:not([data-minimal-theme="true"])[data-skin="enterprise"][lang][data-font]:n
   -webkit-backdrop-filter: blur(4px);
 }
 
-/* Wizard Step Tabs (Holding Form & Policy Dialog) */
-html:not([data-minimal-theme="true"])[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(.wzt, .vp-tabs) {
+/* Wizard Step Tabs (Retirement Planner, Goal Planner Holding Form & Policy Dialog) */
+html:not([data-minimal-theme="true"])[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x):not(#_):not(#_) body :is(.wzt, .vp-tabs) {
   background: var(--ds-surface-2) !important;
   border: 1px solid var(--ds-border) !important;
   border-radius: var(--ds-r-box) !important;
@@ -1360,21 +1360,45 @@ html:not([data-minimal-theme="true"])[data-skin="enterprise"][lang][data-font]:n
   gap: 4px !important;
 }
 
-html:not([data-minimal-theme="true"])[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(.wzt, .vp-tabs) button {
+html:not([data-minimal-theme="true"])[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x):not(#_):not(#_) body :is(.wzt, .vp-tabs) button {
   border-radius: var(--ds-r-ctl) !important;
   border: 1px solid transparent !important;
   background: transparent !important;
   color: var(--mu) !important;
-  font-weight: 600;
+  font-weight: 500;
   box-shadow: none !important;
 }
 
-html:not([data-minimal-theme="true"])[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x) body :is(.wzt, .vp-tabs) button:is(.on, [aria-selected="true"]) {
-  background: var(--ds-surface) !important;
-  color: var(--ds-accent) !important;
-  border-color: var(--ds-border) !important;
+html:not([data-minimal-theme="true"])[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x):not(#_):not(#_) body :is(.wzt, .vp-tabs) button:not(.on):not([aria-selected="true"]):not([aria-current="step"]):hover:not(:disabled) {
+  background: var(--ds-surface-hover) !important;
+  border-color: var(--ds-border-subtle) !important;
+  color: var(--tx) !important;
+  box-shadow: none !important;
+}
+
+html:not([data-minimal-theme="true"])[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x):not(#_):not(#_) body :is(.wzt:not(.fh-sub), .vp-tabs) button:is(.on, [aria-selected="true"], [aria-current="step"]) {
+  background: var(--ds-accent) !important;
+  color: var(--ds-accent-on) !important;
+  border-color: var(--ds-accent) !important;
   box-shadow: var(--ds-sh-xs) !important;
-  font-weight: 700 !important;
+  font-weight: 500;
+}
+
+html:not([data-minimal-theme="true"])[data-ubt="soft"][data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x):not(#_):not(#_) body :is(.wzt:not(.fh-sub), .vp-tabs) button:is(.on, [aria-selected="true"], [aria-current="step"]),
+html:not([data-minimal-theme="true"])[data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x):not(#_):not(#_) body .wzt.fh-sub button:is(.on, [aria-selected="true"], [aria-current="step"]) {
+  background: var(--ds-accent-mid) !important;
+  color: var(--ds-accent) !important;
+  border-color: var(--ds-accent-border) !important;
+  box-shadow: var(--ds-sh-xs) !important;
+  font-weight: 500;
+}
+
+html:not([data-minimal-theme="true"])[data-ubt="outline"][data-skin="enterprise"][lang][data-font]:not(.x):not(.x):not(.x):not(#_):not(#_) body :is(.wzt:not(.fh-sub), .vp-tabs) button:is(.on, [aria-selected="true"], [aria-current="step"]) {
+  background: var(--ds-accent-soft) !important;
+  color: var(--ds-accent) !important;
+  border-color: var(--ds-accent) !important;
+  box-shadow: none !important;
+  font-weight: 500;
 }
 
 /* Toast Notification (keep persistent #toast wrapper invisible; style only active child #toast > div) */
