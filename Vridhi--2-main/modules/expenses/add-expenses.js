@@ -98,6 +98,10 @@
   var activeClientOverride = null;
   var activeClientOverrideUser = "";
   var roCollapsedOverride = Object.create(null);
+  var dashInfRate = null;
+  var dashHorYears = 10;
+  var dashTrimPct = 0;
+  var dashDonutMode = "monthly";
 
   function ic(size, stroke, body) {
     return (
@@ -136,6 +140,15 @@
   function formatInr(amount) {
     var n = Math.round(Number(amount) || 0);
     return "\u20B9 " + n.toLocaleString("en-IN");
+  }
+
+  function formatCompactInr(amount) {
+    var n = Math.round(Number(amount) || 0);
+    var abs = Math.abs(n);
+    var sign = n < 0 ? "-" : "";
+    if (abs >= 1e7) return sign + "\u20B9 " + (abs / 1e7).toFixed(2) + " Cr";
+    if (abs >= 1e5) return sign + "\u20B9 " + (abs / 1e5).toFixed(2) + " L";
+    return formatInr(n);
   }
 
   function userKeySuffix() {
@@ -647,6 +660,201 @@
       topCategory: topCategory,
       topAnnual: Math.round(topAnnual),
       topShare: totalAnnual > 0 ? (topAnnual / totalAnnual) * 100 : 0
+    };
+  }
+
+  var ESSENTIAL_CATS = { housing: 1, utilities: 1, groceries: 1, healthcare: 1, transport: 1 };
+  var PROTECTION_CATS = { insurance: 1, education: 1 };
+
+  function classifyCategory(cat) {
+    var key = String(cat || "").trim().toLowerCase();
+    if (ESSENTIAL_CATS[key]) return "essential";
+    if (PROTECTION_CATS[key]) return "protection";
+    return "discretionary";
+  }
+
+  function readCrossPlannerContext() {
+    var out = { rpMonthly: null, rpInflation: null, gpCorpus: null };
+    try {
+      var st = (typeof S !== "undefined" && S) ? S : (typeof window !== "undefined" && window.S ? window.S : null);
+      if (st && st.fh && st.fh.v) {
+        var rpm = Number(st.fh.v.monthly);
+        if (isFinite(rpm) && rpm > 0) out.rpMonthly = Math.round(rpm);
+        var rpi = Number(st.fh.v.houseInflation);
+        if (isFinite(rpi) && rpi > 0 && rpi <= 25) out.rpInflation = rpi;
+      }
+      if (typeof window !== "undefined" && typeof window.vrReportCalc === "function") {
+        var calcRes = window.vrReportCalc();
+        if (calcRes && Array.isArray(calcRes.rows) && calcRes.rows[0] && isFinite(Number(calcRes.rows[0].tot))) {
+          out.gpCorpus = Math.round(Number(calcRes.rows[0].tot));
+        }
+      } else if (st && Array.isArray(st.assets) && st.assets.length) {
+        var tot = 0;
+        for (var i = 0; i < st.assets.length; i++) {
+          if (st.assets[i] && st.assets[i].type !== "gratuity") tot += Number(st.assets[i].value) || 0;
+        }
+        if (tot > 0) out.gpCorpus = Math.round(tot);
+      }
+    } catch (e) {}
+    return out;
+  }
+
+  function defaultInflationRate(ctx) {
+    if (dashInfRate !== null && isFinite(dashInfRate)) return dashInfRate;
+    if (ctx && isFinite(ctx.rpInflation) && ctx.rpInflation >= 3 && ctx.rpInflation <= 12) {
+      return Math.round(ctx.rpInflation * 2) / 2;
+    }
+    return 6;
+  }
+
+  function computeDashboardAnalytics(items) {
+    var list = items == null ? loadExpenses() : (Array.isArray(items) ? items : []);
+    var totalAnnual = 0;
+    var monthlyBilledAnnual = 0;
+    var monthlyBilledMonthly = 0;
+    var monthlyBilledCount = 0;
+    var annualBilledAnnual = 0;
+    var annualBilledCount = 0;
+
+    var catMap = Object.create(null);
+    var buckets = {
+      essential: { key: "essential", label: "Core Living Essentials", desc: "Housing, Utilities, Groceries, Healthcare, Transport", annual: 0, monthly: 0, share: 0, count: 0 },
+      protection: { key: "protection", label: "Protection & Human Capital", desc: "Insurance & Education commitments", annual: 0, monthly: 0, share: 0, count: 0 },
+      discretionary: { key: "discretionary", label: "Discretionary & Flexible", desc: "Lifestyle, Other & custom categories", annual: 0, monthly: 0, share: 0, count: 0 }
+    };
+
+    for (var i = 0; i < list.length; i++) {
+      var it = list[i];
+      var ann = Math.round(Number(it.annual) || 0);
+      var mo = Math.round(Number(it.monthly) || 0);
+      totalAnnual += ann;
+
+      if (it.frequency === "monthly") {
+        monthlyBilledAnnual += ann;
+        monthlyBilledMonthly += mo;
+        monthlyBilledCount++;
+      } else {
+        annualBilledAnnual += ann;
+        annualBilledCount++;
+      }
+
+      var bKey = classifyCategory(it.category);
+      buckets[bKey].annual += ann;
+      buckets[bKey].count++;
+
+      if (!hasOwn(catMap, it.category)) {
+        catMap[it.category] = {
+          category: it.category,
+          annual: 0,
+          monthly: 0,
+          share: 0,
+          count: 0,
+          color: colorForCategory(it.category),
+          bucket: bKey
+        };
+      }
+      catMap[it.category].annual += ann;
+      catMap[it.category].count++;
+    }
+
+    var avgMonthly = Math.round(totalAnnual / 12);
+    var dailyBurn = Math.round(totalAnnual / 365);
+    var sinkingFundMonthly = Math.round(annualBilledAnnual / 12);
+    var emergency6m = avgMonthly * 6;
+    var emergency12m = avgMonthly * 12;
+
+    Object.keys(buckets).forEach(function (k) {
+      buckets[k].monthly = Math.round(buckets[k].annual / 12);
+      buckets[k].share = totalAnnual > 0 ? (buckets[k].annual / totalAnnual) * 100 : 0;
+    });
+
+    var categories = Object.keys(catMap).map(function (c) {
+      var row = catMap[c];
+      row.monthly = Math.round(row.annual / 12);
+      row.share = totalAnnual > 0 ? (row.annual / totalAnnual) * 100 : 0;
+      return row;
+    });
+    categories.sort(function (a, b) {
+      if (b.annual !== a.annual) return b.annual - a.annual;
+      return a.category > b.category ? 1 : a.category < b.category ? -1 : 0;
+    });
+
+    var topCategory = categories.length ? categories[0].category : "";
+    var topShare = categories.length ? categories[0].share : 0;
+    var top3Share = 0;
+    var herfindahl = 0;
+    for (var cIdx = 0; cIdx < categories.length; cIdx++) {
+      if (cIdx < 3) top3Share += categories[cIdx].share;
+      var w = categories[cIdx].share / 100;
+      herfindahl += w * w;
+    }
+    var concentrationLevel = !categories.length ? "None" : (herfindahl >= 0.25 || topShare >= 40 ? "Concentrated" : (herfindahl >= 0.16 || topShare >= 28 ? "Moderate" : "Balanced"));
+
+    var sortedItems = list.slice().sort(function (a, b) {
+      var d = (Number(b.annual) || 0) - (Number(a.annual) || 0);
+      if (d !== 0) return d;
+      return String(a.name || "").localeCompare(String(b.name || ""));
+    });
+    var paretoTop5 = [];
+    var top5Annual = 0;
+    for (var p = 0; p < sortedItems.length && p < 5; p++) {
+      var pit = sortedItems[p];
+      var pAnn = Math.round(Number(pit.annual) || 0);
+      top5Annual += pAnn;
+      paretoTop5.push({
+        id: pit.id,
+        name: pit.name,
+        category: pit.category,
+        frequency: pit.frequency,
+        annual: pAnn,
+        monthly: Math.round(Number(pit.monthly) || 0),
+        share: totalAnnual > 0 ? (pAnn / totalAnnual) * 100 : 0,
+        color: colorForCategory(pit.category)
+      });
+    }
+    var top5Share = totalAnnual > 0 ? (top5Annual / totalAnnual) * 100 : 0;
+
+    var ctx = readCrossPlannerContext();
+    var rpDiffMonthly = ctx.rpMonthly !== null ? (avgMonthly - ctx.rpMonthly) : null;
+    var rpDiffAnnual = rpDiffMonthly !== null ? (totalAnnual - ctx.rpMonthly * 12) : null;
+    var rpDiffPct = (ctx.rpMonthly !== null && ctx.rpMonthly > 0) ? (rpDiffMonthly / ctx.rpMonthly) * 100 : null;
+    var runwayMonths = (ctx.gpCorpus !== null && ctx.gpCorpus > 0 && avgMonthly > 0) ? (ctx.gpCorpus / avgMonthly) : null;
+
+    return {
+      count: list.length,
+      categoryCount: categories.length,
+      totalAnnual: Math.round(totalAnnual),
+      avgMonthly: avgMonthly,
+      dailyBurn: dailyBurn,
+      monthlyBilledAnnual: Math.round(monthlyBilledAnnual),
+      monthlyBilledMonthly: Math.round(monthlyBilledMonthly),
+      monthlyBilledCount: monthlyBilledCount,
+      annualBilledAnnual: Math.round(annualBilledAnnual),
+      annualBilledCount: annualBilledCount,
+      annualBilledShare: totalAnnual > 0 ? (annualBilledAnnual / totalAnnual) * 100 : 0,
+      monthlyBilledShare: totalAnnual > 0 ? (monthlyBilledAnnual / totalAnnual) * 100 : 0,
+      sinkingFundMonthly: sinkingFundMonthly,
+      emergency6m: emergency6m,
+      emergency12m: emergency12m,
+      buckets: buckets,
+      categories: categories,
+      topCategory: topCategory,
+      topShare: topShare,
+      top3Share: top3Share,
+      herfindahl: herfindahl,
+      concentrationLevel: concentrationLevel,
+      paretoTop5: paretoTop5,
+      top5Annual: top5Annual,
+      top5Share: top5Share,
+      crossPlanner: {
+        rpMonthly: ctx.rpMonthly,
+        rpInflation: ctx.rpInflation,
+        rpDiffMonthly: rpDiffMonthly,
+        rpDiffAnnual: rpDiffAnnual,
+        rpDiffPct: rpDiffPct,
+        gpCorpus: ctx.gpCorpus,
+        runwayMonths: runwayMonths
+      }
     };
   }
 
@@ -1191,6 +1399,349 @@
     );
   }
 
+  function renderDashboardHtml(allItems) {
+    var writable = canWrite();
+    var active = getActiveClient();
+    var clientName = active ? active.name : "Primary Household";
+    var disAttr = writable ? "" : ' disabled title="Read-only access"';
+    var m = computeDashboardAnalytics(allItems);
+
+    var headerHtml =
+      '<div class="hp-head ae-head">' +
+        '<button type="button" class="p hp-add ae-add-btn" id="ae-add-btn" data-ae-add="1"' + disAttr + "><span>+ Add Expense</span></button>" +
+        '<div class="hp-head-left">' +
+          ICON_HEAD_BADGE +
+          '<div class="hp-ttl">' +
+            '<h1 id="aed-title">Expense Dashboard</h1>' +
+            '<p>Financial analysis for <b id="ae-active-client-name">' + esc(clientName) + "</b> \u00B7 Amounts in &#8377;.</p>" +
+          "</div>" +
+        "</div>" +
+        '<div class="hp-head-right">' +
+          '<button type="button" class="tbs" data-aed-to="add">Manage Expenses</button>' +
+          clientTriggerHTML("aep-sel", clientName, true) +
+        "</div>" +
+      "</div>";
+
+    if (!m.count) {
+      return (
+        '<section id="exp-dash-pg" class="aed-wrap" aria-labelledby="aed-title">' +
+          headerHtml +
+          '<div class="ae-empty">' +
+            "<h2>No expenses to analyze yet</h2>" +
+            "<p>Add recurring household expenses for " + esc(clientName) + " to unlock cash-flow diagnostics, sinking-fund reserves, inflation impact, and corpus targets.</p>" +
+            '<div class="ae-empty-acts">' +
+              '<button type="button" class="p hp-add ae-add-btn" data-ae-add="1"' + disAttr + ">" + ICON_ADD + "<span>Add First Expense</span></button>" +
+              '<button type="button" class="tbs" id="ae-seed-btn" data-ae-seed="1"' + disAttr + ">Load Default Expenses</button>" +
+            "</div>" +
+          "</div>" +
+        "</section>"
+      );
+    }
+
+    var infRate = defaultInflationRate(m.crossPlanner);
+    var infDec = infRate / 100;
+    var trimmedAnnual = Math.max(0, Math.round(m.totalAnnual - (m.buckets.discretionary.annual * (dashTrimPct / 100))));
+    var mult = Math.pow(1 + infDec, dashHorYears);
+    var projAnnual = Math.round(trimmedAnnual * mult);
+    var projMonthly = Math.round(projAnnual / 12);
+    var infPctGain = (mult - 1) * 100;
+    var corpus25x = Math.round(projAnnual * 25);
+    var corpus30x = Math.round(projAnnual * 30);
+
+    var runwaySub = m.crossPlanner.runwayMonths !== null
+      ? ("12M: " + formatCompactInr(m.emergency12m) + " \u00B7 Corpus covers " + m.crossPlanner.runwayMonths.toFixed(1) + " mo")
+      : ("12-Mo Conservative: " + formatCompactInr(m.emergency12m));
+
+    var kpiHtml =
+      '<div class="aed-kpis">' +
+        '<div class="rpk-c ae-kpi aed-kpi" style="--g:var(--ac)">' +
+          '<p class="ae-kpi-lbl">Annual Burn Rate</p>' +
+          '<p class="ae-kpi-val" id="aed-kpi-annual" title="' + esc(formatInr(m.totalAnnual)) + '">' + esc(formatCompactInr(m.totalAnnual)) + "</p>" +
+          '<p class="ae-kpi-sub">' + esc(formatInr(m.dailyBurn)) + " / day \u00B7 " + m.count + " item" + (m.count === 1 ? "" : "s") + " in " + m.categoryCount + " cat" + (m.categoryCount === 1 ? "" : "s") + "</p>" +
+        "</div>" +
+        '<div class="rpk-c ae-kpi aed-kpi" style="--g:#0891b2">' +
+          '<p class="ae-kpi-lbl">Normalized Monthly</p>' +
+          '<p class="ae-kpi-val" id="aed-kpi-monthly">' + esc(formatInr(m.avgMonthly)) + "</p>" +
+          '<p class="ae-kpi-sub">Bills ' + esc(formatInr(m.monthlyBilledMonthly)) + " + Sinking " + esc(formatInr(m.sinkingFundMonthly)) + "</p>" +
+        "</div>" +
+        '<div class="rpk-c ae-kpi aed-kpi" style="--g:#10b981">' +
+          '<p class="ae-kpi-lbl">6-Mo Emergency Reserve</p>' +
+          '<p class="ae-kpi-val" id="aed-kpi-emg" title="' + esc(formatInr(m.emergency6m)) + '">' + esc(formatCompactInr(m.emergency6m)) + "</p>" +
+          '<p class="ae-kpi-sub">' + esc(runwaySub) + "</p>" +
+        "</div>" +
+        '<div class="rpk-c ae-kpi aed-kpi" style="--g:#f59e0b">' +
+          '<p class="ae-kpi-lbl">Top Spend Concentration</p>' +
+          '<p class="ae-kpi-val" id="aed-kpi-conc">' + esc(m.topCategory) + " \u00B7 " + m.topShare.toFixed(1) + "%</p>" +
+          '<p class="ae-kpi-sub">Top 3 = ' + m.top3Share.toFixed(1) + "% \u00B7 " + esc(m.concentrationLevel) + "</p>" +
+        "</div>" +
+      "</div>";
+
+    var bList = [m.buckets.essential, m.buckets.protection, m.buckets.discretionary];
+    var bColors = { essential: "#2563eb", protection: "#0d9488", discretionary: "#d97706" };
+    var mixBarHtml =
+      '<div class="aed-mix-bar" role="img" aria-label="Needs, protection, and discretionary spending split">' +
+        bList.map(function (b) {
+          if (!(b.share > 0)) return "";
+          return '<span style="width:' + b.share.toFixed(2) + "%;background:" + bColors[b.key] + '" title="' + esc(b.label + ": " + b.share.toFixed(1) + "%") + '"></span>';
+        }).join("") +
+      "</div>";
+
+    var mixHtml =
+      '<section class="card aed-card" aria-labelledby="aed-mix-h">' +
+        '<div class="aed-ch">' +
+          '<div><p class="aed-ey">Cash-Flow Structure</p><h2 id="aed-mix-h">Needs, Protection &amp; Lifestyle Mix</h2></div>' +
+          '<span class="aed-badge">' + (m.buckets.essential.share + m.buckets.protection.share).toFixed(0) + "% Core + Shield</span>" +
+        "</div>" +
+        mixBarHtml +
+        '<div class="aed-bucket-list">' +
+          bList.map(function (b) {
+            return (
+              '<div class="aed-bucket-row">' +
+                '<div class="aed-bucket-hd">' +
+                  '<span class="aed-dot" style="background:' + bColors[b.key] + '"></span>' +
+                  '<div><b>' + esc(b.label) + '</b><small>' + esc(b.desc) + "</small></div>" +
+                "</div>" +
+                '<div class="aed-bucket-val">' +
+                  '<b>' + b.share.toFixed(1) + '%</b>' +
+                  '<span>' + esc(formatCompactInr(b.annual)) + ' / yr \u00B7 ' + esc(formatInr(b.monthly)) + " / mo</span>" +
+                "</div>" +
+              "</div>"
+            );
+          }).join("") +
+        "</div>" +
+        '<p class="aed-note"><b>Belt-Tightening Cushion:</b> Up to <strong>' + esc(formatInr(m.buckets.discretionary.annual)) + " / yr</strong> (" + m.buckets.discretionary.share.toFixed(1) + "%) in flexible spend can be paused without impacting core living or insurance/education.</p>" +
+      "</section>";
+
+    var cadenceHtml =
+      '<section class="card aed-card" aria-labelledby="aed-cad-h">' +
+        '<div class="aed-ch">' +
+          '<div><p class="aed-ey">Cash-Flow Timing</p><h2 id="aed-cad-h">Monthly Cadence vs. Lumpy Annual Bills</h2></div>' +
+          '<span class="aed-badge">' + m.annualBilledShare.toFixed(0) + "% Annualized</span>" +
+        "</div>" +
+        '<div class="aed-cad-grid">' +
+          '<div class="aed-cad-box">' +
+            '<p class="aed-mini">Routine Monthly Bills</p>' +
+            '<p class="aed-cad-val">' + esc(formatInr(m.monthlyBilledMonthly)) + ' <small>/ mo</small></p>' +
+            '<p class="aed-cad-sub">' + esc(formatCompactInr(m.monthlyBilledAnnual)) + " / yr \u00B7 " + m.monthlyBilledCount + " item" + (m.monthlyBilledCount === 1 ? "" : "s") + " (" + m.monthlyBilledShare.toFixed(1) + "%)</p>" +
+          "</div>" +
+          '<div class="aed-cad-box">' +
+            '<p class="aed-mini">Lumpy Annual Commitments</p>' +
+            '<p class="aed-cad-val">' + esc(formatCompactInr(m.annualBilledAnnual)) + ' <small>/ yr</small></p>' +
+            '<p class="aed-cad-sub">' + m.annualBilledCount + " item" + (m.annualBilledCount === 1 ? "" : "s") + " (" + m.annualBilledShare.toFixed(1) + "% of total outflow)</p>" +
+          "</div>" +
+        "</div>" +
+        '<div class="aed-sink-box" role="note">' +
+          '<div>' +
+            '<p class="aed-mini">Recommended Monthly Sinking-Fund Sweep</p>' +
+            '<p class="aed-sink-val" id="aed-sinking-val">' + esc(formatInr(m.sinkingFundMonthly)) + ' <small>/ month</small></p>' +
+          "</div>" +
+          '<p class="aed-sink-desc">Auto-transfer this amount monthly into a liquid/sweep account so annual fees, insurance premiums, and periodic bills are fully pre-funded.</p>' +
+        "</div>" +
+      "</section>";
+
+    var infPresets = [5, 6, 7, 8, 10];
+    var horOptions = [5, 10, 15, 20, 25, 30];
+    var trimOptions = [[0, "Baseline (0%)"], [15, "Trim Flex (-15%)"], [30, "Lean Mode (-30%)"]];
+    var schedYears = [5, 10, 15, 20, 25];
+    var schedRows = schedYears.map(function (yr) {
+      var mYr = Math.pow(1 + infDec, yr);
+      var annYr = Math.round(trimmedAnnual * mYr);
+      var moYr = Math.round(annYr / 12);
+      var cumOutflow = 0;
+      for (var k = 1; k <= yr; k++) cumOutflow += trimmedAnnual * Math.pow(1 + infDec, k);
+      return (
+        "<tr" + (yr === dashHorYears ? ' class="aed-sched-act"' : "") + ">" +
+          "<td>Year " + yr + "</td>" +
+          '<td class="ae-num">' + mYr.toFixed(2) + "\u00D7</td>" +
+          '<td class="ae-num">' + esc(formatCompactInr(annYr)) + "</td>" +
+          '<td class="ae-num">' + esc(formatInr(moYr)) + "</td>" +
+          '<td class="ae-num">' + esc(formatCompactInr(Math.round(cumOutflow))) + "</td>" +
+        "</tr>"
+      );
+    }).join("");
+
+    var simHtml =
+      '<section class="card aed-card aed-sim" aria-labelledby="aed-sim-h">' +
+        '<div class="aed-ch">' +
+          '<div><p class="aed-ey">Inflation &amp; Corpus Stress Test</p><h2 id="aed-sim-h">Future Spend &amp; Financial Independence Target</h2></div>' +
+          '<div class="aed-seg" role="group" aria-label="Lifestyle stress adjustment">' +
+            trimOptions.map(function (opt) {
+              return '<button type="button" data-aed-trim="' + opt[0] + '" aria-pressed="' + String(dashTrimPct === opt[0]) + '">' + opt[1] + "</button>";
+            }).join("") +
+          "</div>" +
+        "</div>" +
+        '<div class="aed-ctl">' +
+          '<div class="aed-box">' +
+            '<div class="aed-bh">' +
+              '<label for="aed-inf-range" class="aed-ey">Household Inflation (% p.a.)</label>' +
+              '<output id="aed-inf-val" for="aed-inf-range" class="aed-pill">' + infRate.toFixed(1) + "%</output>" +
+            "</div>" +
+            '<input id="aed-inf-range" type="range" min="3" max="12" step="0.5" value="' + infRate + '" aria-label="Annual household inflation rate">' +
+            '<div class="aed-rng"><span>3.0%</span><span>7.5%</span><span>12.0%</span></div>' +
+            '<div class="aed-presets">' +
+              infPresets.map(function (r) {
+                return '<button type="button" data-aed-inf="' + r + '" aria-pressed="' + String(Math.abs(infRate - r) < 0.05) + '">' + r + "%</button>";
+              }).join("") +
+            "</div>" +
+          "</div>" +
+          '<div class="aed-box">' +
+            '<p class="aed-ey">Projection Horizon</p>' +
+            '<div class="aed-hor-grid">' +
+              horOptions.map(function (y) {
+                return '<button type="button" data-aed-hor="' + y + '" aria-pressed="' + String(dashHorYears === y) + '">' + y + " Yrs</button>";
+              }).join("") +
+            "</div>" +
+            '<p class="aed-note">Today\u2019s adjusted baseline: <b>' + esc(formatInr(trimmedAnnual)) + " / yr</b> (" + esc(formatInr(Math.round(trimmedAnnual / 12))) + " / mo)" + (dashTrimPct > 0 ? " after -" + dashTrimPct + "% discretionary trim." : ".") + "</p>" +
+          "</div>" +
+        "</div>" +
+        '<div class="aed-sum" aria-live="polite">' +
+          '<div><p class="aed-mini">Future Annual (Yr ' + dashHorYears + ')</p><p class="aed-sv" id="aed-proj-ann">' + esc(formatCompactInr(projAnnual)) + '</p><p class="aed-sn">' + esc(formatInr(projAnnual)) + " / yr</p></div>" +
+          '<div><p class="aed-mini">Future Monthly (Yr ' + dashHorYears + ')</p><p class="aed-sv" id="aed-proj-mo">' + esc(formatInr(projMonthly)) + '</p><p class="aed-sn">/ month in Year ' + dashHorYears + "</p></div>" +
+          '<div><p class="aed-mini">Cost Multiplier</p><p class="aed-sv aed-w" id="aed-proj-mult">' + mult.toFixed(2) + '\u00D7</p><p class="aed-sn">+' + infPctGain.toFixed(0) + "% vs today</p></div>" +
+          '<div><p class="aed-mini">Required FI Corpus (25\u00D7)</p><p class="aed-sv aed-a" id="aed-proj-corpus">' + esc(formatCompactInr(corpus25x)) + '</p><p class="aed-sn">30\u00D7 (3.3% SWR): ' + esc(formatCompactInr(corpus30x)) + "</p></div>" +
+        "</div>" +
+        '<div class="tw aed-sched-wrap"><table class="ut aed-sched-tbl" aria-label="Multi-year inflation projection schedule"><thead><tr><th>Horizon</th><th class="ae-num">Multiplier</th><th class="ae-num">Annual Burn</th><th class="ae-num">Monthly Eq.</th><th class="ae-num">Cumulative Spend</th></tr></thead><tbody>' + schedRows + "</tbody></table></div>" +
+      "</section>";
+
+    var donutAria = "Expense allocation donut chart: " + m.categories.map(function (c) {
+      return esc(c.category) + " " + c.share.toFixed(0) + " percent";
+    }).join(", ");
+    var acc = 0;
+    var donutArcs = m.categories.map(function (c) {
+      var s = c.share;
+      var offset = acc;
+      acc += s;
+      return (
+        '<circle cx="110" cy="110" r="82" fill="none" stroke="' + esc(c.color) + '" stroke-width="24" pathLength="100" ' +
+        'stroke-dasharray="' + Math.max(0, s - 0.4).toFixed(2) + " " + (100 - Math.max(0, s - 0.4)).toFixed(2) + '" ' +
+        'stroke-dashoffset="' + (-offset).toFixed(2) + '"><title>' + esc(c.category) + " " + s.toFixed(1) + "%</title></circle>"
+      );
+    }).join("");
+    var isDonutMo = dashDonutMode !== "annual";
+
+    var catBarsHtml = m.categories.map(function (c) {
+      return (
+        '<button type="button" class="aed-cat-row" data-aed-cat="' + esc(c.category) + '" title="View ' + esc(c.category) + ' items in Add Expenses">' +
+          '<div class="aed-cat-top">' +
+            '<span class="aed-cat-nm"><i style="background:' + esc(c.color) + '"></i>' + esc(c.category) + " <small>(" + c.count + ")</small></span>" +
+            '<span class="aed-cat-val">' + c.share.toFixed(1) + "% <em>\u00B7 " + esc(formatCompactInr(c.annual)) + "/yr</em></span>" +
+          "</div>" +
+          '<div class="aed-bar" role="progressbar" aria-label="' + esc(c.category) + ' share" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + c.share.toFixed(1) + '">' +
+            '<i style="width:' + Math.min(100, c.share).toFixed(1) + "%;background:" + esc(c.color) + '"></i>' +
+          "</div>" +
+        "</button>"
+      );
+    }).join("");
+
+    var paretoHtml =
+      '<div class="aed-pareto">' +
+        '<div class="aed-pareto-hd">' +
+          '<h3>Top ' + m.paretoTop5.length + ' Spend Drivers (Pareto 80/20)</h3>' +
+          '<span class="aed-badge">' + m.top5Share.toFixed(1) + "% of total spend</span>" +
+        "</div>" +
+        '<div class="aed-pareto-list">' +
+          m.paretoTop5.map(function (p, idx) {
+            return (
+              '<div class="aed-p-row">' +
+                '<span class="aed-p-rank">' + (idx + 1) + "</span>" +
+                '<div class="aed-p-info"><b>' + esc(p.name) + '</b><small>' + esc(p.category) + " \u00B7 " + (p.frequency === "monthly" ? "Monthly" : "Annual") + "</small></div>" +
+                '<div class="aed-p-amt"><b>' + esc(formatInr(p.annual)) + '/yr</b><small>' + p.share.toFixed(1) + "% \u00B7 " + esc(formatInr(p.monthly)) + "/mo</small></div>" +
+              "</div>"
+            );
+          }).join("") +
+        "</div>" +
+      "</div>";
+
+    var allocHtml =
+      '<section class="card aed-card" aria-labelledby="aed-alloc-h">' +
+        '<div class="aed-ch">' +
+          '<div><p class="aed-ey">Category &amp; Pareto Concentration</p><h2 id="aed-alloc-h">Where Your Household Money Goes</h2></div>' +
+          '<div class="aed-seg" role="group" aria-label="Show donut center value for">' +
+            '<button type="button" data-aed-donut="monthly" aria-pressed="' + String(isDonutMo) + '">Monthly</button>' +
+            '<button type="button" data-aed-donut="annual" aria-pressed="' + String(!isDonutMo) + '">Annual</button>' +
+          "</div>" +
+        "</div>" +
+        '<div class="aed-al">' +
+          '<div class="aed-cat-bars">' + catBarsHtml + "</div>" +
+          '<div class="aed-dn">' +
+            '<div class="aed-dw">' +
+              '<svg viewBox="0 0 220 220" role="img" aria-label="' + donutAria + '">' +
+                '<circle cx="110" cy="110" r="82" fill="none" stroke="var(--bd)" stroke-width="24"/>' +
+                donutArcs +
+              "</svg>" +
+              '<div class="aed-dc">' +
+                '<p class="aed-mini">' + (isDonutMo ? "Monthly Run-Rate" : "Annual Total") + "</p>" +
+                '<p class="aed-dv">' + esc(isDonutMo ? formatInr(m.avgMonthly) : formatCompactInr(m.totalAnnual)) + "</p>" +
+                '<p class="aed-sn">' + m.categoryCount + " categor" + (m.categoryCount === 1 ? "y" : "ies") + "</p>" +
+              "</div>" +
+            "</div>" +
+          "</div>" +
+        "</div>" +
+        paretoHtml +
+      "</section>";
+
+    var lumpyCls = m.annualBilledShare >= 65 ? "aed-ins-a" : (m.annualBilledShare >= 40 ? "aed-ins-p" : "aed-ins-g");
+    var lumpyMsg = m.annualBilledAnnual > 0
+      ? (m.annualBilledShare.toFixed(0) + "% (" + formatCompactInr(m.annualBilledAnnual) + "/yr) arrives as annual lump sums. Maintain a " + formatInr(m.sinkingFundMonthly) + "/mo automatic liquid sweep to prevent seasonal cash crunches.")
+      : "All tracked items are monthly commitments (" + formatInr(m.monthlyBilledMonthly) + "/mo), yielding smooth and predictable monthly cash flow.";
+
+    var flex15Save = Math.round(m.buckets.discretionary.annual * 0.15);
+    var flex10YrImpact = flex15Save > 0 ? Math.round(flex15Save * ((Math.pow(1 + infDec, 10) - 1) / infDec)) : 0;
+    var concCls = m.topShare >= 35 ? "aed-ins-r" : (m.top5Share >= 65 ? "aed-ins-a" : "aed-ins-g");
+    var concMsg = (m.topCategory ? (m.topCategory + " leads at " + m.topShare.toFixed(1) + "% while the top 5 items drive " + m.top5Share.toFixed(1) + "% of spend. ") : "") +
+      (flex15Save > 0
+        ? ("Trimming 15% of flexible spend frees " + formatInr(flex15Save) + "/yr (" + formatCompactInr(flex10YrImpact) + " cumulative over 10 yrs at " + infRate.toFixed(1) + "% inflation).")
+        : "Discretionary share is minimal; cost reductions would require structural changes to fixed living or education outlays.");
+
+    var cp = m.crossPlanner;
+    var bridgeCls = "aed-ins-p";
+    var bridgeTitle = "Planner Alignment & Reserve";
+    var bridgeMsg = "";
+    if (cp.rpMonthly !== null) {
+      var diffAbs = Math.abs(cp.rpDiffMonthly);
+      if (cp.rpDiffMonthly > 500) {
+        bridgeCls = "aed-ins-r";
+        bridgeMsg = "Tracked spending (" + formatInr(m.avgMonthly) + "/mo) exceeds Retirement Planner\u2019s assumed " + formatInr(cp.rpMonthly) + "/mo by " + formatInr(diffAbs) + "/mo (+" + Math.abs(cp.rpDiffPct).toFixed(1) + "%). Consider updating Retirement Planner to avoid under-funding.";
+      } else if (cp.rpDiffMonthly < -500) {
+        bridgeCls = "aed-ins-g";
+        bridgeMsg = "Tracked spending (" + formatInr(m.avgMonthly) + "/mo) sits " + formatInr(diffAbs) + "/mo below Retirement Planner\u2019s " + formatInr(cp.rpMonthly) + "/mo assumption, giving a " + Math.abs(cp.rpDiffPct).toFixed(1) + "% safety buffer.";
+      } else {
+        bridgeCls = "aed-ins-g";
+        bridgeMsg = "Tracked spending (" + formatInr(m.avgMonthly) + "/mo) aligns within " + formatInr(diffAbs) + "/mo of Retirement Planner\u2019s " + formatInr(cp.rpMonthly) + "/mo assumption.";
+      }
+    } else if (cp.runwayMonths !== null) {
+      bridgeCls = cp.runwayMonths >= 12 ? "aed-ins-g" : (cp.runwayMonths >= 6 ? "aed-ins-p" : "aed-ins-a");
+      bridgeMsg = "Current Goal Planner portfolio (" + formatCompactInr(cp.gpCorpus) + ") covers " + cp.runwayMonths.toFixed(1) + " months of normalized expenses vs. the 6-month (" + formatCompactInr(m.emergency6m) + ") and 12-month (" + formatCompactInr(m.emergency12m) + ") safety targets.";
+    } else {
+      bridgeMsg = "Maintain " + formatCompactInr(m.emergency6m) + " (6 months) to " + formatCompactInr(m.emergency12m) + " (12 months) in liquid funds, and cross-check Retirement Planner\u2019s monthly outflow assumption (" + formatInr(m.avgMonthly) + "/mo).";
+    }
+
+    var insightsHtml =
+      '<section class="card aed-card" aria-labelledby="aed-ins-h">' +
+        '<div class="aed-ch">' +
+          '<div><p class="aed-ey">Analyst Intelligence</p><h2 id="aed-ins-h">Actionable Cash-Flow &amp; Risk Takeaways</h2></div>' +
+          '<span class="aed-badge">Auto-generated</span>' +
+        "</div>" +
+        '<div class="aed-insights">' +
+          '<article class="' + lumpyCls + '"><p class="aed-ik">Sinking-Fund &amp; Cadence</p><p>' + esc(lumpyMsg) + "</p></article>" +
+          '<article class="' + concCls + '"><p class="aed-ik">Concentration &amp; Trim Impact</p><p>' + esc(concMsg) + "</p></article>" +
+          '<article class="' + bridgeCls + '"><p class="aed-ik">' + esc(bridgeTitle) + "</p><p>" + esc(bridgeMsg) + "</p></article>" +
+        "</div>" +
+      "</section>";
+
+    return (
+      '<section id="exp-dash-pg" class="aed-wrap" aria-labelledby="aed-title">' +
+        headerHtml +
+        (!writable ? '<p class="ae-ro-note" role="status">This account has read-only access. Analytics, simulations, and client switching remain interactive.</p>' : "") +
+        kpiHtml +
+        '<div class="aed-grid-2">' + mixHtml + cadenceHtml + "</div>" +
+        simHtml +
+        allocHtml +
+        insightsHtml +
+      "</section>"
+    );
+  }
+
   function notifyNavRefresh() {
     try {
       if (window.VRMobileDrawer && typeof window.VRMobileDrawer.refresh === "function") window.VRMobileDrawer.refresh();
@@ -1635,11 +2186,17 @@
     }
   }
 
+  function pageHtmlForView() {
+    if (activeView === "clients") return renderClientsPageHTML();
+    if (activeView === "dashboard") return renderDashboardHtml(loadExpenses());
+    return renderWorkspaceHtml(loadExpenses());
+  }
+
   function refreshViewInPlace(focusSel) {
-    var root = document.getElementById("ep-clients-pg") || document.getElementById("add-exp-pg");
+    var root = document.getElementById("ep-clients-pg") || document.getElementById("exp-dash-pg") || document.getElementById("add-exp-pg");
     if (!root) return;
     var wrapper = document.createElement("div");
-    wrapper.innerHTML = activeView === "clients" ? renderClientsPageHTML() : renderWorkspaceHtml(loadExpenses());
+    wrapper.innerHTML = pageHtmlForView();
     var nextPg = wrapper.firstElementChild;
     if (nextPg && root.parentNode) {
       root.parentNode.replaceChild(nextPg, root);
@@ -1656,7 +2213,7 @@
   }
 
   function setView(v) {
-    var next = v === "clients" ? "clients" : "add";
+    var next = v === "clients" ? "clients" : (v === "dashboard" ? "dashboard" : "add");
     activeView = next;
     return activeView;
   }
@@ -2380,6 +2937,71 @@
         if (cTgt && cTgt.closest && cliPg.contains(cTgt) && handleClientsClick(e, false)) return;
       }
 
+      var dashPg = document.getElementById("exp-dash-pg");
+      if (dashPg) {
+        var dTgt = e.target && e.target.nodeType === 3 ? e.target.parentElement : e.target;
+        if (dTgt && dTgt.closest && dashPg.contains(dTgt)) {
+          if (dTgt.closest("[data-aep-drawer-trigger]")) {
+            if (drawerOpen) closeDrawer();
+            else openDrawer();
+            return;
+          }
+          var toBtn = dTgt.closest("[data-aed-to]");
+          if (toBtn) {
+            openView(toBtn.getAttribute("data-aed-to") || "add");
+            return;
+          }
+          var catDrill = dTgt.closest("[data-aed-cat]");
+          if (catDrill) {
+            categoryFilter = catDrill.getAttribute("data-aed-cat") || "All";
+            searchQuery = "";
+            openView("add");
+            return;
+          }
+          var infBtn = dTgt.closest("[data-aed-inf]");
+          if (infBtn) {
+            dashInfRate = Number(infBtn.getAttribute("data-aed-inf")) || 6;
+            refreshViewInPlace('[data-aed-inf="' + dashInfRate + '"]');
+            return;
+          }
+          var horBtn = dTgt.closest("[data-aed-hor]");
+          if (horBtn) {
+            dashHorYears = Number(horBtn.getAttribute("data-aed-hor")) || 10;
+            refreshViewInPlace('[data-aed-hor="' + dashHorYears + '"]');
+            return;
+          }
+          var trimBtn = dTgt.closest("[data-aed-trim]");
+          if (trimBtn) {
+            dashTrimPct = Number(trimBtn.getAttribute("data-aed-trim")) || 0;
+            refreshViewInPlace('[data-aed-trim="' + dashTrimPct + '"]');
+            return;
+          }
+          var donutBtn = dTgt.closest("[data-aed-donut]");
+          if (donutBtn) {
+            dashDonutMode = donutBtn.getAttribute("data-aed-donut") === "annual" ? "annual" : "monthly";
+            refreshViewInPlace('[data-aed-donut="' + dashDonutMode + '"]');
+            return;
+          }
+          var dAddBtn = dTgt.closest("[data-ae-add]");
+          if (dAddBtn) {
+            if (dAddBtn.disabled) return;
+            openEditorDialog(null);
+            return;
+          }
+          var dSeedBtn = dTgt.closest("[data-ae-seed]");
+          if (dSeedBtn) {
+            if (dSeedBtn.disabled) return;
+            var curDash = loadExpenses();
+            var missDash = missingDefaultExpenses(curDash);
+            if (saveExpenses(curDash.concat(missDash))) {
+              refreshViewInPlace();
+              notify(missDash.length ? ("Loaded " + missDash.length + " default expenses") : "Default expenses already loaded");
+            }
+            return;
+          }
+        }
+      }
+
       var pg = document.getElementById("add-exp-pg");
       if (!pg) return;
       var tgt = e.target && e.target.nodeType === 3 ? e.target.parentElement : e.target;
@@ -2521,8 +3143,16 @@
     m.addEventListener("input", function (e) {
       var cliPg = document.getElementById("ep-clients-pg");
       if (cliPg && handleClientsInput(e, false)) return;
-      if (!document.getElementById("add-exp-pg")) return;
       var t = e.target;
+      if (document.getElementById("exp-dash-pg") && t && t.id === "aed-inf-range") {
+        var rVal = Number(t.value);
+        if (isFinite(rVal)) {
+          dashInfRate = Math.min(12, Math.max(3, rVal));
+          refreshViewInPlace("#aed-inf-range");
+        }
+        return;
+      }
+      if (!document.getElementById("add-exp-pg")) return;
       if (!t || t.id !== "ae-search") return;
       searchQuery = t.value || "";
       refreshViewInPlace();
@@ -2539,8 +3169,16 @@
     m.addEventListener("change", function (e) {
       var cliPg = document.getElementById("ep-clients-pg");
       if (cliPg && handleClientsChange(e, cliPg)) return;
-      if (!document.getElementById("add-exp-pg")) return;
       var t = e.target;
+      if (document.getElementById("exp-dash-pg") && t && t.id === "aed-inf-range") {
+        var rcVal = Number(t.value);
+        if (isFinite(rcVal)) {
+          dashInfRate = Math.min(12, Math.max(3, rcVal));
+          refreshViewInPlace("#aed-inf-range");
+        }
+        return;
+      }
+      if (!document.getElementById("add-exp-pg")) return;
       if (!t) return;
       if (t.id === "ae-cat-filter") {
         categoryFilter = t.value || "All";
@@ -2570,7 +3208,7 @@
       );
     }
     syncDrawerPortal();
-    return activeView === "clients" ? renderClientsPageHTML() : renderWorkspaceHtml(loadExpenses());
+    return pageHtmlForView();
   }
 
   window.expClientList = function () {
@@ -2603,6 +3241,14 @@
     load: loadExpenses,
     save: saveExpenses,
     summary: computeSummary,
+    analytics: computeDashboardAnalytics,
+    setSimulation: function (opts) {
+      if (!opts || typeof opts !== "object") return;
+      if (isFinite(Number(opts.inflation))) dashInfRate = Math.min(12, Math.max(3, Number(opts.inflation)));
+      if (isFinite(Number(opts.horizon))) dashHorYears = Number(opts.horizon);
+      if (isFinite(Number(opts.trim))) dashTrimPct = Number(opts.trim);
+      if (opts.donut === "annual" || opts.donut === "monthly") dashDonutMode = opts.donut;
+    },
     refresh: refreshViewInPlace,
     openEditor: openEditorDialog,
     openCategories: openCategoriesDialog,

@@ -202,6 +202,9 @@
       var expView = (window.VRAddExpenses && typeof window.VRAddExpenses.getView === "function")
         ? window.VRAddExpenses.getView()
         : "add";
+      if (expView === "dashboard") {
+        return { id: "exp:dashboard", group: "expense-planner", title: "Expense Planner \u00B7 Dashboard", crumbs: ["Expense Planner", "Dashboard"] };
+      }
       if (expView === "clients") {
         return { id: "exp:clients", group: "expense-planner", title: "Expense Planner \u00B7 Clients", crumbs: ["Expense Planner", "Clients"] };
       }
@@ -293,6 +296,7 @@
         label: "Expense Planner",
         icon: ICONS.expenses,
         items: [
+          { id: "exp:dashboard", label: "Dashboard" },
           { id: "exp:add", label: "Add Expenses" },
           { id: "exp:clients", label: "Clients" }
         ]
@@ -788,7 +792,7 @@
       }
       if (kind === "exp") {
         openGroup = "expense-planner";
-        var nextExpView = val === "clients" ? "clients" : "add";
+        var nextExpView = val === "clients" ? "clients" : (val === "dashboard" ? "dashboard" : "add");
         if (window.VRAddExpenses) {
           if (typeof window.VRAddExpenses.setView === "function") {
             window.VRAddExpenses.setView(nextExpView);

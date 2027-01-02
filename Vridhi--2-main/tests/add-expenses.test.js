@@ -27,11 +27,11 @@ function test(name, fn) {
 console.log('Running Add Expenses Left-Menu & Module tests...');
 
 test('asset registration, CSP cleanliness, CSS brace balance, and cache-busting', () => {
-  assert.ok(html.includes('modules/expenses/add-expenses.css?v=7'), 'index.html loads add-expenses.css?v=7');
-  assert.ok(html.includes('modules/expenses/add-expenses.js?v=10'), 'index.html loads add-expenses.js?v=10');
-  assert.ok(html.includes('modules/app-core/app.js?v=211'), 'index.html bumps app.js to v=211');
+  assert.ok(html.includes('modules/expenses/add-expenses.css?v=8'), 'index.html loads add-expenses.css?v=8');
+  assert.ok(html.includes('modules/expenses/add-expenses.js?v=11'), 'index.html loads add-expenses.js?v=11');
+  assert.ok(html.includes('modules/app-core/app.js?v=212'), 'index.html bumps app.js to v=212');
   assert.ok(html.includes('modules/app-shell/mobile-drawer.css?v=8'), 'index.html bumps mobile-drawer.css to v=8');
-  assert.ok(html.includes('modules/app-shell/mobile-drawer.js?v=10'), 'index.html bumps mobile-drawer.js to v=10');
+  assert.ok(html.includes('modules/app-shell/mobile-drawer.js?v=11'), 'index.html bumps mobile-drawer.js to v=11');
   assert.ok(html.includes('modules/nav-sidebar/nav-sidebar.css?v=5'), 'index.html bumps nav-sidebar.css to v=5');
   assert.ok(html.includes('modules/nav-sidebar/nav-sidebar.js?v=3'), 'index.html bumps nav-sidebar.js to v=3');
   assert.ok(sw.includes("CACHE_NAME = 'vriddhi-shell-v23'"), 'sw.js bumps CACHE_NAME to vriddhi-shell-v23');
@@ -433,8 +433,8 @@ test('Expense Planner appears in left navigation directly after Policies and bef
   assert.ok(expGrp && !expGrp.directId, 'Expense Planner is an expandable accordion group');
   assert.deepStrictEqual(
     Array.from(expGrp.items, it => [it.id, it.label]),
-    [['exp:add', 'Add Expenses'], ['exp:clients', 'Clients']],
-    'Clients appears directly below Add Expenses under Expense Planner'
+    [['exp:dashboard', 'Dashboard'], ['exp:add', 'Add Expenses'], ['exp:clients', 'Clients']],
+    'Expense Planner exposes Dashboard, Add Expenses, and Clients in order'
   );
 });
 
@@ -967,6 +967,88 @@ test('Expense Planner -> Clients inline view supports KPIs, status tabs, sorting
   assert.strictEqual(h.win.VRAddExpenses.getView(), 'add', 'Clicking client row switches into Add Expenses workspace');
   assert.strictEqual(h.win.VRAddExpenses.getActiveClient().id, c2.client.id);
   assert.ok(h.doc.getElementById('add-exp-pg'));
+});
+
+test('Expense Planner -> Dashboard renders financial analyst KPIs, sinking fund, inflation/FI stress test, Pareto/category drill-down, cross-planner bridge, and read-only RBAC', () => {
+  const h = makeDomHarness({ width: 1280, prod: true });
+  h.ctx.S.fh = { v: { monthly: 120000, houseInflation: 7 } };
+  h.ctx.S.assets = [{ value: 1200000 }];
+  h.ctx.render();
+
+  const side = h.doc.getElementById('vr-side');
+  side.querySelector('[data-side-acc="expense-planner"]').click();
+  const dashNav = side.querySelector('[data-side-nav="exp:dashboard"]');
+  assert.ok(dashNav, 'Desktop sidebar renders Dashboard sub-item under Expense Planner');
+  dashNav.click();
+  h.win.VRNavSidebar.refresh();
+
+  assert.strictEqual(h.ctx.UI.tab, 'Add Expenses');
+  assert.strictEqual(h.win.VRAddExpenses.getView(), 'dashboard');
+  assert.strictEqual(h.win.VRMobileDrawer.getRoute().id, 'exp:dashboard');
+  assert.ok(h.doc.getElementById('vr-side-bc').textContent.includes('Dashboard'), 'Breadcrumb updates to Expense Planner › Dashboard');
+
+  const dashPg = h.doc.getElementById('exp-dash-pg');
+  assert.ok(dashPg, 'Renders #exp-dash-pg Dashboard container');
+  assert.ok(dashPg.querySelector('.hp-head.ae-head'), 'Uses Holdings-style .hp-head page header');
+  assert.ok(dashPg.querySelector('#aep-sel.gpp-client-trigger'), 'Includes Goal Planner-parity client switcher trigger');
+
+  // Verify exact financial analyst math on default 23 expenses (17,13,600 annual)
+  const metrics = h.win.VRAddExpenses.analytics();
+  assert.strictEqual(metrics.totalAnnual, 1713600);
+  assert.strictEqual(metrics.avgMonthly, 142800);
+  assert.strictEqual(metrics.dailyBurn, Math.round(1713600 / 365));
+  assert.strictEqual(metrics.emergency6m, 856800);
+  assert.strictEqual(metrics.emergency12m, 1713600);
+  assert.strictEqual(metrics.annualBilledAnnual + metrics.monthlyBilledAnnual, 1713600);
+  assert.strictEqual(metrics.sinkingFundMonthly, Math.round(metrics.annualBilledAnnual / 12));
+  assert.strictEqual(metrics.buckets.essential.annual + metrics.buckets.protection.annual + metrics.buckets.discretionary.annual, 1713600);
+  assert.strictEqual(metrics.paretoTop5.length, 5);
+  assert.strictEqual(metrics.paretoTop5[0].name, 'grossery', 'Largest expense driver ranked #1');
+  assert.strictEqual(metrics.crossPlanner.rpMonthly, 120000);
+  assert.strictEqual(metrics.crossPlanner.rpDiffMonthly, 22800);
+
+  assert.ok(metrics.crossPlanner.runwayMonths > 8, 'Computes Goal Planner portfolio runway in months');
+  assert.strictEqual(h.doc.getElementById('aed-kpi-monthly').textContent, '₹ 1,42,800', 'Normalized Monthly KPI displays exact run-rate');
+  assert.ok(h.doc.getElementById('aed-sinking-val').textContent.includes('₹'), 'Displays monthly sinking-fund sweep');
+  assert.ok(dashPg.textContent.includes('exceeds Retirement Planner'), 'Analyst bridge flags overspend vs Retirement Planner assumption');
+  assert.ok(dashPg.querySelector('.aed-dw svg').innerHTML.includes('<circle'), 'Donut SVG renders category arcs');
+
+  // Interactive simulator controls: preset inflation rate, horizon, lifestyle trim, and donut mode
+  dashPg.querySelector('[data-aed-inf="8"]').click();
+  h.doc.getElementById('exp-dash-pg').querySelector('[data-aed-hor="20"]').click();
+  h.doc.getElementById('exp-dash-pg').querySelector('[data-aed-trim="15"]').click();
+  const trimBaseline = Math.round(metrics.totalAnnual - metrics.buckets.discretionary.annual * 0.15);
+  const expectedMult20 = Math.pow(1.08, 20);
+  assert.strictEqual(h.doc.getElementById('aed-proj-mult').textContent, expectedMult20.toFixed(2) + '×', 'Simulator updates cost multiplier accurately');
+  assert.ok(h.doc.getElementById('aed-proj-mo').textContent.includes('₹'), 'Simulator updates projected monthly spend');
+  assert.ok(h.doc.getElementById('exp-dash-pg').textContent.includes('-15% discretionary trim'), 'Simulator shows adjusted baseline summary');
+  assert.ok(trimBaseline < metrics.totalAnnual, 'Discretionary trim reduces annual baseline');
+
+  // Category bar drill-down opens Add Expenses pre-filtered to that category
+  h.doc.getElementById('exp-dash-pg').querySelector('[data-aed-cat="Groceries"]').click();
+  assert.strictEqual(h.win.VRAddExpenses.getView(), 'add', 'Category click drills down into Add Expenses');
+  assert.strictEqual(h.win.VRAddExpenses.getFilters().category, 'Groceries', 'Drill-down filters Add Expenses by clicked category');
+
+  // Manage Expenses button switches to Add Expenses; clean client shows empty dashboard state
+  h.win.VRAddExpenses.openView('dashboard');
+  const emptyC = h.win.VRAddExpenses.addClient('Clean Dashboard Client', { seedDefaults: false });
+  assert.strictEqual(emptyC.ok, true);
+  assert.ok(h.doc.getElementById('exp-dash-pg').textContent.includes('No expenses to analyze yet'), 'Client with 0 items shows clean empty-state prompt');
+
+  // Switch back to seeded client and verify read-only RBAC allows analytics & simulator interaction
+  h.win.VRAddExpenses.switchClient(h.win.VRAddExpenses.getClients()[0].id);
+  assert.ok(
+    appJs.includes('[data-aed-inf],[data-aed-hor],[data-aed-trim],[data-aed-cat],[data-aed-donut],[data-aed-to]') &&
+    appJs.includes("'aed-inf-range'"),
+    'app.js read-only allowlist permits non-mutating Dashboard simulator and drill-down controls'
+  );
+  h.win.VR_ACCESS = { permissions: ['read_data', 'access_goal_planner', 'access_policies'] };
+  h.ctx.VR_ACCESS = h.win.VR_ACCESS;
+  h.ctx.render();
+  assert.strictEqual(h.doc.getElementById('ae-add-btn').disabled, true, 'Write CTA disabled on Dashboard for read-only user');
+  assert.strictEqual(h.doc.getElementById('exp-dash-pg').querySelector('[data-aed-donut="annual"]').disabled, false, 'Donut toggle enabled for read-only user');
+  h.doc.getElementById('exp-dash-pg').querySelector('[data-aed-donut="annual"]').click();
+  assert.ok(h.doc.getElementById('exp-dash-pg').textContent.includes('Annual Total'), 'Read-only user can toggle Donut view to Annual');
 });
 
 console.log(`\nAll ${passed}/${passed} Add Expenses tests passed.`);

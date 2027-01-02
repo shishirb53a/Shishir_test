@@ -1034,3 +1034,755 @@ html[data-minimal-theme="true"] .ae-mcard {
   color: var(--tx);
 }
 
+/* Expense Planner Dashboard (.aed-*) — Vriddhi Financial Analyst Dashboard */
+#exp-dash-pg {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+#exp-dash-pg .hp-head.ae-head {
+  margin: 0;
+}
+
+#exp-dash-pg .hp-head-right {
+  gap: 10px;
+}
+
+.aed-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.aed-kpi {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--r-card, 12px);
+}
+
+.aed-kpi::after {
+  content: "";
+  position: absolute;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  right: -46px;
+  top: -54px;
+  background: color-mix(in srgb, var(--g, var(--ac)) 15%, transparent);
+  filter: blur(8px);
+  z-index: -1;
+}
+
+.aed-kpi .ae-kpi-val {
+  font-size: 20px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.aed-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: stretch;
+}
+
+html body #m .aed-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 18px 20px;
+  border: 1px solid var(--bd);
+  border-radius: var(--r-card, 12px);
+  background: var(--card);
+  box-shadow: var(--ds-sh-card, 0 1px 3px rgba(15, 23, 42, 0.04));
+  min-width: 0;
+}
+
+.aed-ch {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.aed-ey {
+  margin: 0;
+  font-size: var(--fs-eyebrow, 11px);
+  font-weight: 700;
+  letter-spacing: var(--ls-eyebrow, 0.07em);
+  text-transform: uppercase;
+  color: var(--mu);
+}
+
+.aed-ch h2 {
+  margin: 3px 0 0;
+  font-size: var(--fs-h2, 16px);
+  font-weight: var(--fw-h2, 700);
+  color: var(--tx);
+  border: 0;
+  padding: 0;
+  line-height: 1.25;
+}
+
+.aed-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 99px;
+  border: 1px solid color-mix(in srgb, var(--ac) 30%, var(--bd));
+  background: color-mix(in srgb, var(--ac) 10%, var(--card));
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ac);
+  white-space: nowrap;
+}
+
+.aed-mini {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mu);
+}
+
+.aed-note {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--mu);
+}
+
+.aed-note b,
+.aed-note strong {
+  color: var(--tx);
+}
+
+/* Needs, Protection & Lifestyle Mix */
+.aed-mix-bar {
+  display: flex;
+  height: 12px;
+  border-radius: 999px;
+  overflow: hidden;
+  gap: 2px;
+  background: color-mix(in srgb, var(--tx) 8%, var(--card));
+}
+
+.aed-mix-bar span {
+  display: block;
+  height: 100%;
+  transition: width 0.35s ease;
+}
+
+.aed-bucket-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.aed-bucket-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--bd);
+  background: color-mix(in srgb, var(--tx) 2.2%, var(--card));
+}
+
+.aed-bucket-hd {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.aed-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-top: 4px;
+  flex: none;
+}
+
+.aed-bucket-hd b {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--tx);
+}
+
+.aed-bucket-hd small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--mu);
+  line-height: 1.35;
+}
+
+.aed-bucket-val {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.aed-bucket-val b {
+  display: block;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--tx);
+}
+
+.aed-bucket-val span {
+  display: block;
+  font-size: 11.5px;
+  color: var(--mu);
+}
+
+/* Monthly Cadence vs Lumpy Annual Bills */
+.aed-cad-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.aed-cad-box {
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--bd);
+  background: color-mix(in srgb, var(--tx) 2.2%, var(--card));
+  font-variant-numeric: tabular-nums;
+}
+
+.aed-cad-val {
+  margin: 4px 0 2px;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--tx);
+}
+
+.aed-cad-val small {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mu);
+}
+
+.aed-cad-sub {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--mu);
+}
+
+.aed-sink-box {
+  margin-top: auto;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--ac) 34%, var(--bd));
+  background: color-mix(in srgb, var(--ac) 8%, var(--card));
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.aed-sink-val {
+  margin: 3px 0 0;
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--ac);
+  font-variant-numeric: tabular-nums;
+}
+
+.aed-sink-val small {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mu);
+}
+
+.aed-sink-desc {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--tx);
+}
+
+/* Segmented controls & Interactive Inflation Simulator */
+.aed-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  border: 1px solid var(--bd);
+  background: color-mix(in srgb, var(--tx) 4%, var(--card));
+}
+
+.aed-seg button {
+  min-height: 30px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--mu);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.aed-seg button[aria-pressed="true"] {
+  background: var(--card);
+  color: var(--tx);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+}
+
+.aed-ctl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.aed-box {
+  padding: 14px;
+  border-radius: 10px;
+  border: 1px solid var(--bd);
+  background: color-mix(in srgb, var(--tx) 2%, var(--card));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.aed-bh {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.aed-pill {
+  border-radius: 8px;
+  padding: 3px 10px;
+  background: color-mix(in srgb, var(--ac) 12%, var(--card));
+  border: 1px solid color-mix(in srgb, var(--ac) 30%, var(--bd));
+  color: var(--ac);
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+#aed-inf-range {
+  width: 100%;
+  margin: 2px 0 0;
+  cursor: pointer;
+}
+
+.aed-rng {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--mu);
+  font-variant-numeric: tabular-nums;
+}
+
+.aed-presets,
+.aed-hor-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.aed-presets button,
+.aed-hor-grid button {
+  min-height: 32px;
+  padding: 4px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--bd);
+  background: var(--card);
+  color: var(--tx);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.aed-presets button[aria-pressed="true"],
+.aed-hor-grid button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--ac) 14%, var(--card));
+  border-color: var(--ac);
+  color: var(--ac);
+}
+
+.aed-sum {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1px solid var(--bd);
+  border-radius: 12px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--tx) 2.5%, var(--card));
+  font-variant-numeric: tabular-nums;
+}
+
+.aed-sum > div {
+  padding: 13px 14px;
+  border-right: 1px solid var(--bd);
+  min-width: 0;
+}
+
+.aed-sum > div:last-child {
+  border-right: 0;
+}
+
+.aed-sv {
+  margin: 4px 0 2px;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--tx);
+  line-height: 1.2;
+}
+
+.aed-sv.aed-w {
+  color: #d97706;
+}
+
+.aed-sv.aed-a {
+  color: var(--ac);
+}
+
+.aed-sn {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--mu);
+}
+
+.aed-sched-wrap {
+  border: 1px solid var(--bd);
+  border-radius: 10px;
+  overflow-x: auto;
+}
+
+table.aed-sched-tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+table.aed-sched-tbl tr.aed-sched-act td {
+  background: color-mix(in srgb, var(--ac) 9%, var(--card));
+  font-weight: 700;
+}
+
+/* Category Allocation & Donut + Pareto Top 5 */
+.aed-al {
+  display: grid;
+  grid-template-columns: 1.35fr 0.65fr;
+  gap: 24px;
+  align-items: center;
+}
+
+.aed-cat-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.aed-cat-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.aed-cat-row:hover {
+  border-color: var(--bd);
+  background: color-mix(in srgb, var(--ac) 5%, var(--card));
+}
+
+.aed-cat-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.aed-cat-nm {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  color: var(--tx);
+  min-width: 0;
+}
+
+.aed-cat-nm i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.aed-cat-nm small {
+  font-weight: 500;
+  color: var(--mu);
+}
+
+.aed-cat-val {
+  font-weight: 800;
+  color: var(--tx);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.aed-cat-val em {
+  font-style: normal;
+  font-weight: 500;
+  color: var(--mu);
+}
+
+.aed-bar {
+  height: 7px;
+  border-radius: 99px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--tx) 8%, var(--card));
+}
+
+.aed-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+}
+
+.aed-dn {
+  display: flex;
+  justify-content: center;
+}
+
+.aed-dw {
+  position: relative;
+  width: 196px;
+  height: 196px;
+}
+
+.aed-dw svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.aed-dc {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  padding: 16px;
+}
+
+.aed-dv {
+  margin: 4px 0 2px;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--tx);
+  font-variant-numeric: tabular-nums;
+}
+
+.aed-pareto {
+  border-top: 1px solid var(--bd);
+  padding-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.aed-pareto-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.aed-pareto-hd h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--tx);
+}
+
+.aed-pareto-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px;
+}
+
+.aed-p-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--bd);
+  background: color-mix(in srgb, var(--tx) 2%, var(--card));
+  font-variant-numeric: tabular-nums;
+}
+
+.aed-p-rank {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 800;
+  background: color-mix(in srgb, var(--ac) 12%, var(--card));
+  color: var(--ac);
+  flex: none;
+}
+
+.aed-p-info {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.aed-p-info b {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--tx);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.aed-p-info small {
+  display: block;
+  font-size: 11px;
+  color: var(--mu);
+}
+
+.aed-p-amt {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.aed-p-amt b {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--tx);
+}
+
+.aed-p-amt small {
+  display: block;
+  font-size: 11px;
+  color: var(--mu);
+}
+
+/* Analyst Intelligence Cards */
+.aed-insights {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.aed-insights article {
+  border: 1px solid var(--bd);
+  border-radius: 12px;
+  padding: 14px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.aed-insights article.aed-ins-r {
+  border-color: color-mix(in srgb, #f43f5e 40%, var(--bd));
+  background: linear-gradient(135deg, color-mix(in srgb, #f43f5e 10%, var(--card)), var(--card));
+}
+
+.aed-insights article.aed-ins-g {
+  border-color: color-mix(in srgb, #10b981 40%, var(--bd));
+  background: linear-gradient(135deg, color-mix(in srgb, #10b981 10%, var(--card)), var(--card));
+}
+
+.aed-insights article.aed-ins-p {
+  border-color: color-mix(in srgb, var(--ac) 40%, var(--bd));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--ac) 11%, var(--card)), var(--card));
+}
+
+.aed-insights article.aed-ins-a {
+  border-color: color-mix(in srgb, #f59e0b 45%, var(--bd));
+  background: linear-gradient(135deg, color-mix(in srgb, #f59e0b 11%, var(--card)), var(--card));
+}
+
+.aed-ik {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mu);
+}
+
+.aed-insights article p:last-child {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--tx);
+}
+
+@media (max-width: 1040px) {
+  .aed-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .aed-grid-2,
+  .aed-ctl,
+  .aed-al,
+  .aed-insights {
+    grid-template-columns: 1fr;
+  }
+  .aed-sum {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .aed-sum > div:nth-child(2) {
+    border-right: 0;
+  }
+  .aed-sum > div:nth-child(-n+2) {
+    border-bottom: 1px solid var(--bd);
+  }
+}
+
+@media (max-width: 640px) {
+  .aed-kpis,
+  .aed-cad-grid,
+  .aed-sum {
+    grid-template-columns: 1fr;
+  }
+  .aed-sum > div {
+    border-right: 0;
+    border-bottom: 1px solid var(--bd);
+  }
+  .aed-sum > div:last-child {
+    border-bottom: 0;
+  }
+  .aed-bucket-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .aed-bucket-val {
+    text-align: left;
+  }
+}
+
+
