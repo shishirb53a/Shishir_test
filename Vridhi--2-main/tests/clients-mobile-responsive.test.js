@@ -44,8 +44,9 @@ console.log('Running Client Screens Mobile Responsiveness tests (Goal Planner & 
 test('CSS syntax and cache-busting versions are valid', () => {
   assert.ok(balancedBraces(compareCss), 'client-compare.css must have balanced braces');
   assert.ok(balancedBraces(drawerCss), 'mobile-drawer.css must have balanced braces');
-  assert.ok(indexHtml.includes('modules/goal-planner-clients/client-compare.css?v=14'),
-    'index.html loads updated client-compare.css?v=14');
+  const cmpVer = indexHtml.match(/modules\/goal-planner-clients\/client-compare\.css\?v=(\d+)/);
+  assert.ok(cmpVer && Number(cmpVer[1]) >= 14,
+    'index.html loads updated client-compare.css?v>=14');
   assert.ok(indexHtml.includes('modules/app-shell/mobile-drawer.css?v=8'),
     'index.html loads updated mobile-drawer.css?v=8');
 });

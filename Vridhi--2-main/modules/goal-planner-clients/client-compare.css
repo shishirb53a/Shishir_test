@@ -40,7 +40,7 @@ html body .gpp-status.is-bad{color:var(--cmp-bad);border-color:color-mix(in srgb
 html body .gpp-c-prog{min-width:150px}
 html body .gpp-prog-wrap{display:grid;gap:5px}
 html body .gpp-pct{font-weight:700;font-variant-numeric:tabular-nums}
-html body .gpp-progress.is-ok span{background:var(--cmp-ok)}
+html body .gpp-progress.is-ok span{background:var(--cmp-ok,#0f7a4e)}
 html body .gpp-acts{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
 html body .gpp-detail-row td{background:color-mix(in srgb,var(--bg) 60%,var(--card))}
 html body .gpp-none{margin:12px 4px;color:var(--mu);text-align:center}
@@ -177,8 +177,8 @@ html body :is(#gpp-drawer,.rp-clients-page) .gpp-status:not(.is-ok):not(.is-bad)
 html body :is(#gpp-drawer,.rp-clients-page) .gpp-pct{color:var(--mu)}
 html body :is(#gpp-drawer,.rp-clients-page) .gpp-pct.is-ok{color:var(--cmp-ok)}
 html body :is(#gpp-drawer,.rp-clients-page) .gpp-progress{height:7px;overflow:hidden;border-radius:99px;background:color-mix(in srgb,var(--mu) 16%,var(--card))}
-html body :is(#gpp-drawer,.rp-clients-page) .gpp-progress span{display:block;height:100%;border-radius:inherit;background:var(--ac);transition:width .2s ease}
-html body :is(#gpp-drawer,.rp-clients-page) .gpp-progress.is-ok span{background:var(--cmp-ok)}
+html body :is(#gpp-drawer,.rp-clients-page) .gpp-progress span{display:block;height:100%;border-radius:inherit;background:var(--cmp-bad,#be123c);transition:width .2s ease}
+html body :is(#gpp-drawer,.rp-clients-page) .gpp-progress.is-ok span{background:var(--cmp-ok,#0f7a4e)}
 html body :is(#gpp-drawer,.rp-clients-page) .gpp-row:hover td{background:color-mix(in srgb,var(--ac) 5%,var(--card))}
 html body :is(#gpp-drawer,.rp-clients-page) .gpp-row.is-selected td{background:color-mix(in srgb,var(--ac) 10%,var(--card))}
 html body :is(#gpp-drawer,.rp-clients-page) .gpp-acts{justify-content:flex-end}

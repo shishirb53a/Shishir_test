@@ -141,7 +141,9 @@
   }
 
   function openHow() {
-    const sv = savedState(), v = sv ? sv.v : FH.v, T = t => (typeof tr === "function" ? tr(t, 1) : t);
+    const sv = savedState(), modal = document.getElementById("dg"),
+      v = modal && modal.open && CORE.root && CORE.root.isConnected && FH.v ? FH.v : (sv ? sv.v : FH.v),
+      T = t => (typeof tr === "function" ? tr(t, 1) : t);
     if (!document.getElementById("fh-sx-css")) { const st = document.createElement("style"); st.id = "fh-sx-css"; st.textContent = SX_CSS; document.head.appendChild(st); }
     let dg = document.getElementById("fh-how");
     if (!dg) {

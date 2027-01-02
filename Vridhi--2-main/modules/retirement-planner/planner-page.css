@@ -187,7 +187,10 @@ html body .sx .sx-ok .sx-sur b{color:color-mix(in srgb,var(--sxg) 72%,var(--tx))
 html body .sx .sx-mid .sx-sur b{color:color-mix(in srgb,var(--sxa) 72%,var(--tx))}
 html body .sx .sx-bad .sx-sur b{color:color-mix(in srgb,var(--sxr) 72%,var(--tx))}
 html body .sx .sx-bar{background:color-mix(in srgb,var(--rpc) 22%,var(--card))}
-html body .sx .sx-bar i{background:var(--rpc)}
+html body .sx .sx-bar i{background:var(--sxn,#64748b)}
+html body .sx .sx-hero.sx-ok .sx-bar i{background:var(--sxg,#10b981)}
+html body .sx .sx-hero.sx-mid .sx-bar i{background:var(--sxa,#f59e0b)}
+html body .sx .sx-hero.sx-bad .sx-bar i{background:var(--sxr,#f43f5e)}
 /* corner shape setting (Sharp / Rounded / Pill) */
 html body .sx .sx-pill,html body .sx .pt,html body .sx .oi,html body .sx .sx-as,html body .sx .sx-r [role="tabpanel"],html body .sx .sx-seg{border-radius:var(--rtr)}
 html body .sx .sx-seg button{border-radius:max(2px,calc(var(--rtr) - 4px)) !important}

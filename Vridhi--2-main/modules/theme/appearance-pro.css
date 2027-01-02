@@ -68,9 +68,14 @@ html body header.hd .ap-mode svg{display:block;flex:none}
 /* Retirement Planner summary: clean white cards, hairline borders, slim green accent bars (no grey tinted fills, no black blocks) */
 html body .sx .sx-hero,html body .sx .sx-r,html body .sx .sx-pill,html body .sx .sx-as,html body .sx .sx-seg{background:var(--card)!important;border:1px solid var(--bd)!important;color:var(--tx)}
 html body .sx .sx-bar{height:6px;background:color-mix(in srgb,var(--mu) 16%,var(--card))!important}
-html body .sx .sx-bar i{background:var(--ac)!important}
+html body .sx .sx-bar i{background:var(--sxn,#64748b)!important}
+html body .sx .sx-hero.sx-ok .sx-bar i{background:#10b981!important}
+html body .sx .sx-hero.sx-mid .sx-bar i{background:#f59e0b!important}
+html body .sx .sx-hero.sx-bad .sx-bar i{background:#f43f5e!important}
 html body .sx .sx-tr{background:color-mix(in srgb,var(--mu) 16%,var(--card))!important}
-html body .sx .sx-tr i{background:var(--sxg,var(--ac))}
+html body .sx .sx-tr i{background:var(--sxg,#10b981)}
+html body .sx .sx-tr i.sx-lo{background:var(--sxr,#f43f5e)}
+html body .sx .sx-tr i.sx-gr{background:var(--sxn,#64748b)}
 html body .sx :is(.sx-hero,.sx-r,.sx-pill,.sx-as){box-shadow:var(--sh)}
 html body .sx .sx-ok{background:#0f7b5f}
 html body .sx .sx-mid{background:#b7791f}

@@ -217,7 +217,7 @@ html body .gpp-card-summary>b{font-size:16px}
 html body .gpp-no-holdings{margin:5px 0;color:var(--mu);font-size:12px}
 html body .gpp-status{display:inline-flex;align-items:center;min-height:24px;padding:2px 9px;border:1px solid var(--bd);border-radius:99px;color:var(--tx);font-size:12px;font-weight:700}
 html body .gpp-progress{height:8px;overflow:hidden;border-radius:99px;background:color-mix(in srgb,var(--bd) 80%,var(--card))}
-html body .gpp-progress span{display:block;height:100%;border-radius:inherit;background:var(--ac)}
+html body .gpp-progress span{display:block;height:100%;border-radius:inherit;background:var(--cmp-bad,#be123c)}
 html body .gpp-details{margin-top:5px}
 html body .gpp-details>summary{min-height:40px;display:flex;align-items:center;color:var(--ac);font-weight:700;cursor:pointer}
 html body .gpp-detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;padding:5px 0}

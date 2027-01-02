@@ -341,7 +341,7 @@ html body :focus-visible{outline:2px solid var(--ac)!important;outline-offset:1p
 html body :is(.card,.tw,dialog,.pb,.k,.rdy,.hero,.bn,#dsh .dz-hero,#dsh .dz-in article,.rp-ban){background:var(--card)!important;color:var(--tx);border:1px solid var(--bd);border-radius:12px!important}
 html body :is(.hero,.bn,#dsh .dz-hero,.rp-ban) :not(button):not(.p){color:var(--tx)!important}
 html body :is(.hsh,.hero::before,.hero::after){display:none!important}
-html body :is(.logo,#lg .ll,.swc,#dsh .dz-rb i,#dsh .dz-tf){background:var(--ac)!important}
+html body :is(.logo,#lg .ll,.swc,#dsh .dz-tf){background:var(--ac)!important}
 html body :is(.logo,#lg .ll) svg *{fill:var(--on)}
 /* type */
 html body{font-weight:400}

@@ -18,7 +18,7 @@ html body .sx .oi ul{list-style:none;margin:0;padding:0}
 html body .sx .oi li{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:5px 0;border-top:1px solid var(--bd)}
 html body .sx .oi li span{font-weight:600;min-width:0}html body .sx .oi li small{font-size:12px;color:var(--mu);text-align:right}
 html body .sx .oi-n{margin:8px 0 0;font-size:12px;line-height:1.4;color:var(--mu)}html body .sx .oi-n b{color:var(--tx)}
-html body .sx{display:flex;flex-direction:column;gap:12px;color:var(--tx);--sxg:#10b981;--sxr:#f43f5e;--sxa:#f59e0b}
+html body .sx{display:flex;flex-direction:column;gap:12px;color:var(--tx);--sxg:#10b981;--sxr:#f43f5e;--sxa:#f59e0b;--sxn:#64748b}
 html body .sx small{font-size:11px;line-height:1.3;color:var(--mu)}
 html body .sx .sx-hero{border-radius:12px;padding:14px 16px;color:var(--on,#fff);background:linear-gradient(135deg,color-mix(in srgb,var(--rpc) 94%,#000),color-mix(in srgb,var(--rpc) 62%,#000))}
 html body .sx .sx-ht{display:flex;align-items:center;gap:8px;margin-bottom:10px;min-height:36px}
@@ -51,7 +51,7 @@ html body .sx .sx-tr{height:6px;border-radius:99px;margin-top:5px;overflow:hidde
 html body .sx .sx-tr i{display:block;height:100%;border-radius:99px;background:var(--sxg)}
 html body .sx .sx-bt .sx-tr{flex:0 0 76px;margin:0;align-self:center}html body .sx .sx-bt .sx-trx{flex:0 0 76px}html body .sx .sx-bt .sx-bn{flex:1 1 auto}
 @media (max-width:640px){html body .sx .sx-bt .sx-tr,html body .sx .sx-bt .sx-trx{flex-basis:52px}}
-html body .sx .sx-tr i.sx-lo{background:var(--sxr)}html body .sx .sx-tr i.sx-gr{background:var(--rpc)}
+html body .sx .sx-tr i.sx-lo{background:var(--sxr)}html body .sx .sx-tr i.sx-gr{background:var(--sxn)}
 html body .sx h4{margin:4px 0 2px;font-size:14px;font-weight:800;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 html body .sx h4 small{font-weight:400}
 html body .sx .sx-tw{overflow-x:auto}
@@ -129,7 +129,7 @@ html body .sx .sx-gap b{color:color-mix(in srgb,var(--sxa) 78%,var(--tx))}
 
     // Corpus buckets: thin tracks, share of corpus + exact rupees
     const rows = r.rows.filter(x => x.name !== "TOTAL");
-    const buckets = `<p class="sx-key">Bar = share of your corpus \u00b7 green is fully funded, red needs more.</p><ul class="sx-bl" aria-label="Corpus buckets">` + rows.map(x => {
+    const buckets = `<p class="sx-key">Bar = share of your corpus \u00b7 green is fully funded, red needs more, slate is unallocated.</p><ul class="sx-bl" aria-label="Corpus buckets">` + rows.map(x => {
       if (x.credit) {
         const cNote = x.lump
           ? `Lump-sum principal flows lower the money needed today by ${M(-x.needed)}`
