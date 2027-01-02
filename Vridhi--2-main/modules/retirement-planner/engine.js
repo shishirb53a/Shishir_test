@@ -642,12 +642,14 @@
     const years = num(inp, "until") - num(inp, "age");
     const rate = num(inp, "roi") / 100;
     const sim = simulate(inp, noEarn), reserve = sim.reserve;
-    let housePV = 0, lumpPV = 0, interestPV = 0, runout = null;
+    let housePV = 0, lumpPV = 0, interestPV = 0, earnPV = 0, runout = null;
     if (sim.startPool < 0) runout = num(inp, "age");
     for (const r of sim.rows) {
-      housePV += (r.house - r.income) / (1 + rate) ** r.y;
-      lumpPV += (r.lumpReceived - r.lumpSpent - r.lumpHeld + r.lumpAdded) / (1 + rate) ** r.y;
-      interestPV += r.reserveYield / (1 + rate) ** r.y;
+      const df = (1 + rate) ** r.y;
+      housePV += (r.house - r.income) / df;
+      lumpPV += (r.lumpReceived - r.lumpSpent - r.lumpHeld + r.lumpAdded) / df;
+      interestPV += r.reserveYield / df;
+      if (r.earning) earnPV += (r.used - r.income - r.reserveYield + r.merged) / df;
       if (runout === null && r.total < 0) runout = r.age;
     }
     const last = sim.rows.length ? sim.rows[sim.rows.length - 1] : null;
@@ -656,6 +658,7 @@
     return {
       housePV,
       lumpPV,
+      earnPV,
       reservePV: Math.max(0, rawReservePV),
       reserveCreditPV: Math.max(0, -rawReservePV),
       runout,
@@ -814,12 +817,11 @@
         lump: true
       });
     }
-    // Earning phase: its effect on the money left at the end, brought back to today at the portfolio return. A negative "needed" is a credit.
+    // Earning phase: exact PV of its cash-flow delta vs no-earning (independent of negative-pool counterfactual compounding).
     const earnSum = earningSummary(inp);
     if (earnSum.on) {
-      const without = plan(inp, true), yrs = num(inp, "until") - num(inp, "age");
       rows.push({ name: `Pre-retirement earnings, net (age ${earnSum.from}–${earnSum.retire})`, setAside: 0,
-        needed: -(est.endingSpendable - without.endingSpendable) / (1 + num(inp, "roi") / 100) ** yrs, credit: true });
+        needed: -est.earnPV, credit: est.earnPV >= 0, earn: true });
     }
     for (let c = 1; c <= kids; c++) {
       rows.push(

@@ -130,13 +130,17 @@ html body .sx .sx-gap b{color:color-mix(in srgb,var(--sxa) 78%,var(--tx))}
     // Corpus buckets: thin tracks, share of corpus + exact rupees
     const rows = r.rows.filter(x => x.name !== "TOTAL");
     const buckets = `<p class="sx-key">Bar = share of your corpus \u00b7 green is fully funded, red needs more, slate is unallocated.</p><ul class="sx-bl" aria-label="Corpus buckets">` + rows.map(x => {
-      if (x.credit) {
+      if (x.credit || x.earn) {
+        const isDrag = x.needed > 0.5;
         const cNote = x.lump
           ? `Lump-sum principal flows lower the money needed today by ${M(-x.needed)}`
           : x.reserveCredit
             ? `Spread above portfolio ROI (${Number(v.bufferRoi)}% vs ${Number(v.roi)}%, flat pre-tax rupees) lowers the money needed today by ${M(-x.needed)}`
-            : `Earnings and their savings fund lower the money needed today by ${M(-x.needed)}`;
-        return `<li class="sx-b"><div class="sx-bt"><span class="sx-trx" aria-hidden="true"></span><span class="sx-bn">${esc(x.name)}<small>${cNote}</small></span><span class="sx-bv"><b>\u2212${M(-x.needed)}</b></span></div></li>`;
+            : isDrag
+              ? `Lower return on pre-retirement cash inflows (${Number(v.preRoi)}% vs ${Number(v.roi)}%) adds ${M(x.needed)} to the money needed today`
+              : `Earnings and their savings fund lower the money needed today by ${M(-x.needed)}`;
+        const cVal = isDrag ? `+${M(x.needed)}` : `\u2212${M(-x.needed)}`;
+        return `<li class="sx-b"><div class="sx-bt"><span class="sx-trx" aria-hidden="true"></span><span class="sx-bn">${esc(x.name)}<small>${cNote}</small></span><span class="sx-bv"><b>${cVal}</b></span></div></li>`;
       }
       const pct = r.available > 0 ? x.setAside / r.available * 100 : 0, isGrow = x.name.startsWith("Growth engine"), grow = isGrow && x.needed === 0, lockedZero = !isGrow && x.needed === 0 && x.setAside > 0 && x.name === "Emergency reserve, net", negNeed = x.needed < -0.5, low = !grow && !negNeed && x.setAside < x.needed - 0.5;
       const needSub = grow ? "" : lockedZero ? `<small>Needs ${M(0)} today (principal locked)</small>` : negNeed ? `<small>Net surplus credit of ${M(-x.needed)} today</small>` : `<small>Needs ${M(x.needed)} today</small>`;

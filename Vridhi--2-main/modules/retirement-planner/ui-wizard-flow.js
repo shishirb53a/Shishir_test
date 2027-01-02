@@ -87,11 +87,17 @@
     // 2. earnings
     const es = FHE.earningSummary(v);
     if (es.on) {
-      const A = est.endingSpendable, B = FHE.plan(v, true).endingSpendable, D = A - B, Y = D / disc(N);
-      h += step("Your earnings before retirement", `<p class="hw-p">Until age ${es.retire} you earn a flat <b>${hwM(Number(v.preEarn))}</b> a year (no salary growth or inflation modeled). Each year your earnings pay that year's household spending first. Whatever is left is saved, grows at ${pc(Number(v.preRoi))} a year, and joins your corpus when you retire. That extra money means you need less today.</p>` +
-        `<ul class="hw-ul"><li>Money left at age ${until} <b>with</b> your earnings: ${hwX(A)}</li><li>Money left at age ${until} <b>without</b> them: ${hwX(B)}</li><li>Difference: ${hwX(D)}</li></ul>` +
-        `<p class="hw-p">That difference is a future amount, so it is shrunk to today's money: ${hwX(D)} \u00f7 (1 + ${pc(roi)})<sup>${N}</sup> = ${hwX(Y)}.</p>`,
-        `Lowers what you need by ${hwM(Y)} (shown as <b>\u2212${hwM(Y)}</b>)`);
+      const A = est.endingSpendable, B = FHE.plan(v, true).endingSpendable, D = A - B, Y = est.earnPV;
+      const gapDiff = Math.abs(D / disc(N) - Y) > 1;
+      const calcBody = gapDiff
+        ? `<p class="hw-p">Discounting each earning year's net cash-flow difference directly at ${pc(roi)} (so underfunded projections that stop compounding at 0% do not distort this figure) gives <b>${hwX(Y)}</b> in today's money.</p>`
+        : `<ul class="hw-ul"><li>Money left at age ${until} <b>with</b> your earnings: ${hwX(A)}</li><li>Money left at age ${until} <b>without</b> them: ${hwX(B)}</li><li>Difference: ${hwX(D)}</li></ul>` +
+          `<p class="hw-p">That difference is a future amount, so it is shrunk to today's money: ${hwX(D)} \u00f7 (1 + ${pc(roi)})<sup>${N}</sup> = ${hwX(Y)}.</p>`;
+      h += step("Your earnings before retirement", `<p class="hw-p">Until age ${es.retire} you earn a flat <b>${hwM(Number(v.preEarn))}</b> a year (no salary growth or inflation modeled). Each year your earnings, other income, and reserve interest pay that year's spending first. Whatever is left is saved, grows at ${pc(Number(v.preRoi))} a year, and joins your corpus when you retire.</p>` +
+        calcBody,
+        Y >= 0
+          ? `Lowers what you need by ${hwM(Y)} (shown as <b>\u2212${hwM(Y)}</b>)`
+          : `Adds <b>${hwM(-Y)}</b> to what you need today (lower pre-retirement return of ${pc(Number(v.preRoi))} vs ${pc(roi)} on routed cash inflows)`);
     }
 
     // 3. children
