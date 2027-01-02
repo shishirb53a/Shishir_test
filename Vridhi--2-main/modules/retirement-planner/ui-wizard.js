@@ -434,6 +434,39 @@ ${panel("weddings", `<div class="fh-plan fh-cw"><div class="fh-hrow">${childPill
   function lumpValues(k) { return LUMP_PARTS.map(part => FH.v[part + k]); }
   function setLumpValues(k, values) { LUMP_PARTS.forEach((part, i) => { FH.v[part + k] = String(values[i] == null ? "" : values[i]); }); }
   const focusLump = sel => { const el = CORE.root.querySelector(sel); if (el) el.focus(); };
+  function scrollLumpEditorIntoView(k) {
+    const card = CORE.root.querySelector(`[data-fh-lump-stream="${k}"]`);
+    if (!card || card.hidden) return;
+    const dlg = typeof card.closest === "function" ? card.closest("dialog") : null;
+    if (dlg && dlg.clientHeight > 0 && typeof card.getBoundingClientRect === "function" && typeof dlg.getBoundingClientRect === "function") {
+      const dlgRect = dlg.getBoundingClientRect(), cardRect = card.getBoundingClientRect();
+      if (dlgRect.height > 0 && cardRect.height > 0) {
+        const h2 = typeof dlg.querySelector === "function" ? dlg.querySelector("h2") : null;
+        const tb = typeof dlg.querySelector === "function" ? dlg.querySelector(".tb") : null;
+        const h2H = h2 && typeof h2.getBoundingClientRect === "function" ? h2.getBoundingClientRect().height : 0;
+        const tbH = tb && typeof tb.getBoundingClientRect === "function" ? tb.getBoundingClientRect().height : 0;
+        const visTop = dlgRect.top + (h2H > 0 ? h2H : 64) + 10;
+        const visBot = dlgRect.bottom - (tbH > 0 ? tbH : 64) - 10;
+        const avail = visBot - visTop;
+        if (avail > 0 && cardRect.height <= avail) {
+          if (cardRect.bottom > visBot) dlg.scrollTop += cardRect.bottom - visBot;
+          else if (cardRect.top < visTop) dlg.scrollTop -= visTop - cardRect.top;
+        } else {
+          dlg.scrollTop += cardRect.top - visTop;
+        }
+        return;
+      }
+    }
+    if (typeof card.scrollIntoView === "function") card.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
+  function openLumpEditorView(k) {
+    const el = $("lumpLabel" + k);
+    if (el && typeof el.focus === "function") {
+      try { el.focus({ preventScroll: true }); }
+      catch (_) { el.focus(); }
+    }
+    scrollLumpEditorIntoView(k);
+  }
 
   /* Field problems for one row: { part: message }. Used by the editor (shown under each field) and by the grid (Check pill). */
   function lumpIssues(k, row) {
@@ -543,12 +576,12 @@ ${panel("weddings", `<div class="fh-plan fh-cw"><div class="fh-hrow">${childPill
     setLumpValues(k, ["", "", String(range.from), "", "keep"]);
     FH.lumpEdit = k; FH.lumpNew = k; FH.lumpUndo = null;
     dirty(); renderLumpSumTable(); updateLive();
-    focusLump(`#fh-lumpLabel${k}`);
+    openLumpEditorView(k);
   }
   function editLump(k) {
     FH.lumpEdit = k; FH.lumpNew = 0; FH.lumpUndo = null;
     renderLumpSumTable();
-    const el = $("lumpLabel" + k); if (el) { if (el.scrollIntoView) el.scrollIntoView({ block: "nearest" }); el.focus(); }
+    openLumpEditorView(k);
   }
   function dropLump(k) {                                                  // remove row k; the ones below move up
     const count = lumpCount();

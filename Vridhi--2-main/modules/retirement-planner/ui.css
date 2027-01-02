@@ -215,6 +215,9 @@ html body dialog.hf.fh .fh-act button{height:28px!important;min-height:28px!impo
 html body dialog.hf.fh .fh-lumptbl .fh-act button{padding:0 8px!important}
 html body dialog.hf.fh .fh-inc .fh-stream .hg>.hf1:first-child{grid-column:1/-1}
 html body dialog.hf.fh .fh-lump-calc-wrap .fh-lump-calc{height:36px;min-height:36px;margin:0;padding:0 10px;border:1px solid var(--bd);border-radius:8px;background:color-mix(in srgb,var(--mu) 8%,var(--card))}
+html body dialog.hf.fh .fh-lump-stream{padding:12px 14px;margin:8px 0}
+html body dialog.hf.fh .fh-lump-stream .fh-sh{padding-bottom:8px;margin-bottom:10px}
+html body dialog.hf.fh .fh-lump-stream .hf1{margin-bottom:6px}
 @media (max-width:640px){html body dialog.hf.fh .fh-plan .fh-stream .hg>.hf1 label{min-height:0}}
 /* printing: a copy of the plan (#fh-pa, built on beforeprint) is the only thing printed */
 #fh-pa{display:none}
