@@ -116,12 +116,12 @@ test('desktop Client screen rules remain preserved', () => {
 test('Goal Planner & Retirement Planner Clients mobile CSS matches Monthly Portfolio Projection guidelines without altering desktop', () => {
   assert.ok(compareCss.includes('html body :is(#gpp-drawer,#fhp-drawer,.rp-clients-page,.fhp-inline-clients) .gpp-mob-rph2{display:none}'),
     'Mobile statement header bar stays hidden on desktop for both Goal Planner and Retirement Planner Clients');
-  assert.ok(compareCss.includes('html body #gpp-drawer .gpp-main-card:not(.vf-open) .gpp-toolbar,') &&
-    compareCss.includes('html body :is(#fhp-drawer,.rp-clients-page,.fhp-inline-clients) .gpp-toolbar:not(.vf-open){display:none}'),
-    'Mobile filter/search toolbar collapses by default at <=720px for both inline Clients page and drawers');
+  assert.ok(!compareCss.includes('.gpp-toolbar:not(.vf-open){display:none}') &&
+    !compareCss.includes('.gpp-mob-flt'),
+    'Mobile filter/search toolbar remains always visible without a Filters/Hide toggle button');
   assert.ok(compareCss.includes('html body :is(#gpp-drawer,.rp-clients-page) .gpp-head-copy p{display:none}') &&
     compareCss.includes('html body :is(#gpp-drawer,#fhp-drawer,.rp-clients-page,.fhp-inline-clients) .gpp-mob-rph2{display:flex;align-items:center;justify-content:space-between'),
-    'Compact mobile header hides verbose subtitle and exposes Filters toggle bar at <=720px on both planners');
+    'Compact mobile header hides verbose subtitle and keeps client count header bar at <=720px on both planners');
   assert.ok(compareCss.includes('html body :is(#fhp-drawer,.fhp-inline-clients) .gpp-table tr.gpp-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}') &&
     compareCss.includes('html body :is(#fhp-drawer,.fhp-inline-clients) .gpp-table tr.gpp-row>td:nth-child(7):not(.gpp-c-act){grid-column:2;font-size:12.5px;font-weight:750;font-variant-numeric:tabular-nums lining-nums'),
     'Retirement Planner Clients uses a symmetric 2x2 financial KPI strip (Corpus Today, Needed Today, Funded %, Lasts Until)');
@@ -284,10 +284,10 @@ test('Goal Planner Clients mobile filter toggle and lazy in-place detail expansi
   ctxObj.gppClientSelectHTML();
   assert.strictEqual(calcs, 0, 'Lazy portal mount runs 0 calc() calls');
 
-  // Open on mobile (<=720px): renders compact mobile header bar, keeps filters collapsed, focuses Add CTA (not hidden search)
+  // Open on mobile (<=720px): renders compact mobile header bar without Filters/Hide toggle, keeps toolbar visible, focuses search
   ctxObj.gppOpenDrawer();
-  assert.ok(portalEl.innerHTML.includes('gpp-mob-rph2') && portalEl.innerHTML.includes('data-gpp="mflt"'),
-    'Drawer markup includes mobile statement header and Filters toggle');
+  assert.ok(portalEl.innerHTML.includes('gpp-mob-rph2') && !portalEl.innerHTML.includes('data-gpp="mflt"') && !portalEl.innerHTML.includes('Hide filters'),
+    'Drawer markup includes mobile statement header and omits Filters/Hide toggle');
   assert.ok(portalEl.innerHTML.includes('class="gpp-act gpp-act-icon" data-gpp="det:asha"') &&
     portalEl.innerHTML.includes('class="gpp-act gpp-act-icon" data-gpp="ren:asha"') &&
     portalEl.innerHTML.includes('class="gpp-act gpp-act-del gpp-act-icon" data-gpp="del:asha"') &&
@@ -301,27 +301,18 @@ test('Goal Planner Clients mobile filter toggle and lazy in-place detail expansi
     compareCss.includes('html body #gpp-drawer .gpp-c-act .gpp-act.gpp-act-icon') &&
     compareCss.includes('html body #gpp-drawer .gpp-c-act .gpp-act-del.gpp-act-icon'),
     'client-compare.css styles #gpp-drawer with Portfolio Holdings table rhythm, SVG icon controls, and Table Colour sovereignty');
-  assert.ok(!portalEl.innerHTML.includes('gpp-main-card vf-open'),
-    'Mobile toolbar starts collapsed when no search/selection is active');
-  assert.strictEqual(addBtn.focused, true, 'Opening on mobile with collapsed filters focuses Add CTA instead of hidden search');
+  assert.ok(!portalEl.innerHTML.includes('vf-open') && portalEl.innerHTML.includes('class="gpp-toolbar"'),
+    'Mobile toolbar stays visible without .vf-open gating');
+  assert.strictEqual(searchInput.focused, true, 'Opening on mobile focuses always-visible search input');
   const calcsAfterOpen = calcs;
 
-  // Toggle mobile Filters button in-place -> 0 calc, 0 save, 0 render
-  listeners.click({ target: mobFltBtn });
-  assert.strictEqual(mainCardEl.classList.contains('vf-open'), true, 'Filters toggle adds .vf-open in place');
-  assert.strictEqual(mobFltBtn.attrs['aria-expanded'], 'true', 'Filters toggle updates aria-expanded');
-  assert.strictEqual(mobFltBtn.textContent, 'Hide filters', 'Filters toggle updates label to Hide filters');
-  assert.strictEqual(searchInput.focused, true, 'Opening Filters focuses search input');
-  assert.strictEqual(calcs, calcsAfterOpen, 'Toggling Filters executes 0 calc() calls');
-  assert.strictEqual(saves, 0, 'Toggling Filters executes 0 save() calls');
-  assert.strictEqual(renders, 0, 'Toggling Filters executes 0 render() calls');
-
-  // Hide Filters again, then check compare box -> auto-reveals .vf-open in place
-  listeners.click({ target: mobFltBtn });
-  assert.strictEqual(mainCardEl.classList.contains('vf-open'), false, 'Clicking Hide filters collapses mobile toolbar');
+  // Selecting a compare box works cleanly in-place with 0 extra calc/save/render calls
   boxAsha.checked = true;
   listeners.change({ target: boxAsha });
-  assert.strictEqual(mainCardEl.classList.contains('vf-open'), true, 'Selecting a plan reveals Compare toolbar on mobile');
+  assert.strictEqual(rowAsha.classList.contains('is-selected'), true, 'Selecting a plan marks row .is-selected');
+  assert.strictEqual(calcs, calcsAfterOpen, 'Selecting a plan executes 0 calc() calls');
+  assert.strictEqual(saves, 0, 'Selecting a plan executes 0 save() calls');
+  assert.strictEqual(renders, 0, 'Selecting a plan executes 0 render() calls');
 
   // Expand Details lazily in-place -> 0 extra calc(), 0 save(), 0 render(), semantic .is-ok class present
   listeners.click({ target: detBtnAsha });
@@ -554,22 +545,21 @@ test('Retirement Planner Clients mobile filter toggle, surgical selection reveal
   assert.strictEqual(portalEl.__fhpLazy, true, 'RP Clients portal mounts lazily');
   assert.strictEqual(calcs, 0, 'RP lazy portal mount runs 0 FHE.calculate calls');
 
-  // Open mobile drawer (<=720px): renders mobile header bar, keeps filters collapsed, focuses close button (not hidden search)
+  // Open mobile drawer (<=720px): renders mobile header bar without Filters/Hide toggle, keeps toolbar visible, focuses search
   ctxObj.fhpOpenDrawer();
-  assert.ok(portalEl.innerHTML.includes('gpp-mob-rph2') && portalEl.innerHTML.includes('data-fhp="mflt"'),
-    'RP drawer markup includes mobile statement header and Filters toggle');
-  assert.ok(!portalEl.innerHTML.includes('gpp-toolbar vf-open'),
-    'RP drawer toolbar starts collapsed on mobile');
-  assert.strictEqual(closeBtn.focused, true, 'Opening RP drawer on mobile with collapsed filters focuses Close button instead of hidden search');
-  assert.strictEqual(drawerSearch.focused, false, 'Hidden mobile search input is not focused on open');
+  assert.ok(portalEl.innerHTML.includes('gpp-mob-rph2') && !portalEl.innerHTML.includes('data-fhp="mflt"') && !portalEl.innerHTML.includes('Hide filters'),
+    'RP drawer markup includes mobile statement header and omits Filters/Hide toggle');
+  assert.ok(!portalEl.innerHTML.includes('vf-open') && portalEl.innerHTML.includes('class="gpp-toolbar"'),
+    'RP drawer toolbar stays visible without .vf-open gating');
+  assert.strictEqual(drawerSearch.focused, true, 'Opening RP drawer on mobile focuses always-visible search input');
   const calcsAfterOpen = calcs;
 
-  // Inline Clients page markup keeps gpp-main-card and collapsed toolbar and emits mobile Filters bar
+  // Inline Clients page markup keeps gpp-main-card and visible toolbar without Filters/Hide button
   ctxObj.RPUI.tab = 'report';
   ctxObj.RPUI.rv = 'clients';
   const pageHtml = ctxObj.fhPage();
-  assert.ok(pageHtml.includes('class="gpp-main-card"') && pageHtml.includes('gpp-mob-rph2') && pageHtml.includes('data-fhp="mflt"') && !pageHtml.includes('gpp-toolbar vf-open'),
-    'Inline RP Clients page renders compact mobile statement bar with collapsed toolbar');
+  assert.ok(pageHtml.includes('class="gpp-main-card"') && pageHtml.includes('gpp-mob-rph2') && !pageHtml.includes('data-fhp="mflt"') && !pageHtml.includes('Hide filters') && pageHtml.includes('class="gpp-toolbar"'),
+    'Inline RP Clients page renders compact mobile statement bar and always-visible toolbar without Filters/Hide toggle');
   assert.ok(pageHtml.includes('class="gpp-act gpp-act-icon" data-fhp="det:shishir"') &&
     pageHtml.includes('class="gpp-act gpp-act-icon" data-fhp="ren:shishir"') &&
     pageHtml.includes('class="gpp-act gpp-act-del gpp-act-icon" data-fhp="del:shishir" disabled') &&
@@ -585,25 +575,12 @@ test('Retirement Planner Clients mobile filter toggle, surgical selection reveal
     'client-compare.css styles Retirement Planner Clients with Portfolio Holdings table rhythm, SVG icon controls, and Table Colour sovereignty');
   assert.strictEqual(calcs, calcsAfterOpen, 'Inline RP Clients reuses FHP_METRICS_CACHE with 0 extra FHE.calculate calls');
 
-  // Toggle mobile Filters button in-place -> 0 calc, 0 save, 0 render, syncs both inline and drawer
+  // Check compare checkbox -> surgically updates selection without rebuilding innerHTML
   const savesBefore = saves, rendersBefore = renders;
-  fire('click', { target: inlineFltBtn });
-  assert.strictEqual(inlineToolbar.classList.contains('vf-open'), true, 'Inline RP Filters toggle adds .vf-open in place');
-  assert.strictEqual(drawerToolbar.classList.contains('vf-open'), true, 'Drawer RP Filters toggle stays synced in place');
-  assert.strictEqual(inlineFltBtn.attrs['aria-expanded'], 'true', 'RP Filters toggle updates aria-expanded');
-  assert.strictEqual(inlineFltBtn.textContent, 'Hide filters', 'RP Filters toggle updates label to Hide filters');
-  assert.strictEqual(inlineSearch.focused, true, 'Opening RP Filters focuses search input');
-  assert.strictEqual(calcs, calcsAfterOpen, 'Toggling RP Filters executes 0 FHE.calculate calls');
-  assert.strictEqual(saves, savesBefore, 'Toggling RP Filters executes 0 save() calls');
-  assert.strictEqual(renders, rendersBefore, 'Toggling RP Filters executes 0 render() calls');
-
-  // Collapse Filters, then check compare checkbox -> surgically reveals .vf-open without rebuilding innerHTML
-  fire('click', { target: inlineFltBtn });
-  assert.strictEqual(inlineToolbar.classList.contains('vf-open'), false, 'Clicking Hide filters collapses RP mobile toolbar');
   const rebuildsBefore = inlineRebuilds;
   inlineBox.checked = true;
   fire('change', { target: inlineBox });
-  assert.strictEqual(inlineToolbar.classList.contains('vf-open'), true, 'Selecting a plan surgically reveals RP Compare toolbar on mobile');
+  assert.strictEqual(inlineRow.classList.contains('is-selected'), true, 'Selecting a plan marks RP row .is-selected');
   assert.strictEqual(inlineRebuilds, rebuildsBefore, 'Surgical RP checkbox update does not rebuild inline innerHTML');
 
   // Expand Details lazily in-place -> 0 extra FHE.calculate(), 0 save(), 0 render(), semantic is-ok/is-bad present

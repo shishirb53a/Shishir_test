@@ -19,31 +19,31 @@ html body .gpp-act-del:hover:not(:disabled){border-color:var(--cmp-bad);color:va
 html body :is(.gpp-drawer,.fhp-inline-clients) :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 
 html body .gpp-table-wrap{overflow-x:auto;border:1px solid var(--bd);border-radius:12px;background:var(--card)}
-html body .gpp-table,html body .gpp-cmp-table{width:100%;border-collapse:collapse;font-size:14px}
-html body .gpp-table th,html body .gpp-cmp-table thead th{padding:10px 12px;text-align:left;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--mu);background:color-mix(in srgb,var(--ac) 7%,var(--card));border-bottom:1px solid var(--bd);white-space:nowrap}
-html body .gpp-table td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--bd);vertical-align:middle}
+html body .gpp-table,html body .gpp-cmp-table{width:100%;border-collapse:collapse;font-size:13px}
+html body .gpp-table th,html body .gpp-cmp-table thead th{padding:8px 10px;text-align:left;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--mu);background:color-mix(in srgb,var(--ac) 7%,var(--card));border-bottom:1px solid var(--bd);white-space:nowrap}
+html body .gpp-table td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--bd);vertical-align:middle}
 html body .gpp-table tbody tr:last-child td{border-bottom:0}
 html body .gpp-table td.num,html body .gpp-table th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 html body .gpp-row:hover td{background:color-mix(in srgb,var(--ac) 5%,var(--card))}
 html body .gpp-row.is-active td:first-child{box-shadow:inset 3px 0 0 var(--ac)}
 html body .gpp-row.is-selected td{background:color-mix(in srgb,var(--ac) 10%,var(--card))}
 html body .gpp-row[hidden],html body .gpp-detail-row[hidden]{display:none}
-html body .gpp-c-sel{width:44px;text-align:center}
-html body .gpp-chk{width:20px;height:20px;cursor:pointer;accent-color:var(--ac)}
-html body .gpp-c-name{min-width:170px}
+html body .gpp-c-sel{width:38px;text-align:center}
+html body .gpp-chk{width:17px;height:17px;cursor:pointer;accent-color:var(--ac)}
+html body .gpp-c-name{min-width:150px}
 html body .gpp-c-name .gpp-client-select,html body .gpp-c-name .fhp-plan-link{flex:none;display:inline-block;max-width:100%;text-align:left;cursor:pointer;color:var(--tx);font:inherit;font-weight:700;text-decoration:underline;text-decoration-color:transparent}
 html body .gpp-c-name .gpp-client-select:hover,html body .gpp-c-name .fhp-plan-link:hover{color:var(--ac);text-decoration-color:currentColor}
 html body .gpp-c-name .fhp-chip,html body .gpp-best-tag{margin-left:6px;vertical-align:middle}
-html body .gpp-best-tag{display:inline-flex;align-items:center;gap:3px;padding:1px 8px;border-radius:99px;font-size:11px;font-weight:700;color:var(--cmp-ok);background:color-mix(in srgb,var(--cmp-ok) 12%,var(--card));border:1px solid color-mix(in srgb,var(--cmp-ok) 45%,var(--bd));white-space:nowrap}
+html body .gpp-best-tag{display:inline-flex;align-items:center;gap:3px;padding:1px 7px;border-radius:99px;font-size:11px;font-weight:700;color:var(--cmp-ok);background:color-mix(in srgb,var(--cmp-ok) 12%,var(--card));border:1px solid color-mix(in srgb,var(--cmp-ok) 45%,var(--bd));white-space:nowrap}
 html body .gpp-status.is-ok{color:var(--cmp-ok);border-color:color-mix(in srgb,var(--cmp-ok) 45%,var(--bd));background:color-mix(in srgb,var(--cmp-ok) 10%,var(--card))}
 html body .gpp-status.is-bad{color:var(--cmp-bad);border-color:color-mix(in srgb,var(--cmp-bad) 40%,var(--bd));background:color-mix(in srgb,var(--cmp-bad) 8%,var(--card))}
-html body .gpp-c-prog{min-width:150px}
-html body .gpp-prog-wrap{display:grid;gap:5px}
+html body .gpp-c-prog{min-width:132px}
+html body .gpp-prog-wrap{display:grid;gap:4px}
 html body .gpp-pct{font-weight:700;font-variant-numeric:tabular-nums}
 html body .gpp-progress.is-ok span{background:var(--cmp-ok,#0f7a4e)}
 html body .gpp-acts{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
 html body .gpp-detail-row td{background:color-mix(in srgb,var(--bg) 60%,var(--card))}
-html body .gpp-none{margin:12px 4px;color:var(--mu);text-align:center}
+html body .gpp-none{margin:10px 4px;color:var(--mu);text-align:center}
 
 /* comparison view */
 html body .gpp-compare{display:grid;gap:12px;min-width:0;max-width:100%}
@@ -53,7 +53,7 @@ html body .gpp-cmp-bar h3{margin:0;font-size:18px}
 html body .gpp-count{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 7px;border-radius:99px;background:var(--ac);color:#fff;font-size:13px;vertical-align:middle}
 html body .gpp-best-banner{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid color-mix(in srgb,var(--cmp-ok) 50%,var(--bd));border-radius:12px;background:color-mix(in srgb,var(--cmp-ok) 10%,var(--card))}
 html body .gpp-best-ico{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:50%;background:var(--cmp-ok);color:#fff;font-size:17px}
-html body .gpp-cmp-table th,html body .gpp-cmp-table td{padding:12px 14px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:top}
+html body .gpp-cmp-table th,html body .gpp-cmp-table td{padding:8px 12px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:top}
 html body .gpp-cmp-table tbody tr:last-child>*{border-bottom:0}
 html body .gpp-cmp-table thead th{text-transform:none;letter-spacing:0;font-size:14px;color:var(--tx);white-space:normal;min-width:150px;vertical-align:top}
 html body .gpp-cmp-table thead th .gpp-cmp-name{display:block;font-weight:700;margin-bottom:6px;overflow-wrap:anywhere}
@@ -138,29 +138,33 @@ html body :is(.gpp-drawer,.fhp-inline-clients) .gpp-compare-btn:disabled{backgro
 html body #gpp-drawer-overlay{display:block;background:var(--bg)}
 html body #gpp-drawer-overlay[hidden]{display:none}
 html body #gpp-drawer.gpp-drawer-wide{position:fixed;display:flex;flex-direction:column;box-sizing:border-box;width:100%;max-width:none;height:100%;height:100dvh;min-height:0;max-height:none;overflow:hidden;border:0;border-radius:0;box-shadow:none;animation:none;background:var(--bg)}
-html body #gpp-drawer .gpp-head,html body .rp-clients-page .gpp-head{display:flex;flex:0 0 auto;align-items:center;justify-content:space-between;gap:18px;width:calc(100% - 32px);max-width:1320px;box-sizing:border-box;margin:18px auto 16px;padding:16px 20px;border:1px solid var(--bd);border-radius:14px;background:var(--card);box-shadow:0 8px 26px color-mix(in srgb,var(--tx) 8%,transparent)}
-html body .rp-clients-page .gpp-head{width:100%;margin:0 0 16px}
-html body :is(#gpp-drawer,.rp-clients-page) .gpp-head-left,html body :is(#gpp-drawer,.rp-clients-page) .gpp-head-right{display:flex;align-items:center;gap:14px;min-width:0}
-html body :is(#gpp-drawer,.rp-clients-page) .gpp-head-icon{display:grid;place-items:center;flex:none;width:46px;height:46px;border:1px solid color-mix(in srgb,var(--ac) 30%,var(--bd));border-radius:12px;background:color-mix(in srgb,var(--ac) 10%,var(--card));color:var(--ac);overflow:hidden}
+html body #gpp-drawer .gpp-head,html body .rp-clients-page .gpp-head{display:flex;flex:0 0 auto;align-items:center;justify-content:space-between;gap:12px;width:calc(100% - 24px);max-width:none;box-sizing:border-box;margin:10px auto 8px;padding:10px 14px;border:1px solid var(--bd);border-radius:var(--ds-r-card,12px);background:var(--card);box-shadow:var(--ds-sh-xs,none)}
+html body .rp-clients-page .gpp-head{width:100%;margin:0}
+html body :is(#gpp-drawer,.rp-clients-page) .gpp-head-left,html body :is(#gpp-drawer,.rp-clients-page) .gpp-head-right{display:flex;align-items:center;gap:10px;min-width:0}
+html body :is(#gpp-drawer,.rp-clients-page) .gpp-head-icon{display:grid;place-items:center;flex:none;width:36px;height:36px;border:1px solid color-mix(in srgb,var(--ac) 30%,var(--bd));border-radius:var(--ds-r-ctl,8px);background:color-mix(in srgb,var(--ac) 10%,var(--card));color:var(--ac);overflow:hidden}
 html body :is(#gpp-drawer,.rp-clients-page) .gpp-head-icon svg{display:block;flex:none;width:24px;height:24px;max-width:24px;max-height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 html body :is(#gpp-drawer,.rp-clients-page) .gpp-head-copy{min-width:0}
-html body :is(#gpp-drawer,.rp-clients-page) .gpp-title-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-html body :is(#gpp-drawer,.rp-clients-page) .gpp-head-copy h2{margin:0;color:var(--tx);font-size:22px;font-weight:800;line-height:1.2}
-html body :is(#gpp-drawer,.rp-clients-page) .gpp-head-copy p{margin:4px 0 0;color:var(--mu);font-size:13px}
-html body :is(#gpp-drawer,.rp-clients-page) .gpp-head-right{justify-content:flex-end;gap:12px}
-html body :is(#gpp-drawer,.rp-clients-page) .gpp-head-right .dz-client{display:flex;align-items:center;gap:8px;min-width:0;padding:5px 9px;border:1px solid var(--bd);border-radius:999px;background:color-mix(in srgb,var(--bg) 72%,var(--card))}
+html body :is(#gpp-drawer,.rp-clients-page) .gpp-title-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+html body :is(#gpp-drawer,.rp-clients-page) .gpp-head-copy h2{margin:0;color:var(--tx);font-size:18px;font-weight:800;line-height:1.15}
+html body :is(#gpp-drawer,.rp-clients-page) .gpp-head-cnt{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 6px;border:1px solid var(--ds-border,var(--bd));border-radius:var(--ds-r-sm,6px);background:var(--ds-surface-2,color-mix(in srgb,var(--bg) 70%,var(--card)));color:var(--mu);font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums lining-nums}
+html body :is(#gpp-drawer,.rp-clients-page) .gpp-head-copy p{margin:1px 0 0;color:var(--mu);font-size:12px}
+html body :is(#gpp-drawer,.rp-clients-page) .gpp-head-right{justify-content:flex-end;gap:8px}
+html body :is(#gpp-drawer,.rp-clients-page) .gpp-head-right .dz-client{display:flex;align-items:center;gap:7px;min-width:0;padding:3px 9px;border:1px solid var(--bd);border-radius:var(--ds-r-ctl,8px);background:color-mix(in srgb,var(--bg) 72%,var(--card))}
 html body :is(#gpp-drawer,.rp-clients-page) .gpp-head-right .dz-client-l{color:var(--mu);font-size:10px;font-weight:800;letter-spacing:.08em}
-html body :is(#gpp-drawer,.rp-clients-page) .gpp-head-right .client-trigger{display:inline-flex;align-items:center;gap:7px;width:auto;max-width:22ch;min-width:0;height:auto;min-height:32px;padding:0 2px;border:0;background:transparent;color:var(--tx);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+html body :is(#gpp-drawer,.rp-clients-page) .gpp-head-right .client-trigger{display:inline-flex;align-items:center;gap:6px;width:auto;max-width:20ch;min-width:0;height:auto;min-height:28px;padding:0 2px;border:0;background:transparent;color:var(--tx);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
 html body :is(#gpp-drawer,.rp-clients-page) .gpp-head-right .client-trigger-value{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-html body :is(#gpp-drawer,.rp-clients-page) .gpp-head-right .client-chevron{flex:none;width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7}
-html body :is(#gpp-drawer,.rp-clients-page) .gpp-head-left .gpp-add-client{width:auto;min-height:42px;max-width:none;margin:0;padding:0 16px;border:1px solid var(--ac);border-radius:9px;background:var(--ac);color:var(--ac2,#fff);font:inherit;font-size:13px;font-weight:700;white-space:nowrap;box-shadow:0 3px 8px color-mix(in srgb,var(--ac) 20%,transparent)}
-html body :is(#gpp-drawer,.rp-clients-page) .gpp-head-left .gpp-add-client:hover{filter:brightness(1.06)}
-html body :is(#gpp-drawer,.rp-clients-page) .gpp-head-left .gpp-add-client>span{font-size:18px}
-html body #gpp-drawer .gpp-client-list{flex:1 1 auto;min-height:0;width:100%;box-sizing:border-box;overflow-x:hidden;overflow-y:auto;padding:0 16px 24px;max-height:none}
-html body #gpp-drawer .gpp-main-card,html body .rp-clients-page .gpp-main-card{width:100%;max-width:1320px;box-sizing:border-box;margin:0 auto;padding:16px;border:1px solid var(--bd);border-radius:14px;background:var(--card);box-shadow:0 6px 22px color-mix(in srgb,var(--tx) 6%,transparent)}
+html body :is(#gpp-drawer,.rp-clients-page) .gpp-head-right .client-chevron{flex:none;width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.7}
+html body :is(#gpp-drawer,.rp-clients-page) .gpp-head-left .gpp-add-client,
+html body :is(#gpp-drawer,.rp-clients-page) .gpp-head-right .gpp-add-client{width:auto;min-height:34px;max-width:none;margin:0;padding:0 13px;border:1px solid var(--ac);border-radius:var(--ds-r-ctl,8px);background:var(--ac);color:var(--ac2,#fff);font:inherit;font-size:12.5px;font-weight:700;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+html body :is(#gpp-drawer,.rp-clients-page) .gpp-head-left .gpp-add-client:hover,
+html body :is(#gpp-drawer,.rp-clients-page) .gpp-head-right .gpp-add-client:hover{filter:brightness(1.06)}
+html body :is(#gpp-drawer,.rp-clients-page) .gpp-head-left .gpp-add-client>span,
+html body :is(#gpp-drawer,.rp-clients-page) .gpp-head-right .gpp-add-client>span{font-size:15px;line-height:1}
+html body #gpp-drawer .gpp-client-list{flex:1 1 auto;min-height:0;width:100%;box-sizing:border-box;overflow-x:hidden;overflow-y:auto;padding:0 12px 14px;max-height:none}
+html body #gpp-drawer .gpp-main-card,html body .rp-clients-page .gpp-main-card{width:100%;max-width:none;box-sizing:border-box;margin:0 auto;padding:0;border:1px solid var(--bd);border-radius:var(--ds-r-card,12px);background:var(--card);box-shadow:var(--ds-sh-xs,none)}
 html body .rp-clients-page .gpp-main-card{margin:0}
-html body :is(#gpp-drawer,.rp-clients-page) .gpp-toolbar{align-items:center;margin-bottom:14px}
-html body :is(#gpp-drawer,.rp-clients-page) .gpp-search{position:relative;display:flex;align-items:center;gap:10px;flex:1 1 280px;max-width:460px;min-height:42px;box-sizing:border-box;padding:0 12px;border:1px solid var(--bd);border-radius:10px;background:color-mix(in srgb,var(--bg) 72%,var(--card));color:var(--mu)}
+html body :is(#gpp-drawer,.rp-clients-page) .gpp-toolbar{align-items:center;margin-bottom:0}
+html body :is(#gpp-drawer,.rp-clients-page) .gpp-search{position:relative;display:flex;align-items:center;gap:7px;flex:0 1 240px;max-width:260px;min-height:34px;box-sizing:border-box;padding:0 8px 0 9px;border:1px solid var(--bd);border-radius:var(--ds-r-ctl,8px);background:color-mix(in srgb,var(--bg) 72%,var(--card));color:var(--mu)}
 html body :is(#gpp-drawer,.rp-clients-page) .gpp-search svg{flex:none;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 html body :is(#gpp-drawer,.rp-clients-page) .gpp-search input{width:100%;min-width:0;min-height:40px;padding:0!important;border:0!important;outline:0!important;background:transparent!important;box-shadow:none!important;color:var(--tx);font:inherit;font-size:14px}
 html body :is(#gpp-drawer,.rp-clients-page) .gpp-search input:focus{border:0!important;outline:0!important;box-shadow:none!important}
@@ -362,10 +366,6 @@ html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-detail-grid b.is
   html body :is(#gpp-drawer,#fhp-drawer,.rp-clients-page,.fhp-inline-clients) .gpp-mob-rph2{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 0 8px;margin:0 0 8px;border-bottom:1px solid var(--ds-border,var(--bd))}
   html body :is(#gpp-drawer,#fhp-drawer,.rp-clients-page,.fhp-inline-clients) .gpp-mob-rph2 h3{margin:0;font-size:15px;font-weight:700;letter-spacing:-.015em;color:var(--tx)}
   html body :is(#gpp-drawer,#fhp-drawer,.rp-clients-page,.fhp-inline-clients) .gpp-mob-rph2 .gpp-mob-cnt{color:var(--mu);font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
-  html body :is(#gpp-drawer,#fhp-drawer,.rp-clients-page,.fhp-inline-clients) .gpp-mob-flt{display:inline-flex;align-items:center;justify-content:center;min-height:32px;height:32px;padding:0 11px;border:1px solid var(--ds-border,var(--bd));border-radius:var(--ds-r-ctl,8px);background:var(--ds-surface-2,var(--card));color:var(--tx);font:inherit;font-size:12px;font-weight:650;cursor:pointer;white-space:nowrap}
-  html body :is(#gpp-drawer,#fhp-drawer,.rp-clients-page,.fhp-inline-clients) .gpp-mob-flt[aria-expanded=true]{border-color:var(--ds-accent-border,var(--ac));background:var(--ds-accent-soft,color-mix(in srgb,var(--ac) 12%,var(--card)));color:var(--ds-accent,var(--ac))}
-  html body #gpp-drawer .gpp-main-card:not(.vf-open) .gpp-toolbar,
-  html body :is(#fhp-drawer,.rp-clients-page,.fhp-inline-clients) .gpp-toolbar:not(.vf-open){display:none}
   html body :is(#gpp-drawer,#fhp-drawer,.rp-clients-page,.fhp-inline-clients) .gpp-toolbar{padding:10px;margin:0 0 10px;gap:8px;border:1px solid var(--ds-border,var(--bd));border-radius:var(--ds-r-box,10px);background:var(--ds-surface-2,color-mix(in srgb,var(--tx) 3%,var(--card)))}
   html body :is(#gpp-drawer,#fhp-drawer,.rp-clients-page,.fhp-inline-clients) .gpp-toolbar .gpp-search{min-height:40px;border-radius:var(--ds-r-ctl,8px);border-color:var(--ds-border,var(--bd));background:var(--ds-surface,var(--card))}
   html body :is(#gpp-drawer,#fhp-drawer,.rp-clients-page,.fhp-inline-clients) .gpp-toolbar .gpp-search input{min-height:38px;font-size:16px}
@@ -434,58 +434,77 @@ html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-acts .gpp-act-ic
 html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-acts .gpp-kebab>summary svg{display:block;flex:none;width:16px;height:16px}
 
 @media (min-width:901px){
-  html body :is(#gpp-drawer,.rp-clients-page) .gpp-head{padding:14px 20px}
-  html body :is(#gpp-drawer,.rp-clients-page) .gpp-head-icon{width:38px;height:38px}
-  html body :is(#gpp-drawer,.rp-clients-page) .gpp-head-icon svg{width:20px;height:20px;max-width:20px;max-height:20px}
-  html body :is(#gpp-drawer,.rp-clients-page) .gpp-head-copy h2{font-size:19px}
-  html body :is(#gpp-drawer,.rp-clients-page) .gpp-head-left .gpp-add-client{min-height:36px;height:36px;padding:0 16px;font-size:13px;box-shadow:0 4px 12px -6px color-mix(in srgb,var(--ds-accent,var(--ac)) 75%,transparent),0 1px 2px rgba(15,23,42,.12)}
-  html body :is(#gpp-drawer,.rp-clients-page) .gpp-head-right .dz-client{height:36px;padding:0 12px}
-  html body :is(#gpp-drawer,.rp-clients-page) .gpp-main-card{padding:0;border:1px solid var(--ds-border,var(--bd));border-radius:var(--ds-r-card,14px);background:var(--ds-surface,var(--card));box-shadow:var(--ds-sh-card,0 1px 3px rgba(15,23,42,.04));overflow:visible}
-  html body :is(#gpp-drawer,.rp-clients-page) .gpp-main-card:has(.gpp-compare){padding:16px}
-  html body :is(#gpp-drawer,.rp-clients-page) .gpp-toolbar{padding:14px 18px;margin-bottom:0;gap:10px;border-bottom:1px solid var(--ds-border,var(--bd));background:var(--ds-surface,var(--card));border-radius:var(--ds-r-card,14px) var(--ds-r-card,14px) 0 0}
-  html body #fhp-drawer .gpp-toolbar{padding:12px 14px;margin-bottom:12px;gap:10px;border:1px solid var(--ds-border,var(--bd));border-radius:var(--ds-r-box,10px);background:var(--ds-surface-2,color-mix(in srgb,var(--bg) 55%,var(--card)))}
-  html body :is(#gpp-drawer,#fhp-drawer,.rp-clients-page) .gpp-toolbar .gpp-search{flex:0 1 310px;min-width:210px;max-width:320px;min-height:36px;height:36px;padding:0 11px;gap:8px;border:1px solid var(--ds-border,var(--bd));border-radius:var(--ds-r-ctl,8px);background:var(--ds-surface,var(--card));box-shadow:var(--ds-sh-xs,none)}
-  html body :is(#gpp-drawer,#fhp-drawer,.rp-clients-page) .gpp-toolbar .gpp-search svg{width:15px;height:15px}
-  html body :is(#gpp-drawer,#fhp-drawer,.rp-clients-page) .gpp-toolbar .gpp-search input{min-height:34px;height:34px;font-size:13px}
-  html body :is(#gpp-drawer,#fhp-drawer,.rp-clients-page) .gpp-toolbar .gpp-search:focus-within{border-color:var(--ds-accent,var(--ac));box-shadow:0 0 0 3px var(--ds-ring,color-mix(in srgb,var(--ac) 16%,transparent))}
-  html body :is(#gpp-drawer,#fhp-drawer,.rp-clients-page) .gpp-tb-right{gap:8px}
-  html body :is(#gpp-drawer,#fhp-drawer,.rp-clients-page) .gpp-tb-right .gpp-sel-hint{font-size:12.5px;color:var(--mu)}
+  html body :is(#gpp-drawer,.rp-clients-page) .gpp-head{padding:9px 14px;margin-top:8px;margin-bottom:8px}
+  html body .rp-clients-page .gpp-head{margin:0}
+  html body :is(#gpp-drawer,.rp-clients-page) .gpp-head-icon{width:34px;height:34px}
+  html body :is(#gpp-drawer,.rp-clients-page) .gpp-head-icon svg{width:18px;height:18px;max-width:18px;max-height:18px}
+  html body :is(#gpp-drawer,.rp-clients-page) .gpp-head-copy h2{font-size:17px}
+  html body :is(#gpp-drawer,.rp-clients-page) .gpp-head-right .gpp-add-client{min-height:32px;height:32px;padding:0 13px;font-size:12.5px}
+  html body :is(#gpp-drawer,.rp-clients-page) .gpp-head-right .dz-client{height:32px;padding:0 10px}
+  html body #fhp-drawer .gpp-drawer-header{padding:10px 14px}
+  html body #fhp-drawer .gpp-drawer-header h2{font-size:17px}
+  html body #fhp-drawer .gpp-client-list{padding:0}
+  html body #fhp-drawer .gpp-drawer-footer{padding:8px 14px}
+  html body :is(#gpp-drawer,.rp-clients-page) .gpp-main-card{padding:0;border:1px solid var(--ds-border,var(--bd));border-radius:var(--ds-r-card,12px);background:var(--ds-surface,var(--card));box-shadow:var(--ds-sh-xs,none);overflow:visible}
+  html body :is(#gpp-drawer,.rp-clients-page) .gpp-main-card:has(.gpp-compare){padding:12px}
+  html body :is(#gpp-drawer,.rp-clients-page) .gpp-toolbar{padding:7px 12px;margin-bottom:0;gap:8px;flex-wrap:nowrap;border-bottom:1px solid var(--ds-border,var(--bd));background:var(--ds-surface,var(--card));border-radius:0}
+  html body #fhp-drawer .gpp-toolbar{padding:7px 12px;margin-bottom:0;gap:8px;flex-wrap:nowrap;border:0;border-bottom:1px solid var(--ds-border,var(--bd));border-radius:0;background:var(--ds-surface,var(--card))}
+  html body :is(#gpp-drawer,#fhp-drawer,.rp-clients-page) .gpp-toolbar .gpp-search{flex:0 1 220px;min-width:170px;max-width:240px;min-height:30px;height:30px;padding:0 6px 0 8px;gap:6px;border:1px solid var(--ds-border,var(--bd));border-radius:var(--ds-r-ctl,7px);background:var(--ds-surface,var(--card));box-shadow:none}
+  html body :is(#gpp-drawer,#fhp-drawer,.rp-clients-page) .gpp-toolbar .gpp-search svg{width:14px;height:14px}
+  html body :is(#gpp-drawer,#fhp-drawer,.rp-clients-page) .gpp-toolbar .gpp-search input{min-height:28px;height:28px;font-size:12.5px}
+  html body :is(#gpp-drawer,#fhp-drawer,.rp-clients-page) .gpp-toolbar .gpp-search:focus-within{border-color:var(--ds-accent,var(--ac));box-shadow:0 0 0 2px var(--ds-ring,color-mix(in srgb,var(--ac) 16%,transparent))}
+  html body :is(#gpp-drawer,#fhp-drawer,.rp-clients-page) .gpp-tb-right{gap:7px;flex-wrap:nowrap}
+  html body :is(#gpp-drawer,#fhp-drawer,.rp-clients-page) .gpp-tb-right .gpp-sel-hint{font-size:11.5px;color:var(--mu);white-space:nowrap}
   html body :is(#gpp-drawer,#fhp-drawer,.rp-clients-page) .gpp-tb-right .gpp-act,
-  html body :is(#gpp-drawer,#fhp-drawer,.rp-clients-page) .gpp-tb-right .gpp-compare-btn{min-height:36px;height:36px;padding:0 14px;border-radius:var(--ds-r-ctl,8px);font-size:12.5px;font-weight:600}
-  html body :is(#gpp-drawer,#fhp-drawer,.rp-clients-page) .gpp-tb-right .gpp-compare-btn svg{width:15px;height:15px}
-  html body :is(#gpp-drawer,.rp-clients-page) .gpp-table-wrap{border:0;border-radius:0 0 var(--ds-r-card,14px) var(--ds-r-card,14px);overflow-x:auto}
-  html body #fhp-drawer .gpp-table-wrap{border:1px solid var(--ds-border,var(--bd));border-radius:var(--ds-r-box,10px);background:var(--ds-surface,var(--card));overflow-x:auto}
+  html body :is(#gpp-drawer,#fhp-drawer,.rp-clients-page) .gpp-tb-right .gpp-compare-btn{min-height:30px;height:30px;padding:0 10px;border-radius:var(--ds-r-ctl,7px);font-size:12px;font-weight:600;white-space:nowrap}
+  html body :is(#gpp-drawer,#fhp-drawer,.rp-clients-page) .gpp-tb-right .gpp-compare-btn svg{width:14px;height:14px}
+  html body :is(#gpp-drawer,.rp-clients-page) .gpp-table-wrap{border:0;border-radius:0 0 var(--ds-r-card,12px) var(--ds-r-card,12px);overflow-x:auto}
+  html body #fhp-drawer .gpp-table-wrap{border:0;border-radius:0;background:var(--ds-surface,var(--card));overflow-x:auto}
   html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
-  html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-table thead th{height:42px;padding:10px 16px;text-align:left;font-size:12px;font-weight:600;letter-spacing:0;text-transform:none;vertical-align:middle}
+  html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-table thead th{height:34px;padding:5px 12px;text-align:left;font-size:11.5px;font-weight:600;letter-spacing:.01em;text-transform:none;vertical-align:middle;white-space:nowrap}
+  html[data-dens="compact"] body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-table thead th{height:30px;padding:4px 10px}
+  html[data-dens="roomy"] body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-table thead th{height:38px;padding:8px 14px}
   html:not([data-utcol="custom"]) body #gpp-drawer .gpp-table thead th,
   html:not([data-utcol="custom"]) body :is(#fhp-drawer,.fhp-inline-clients) .gpp-table thead th{background:var(--ds-tbl-hd-bg,color-mix(in srgb,var(--bg) 55%,var(--card)));color:var(--ds-tbl-hd-tx,color-mix(in srgb,var(--tx) 76%,var(--mu)));border-bottom:1px solid var(--ds-border,var(--bd))}
   html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-table th.gpp-c-sel,
-  html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-table td.gpp-c-sel{width:46px;padding-left:14px;padding-right:8px;text-align:center}
+  html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-table td.gpp-c-sel{width:38px;padding-left:10px;padding-right:6px;text-align:center}
+  html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-table :is(th.gpp-c-sel,td.gpp-c-sel) .gpp-chk{width:16px;height:16px;display:block;margin:0 auto}
   html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-table th.num,
-  html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-table td.num{text-align:left;font-variant-numeric:tabular-nums lining-nums}
+  html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-table td.num{text-align:right;font-variant-numeric:tabular-nums lining-nums}
+  html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-table th.num .gpp-sort-btn{justify-content:flex-end;margin-left:auto}
   html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-table td.num,
   html body :is(#fhp-drawer,.fhp-inline-clients) .gpp-table td.gpp-c-lasts{font-weight:600;color:var(--tx);font-variant-numeric:tabular-nums lining-nums;white-space:nowrap}
   html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-table th.gpp-c-act-hd,
-  html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-table td.gpp-c-act{text-align:center;width:152px;white-space:nowrap}
-  html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-table td{padding:13px 16px;font-size:13px;line-height:1.4;color:var(--tx);vertical-align:middle}
-  html[data-dens="compact"] body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-table td{padding:8px 12px}
-  html[data-dens="roomy"] body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-table td{padding:16px 18px}
+  html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-table td.gpp-c-act{text-align:center;width:136px;padding-left:6px;padding-right:8px;white-space:nowrap}
+  html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-table td{padding:8px 12px;font-size:13px;line-height:1.35;color:var(--tx);vertical-align:middle}
+  html[data-dens="compact"] body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-table td{padding:5px 10px;font-size:12.5px;line-height:1.3}
+  html[data-dens="roomy"] body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-table td{padding:11px 14px}
+  html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-table :is(th.gpp-c-sel,td.gpp-c-sel){padding-left:10px;padding-right:6px}
+  html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-table :is(th.gpp-c-act-hd,td.gpp-c-act){padding-left:6px;padding-right:8px}
+  html[data-dens="compact"] body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-table :is(td.gpp-c-sel,td.gpp-c-act){padding-left:6px;padding-right:6px}
+  html[data-dens="roomy"] body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-table td.gpp-c-sel{padding-left:10px;padding-right:6px}
+  html[data-dens="roomy"] body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-table td.gpp-c-act{padding-left:6px;padding-right:8px}
   html:not([data-utcol="custom"]) body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-table td{border-bottom:1px solid var(--ds-border-subtle,color-mix(in srgb,var(--bd) 80%,transparent))}
   html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-table tbody tr:last-child td{border-bottom:0}
   html body :is(#gpp-drawer,.rp-clients-page) .gpp-table tbody tr:last-child td:first-child{border-bottom-left-radius:var(--ds-r-card,14px)}
   html body :is(#gpp-drawer,.rp-clients-page) .gpp-table tbody tr:last-child td:last-child{border-bottom-right-radius:var(--ds-r-card,14px)}
-  html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-c-name :is(.gpp-client-select,.fhp-plan-link){min-height:28px;padding:0;font-size:13.5px;font-weight:600;color:var(--tx)}
+  html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-c-name :is(.gpp-client-select,.fhp-plan-link){min-height:24px;padding:0;font-size:13px;font-weight:600;line-height:1.3;color:var(--tx)}
   html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-c-name :is(.gpp-client-select,.fhp-plan-link):hover{color:var(--ds-accent,var(--ac))!important;text-decoration:underline;text-underline-offset:3px}
-  html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-prog-wrap{display:grid;grid-template-columns:46px minmax(72px,1fr);align-items:center;gap:8px}
-  html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-pct{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums lining-nums}
-  html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-progress{height:6px;border-radius:var(--ds-r-sm,4px)}
+  html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-status,
+  html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-c-name .fhp-chip,
+  html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-best-tag{min-height:20px;padding:1px 7px;font-size:11px;line-height:1.25}
+  html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-prog-wrap{display:grid;grid-template-columns:44px minmax(64px,1fr);align-items:center;gap:7px}
+  html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-pct{font-size:12.5px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums lining-nums}
+  html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-progress{height:5px;border-radius:var(--ds-r-sm,4px)}
   html:not([data-utcol="custom"]) body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-row:hover td{background:color-mix(in srgb,var(--ds-accent,var(--ac)) 4%,var(--ds-surface,var(--card)))}
   html:not([data-utcol="custom"]) body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-row.is-selected td{background:var(--ds-accent-soft,color-mix(in srgb,var(--ac) 10%,var(--card)))}
   html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-row.is-active td:first-child{box-shadow:inset 3px 0 0 var(--ds-accent,var(--ac))}
-  html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-c-act .gpp-acts{display:inline-flex;align-items:center;justify-content:center;gap:4px;flex-wrap:nowrap}
+  html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-c-act .gpp-acts{display:inline-flex;align-items:center;justify-content:center;gap:2px;flex-wrap:nowrap}
   html body #gpp-drawer .gpp-c-act .gpp-act.gpp-act-icon,
   html body :is(#fhp-drawer,.fhp-inline-clients) .gpp-c-act .gpp-act.gpp-act-icon,
-  html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-c-act .gpp-kebab>summary{display:inline-flex;align-items:center;justify-content:center;flex:0 0 30px;width:30px;height:30px;min-width:30px;min-height:30px;padding:0;border:1px solid transparent;border-radius:var(--ds-r-ctl,8px);background:transparent;color:var(--mu);box-shadow:none;cursor:pointer;transition:background-color .12s ease,border-color .12s ease,color .12s ease}
+  html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-c-act .gpp-kebab>summary{display:inline-flex;align-items:center;justify-content:center;flex:0 0 28px;width:28px;height:28px;min-width:28px;min-height:28px;padding:0;border:1px solid transparent;border-radius:var(--ds-r-ctl,7px);background:transparent;color:var(--mu);box-shadow:none;cursor:pointer;transition:background-color .12s ease,border-color .12s ease,color .12s ease}
+  html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-acts .gpp-act-icon svg,
+  html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-acts .gpp-kebab>summary svg{width:15px;height:15px}
   html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-c-act .gpp-act.gpp-act-icon:hover:not(:disabled),
   html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-c-act .gpp-kebab>summary:hover{color:var(--tx);background:var(--ds-surface-2,color-mix(in srgb,var(--tx) 6%,transparent));border-color:var(--ds-border,var(--bd))}
   html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-c-act .gpp-act.gpp-act-icon[aria-expanded=true],
@@ -494,11 +513,12 @@ html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-acts .gpp-kebab>
   html body :is(#fhp-drawer,.fhp-inline-clients) .gpp-c-act .gpp-act-del.gpp-act-icon{color:var(--ds-err,var(--er,var(--cmp-bad)))}
   html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-c-act .gpp-act-del.gpp-act-icon:hover:not(:disabled){color:var(--ds-err,var(--er,var(--cmp-bad)));background:color-mix(in srgb,var(--ds-err,var(--er,var(--cmp-bad))) 10%,transparent);border-color:color-mix(in srgb,var(--ds-err,var(--er,var(--cmp-bad))) 35%,var(--ds-border,var(--bd)))}
   html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-c-act .gpp-act-del.gpp-act-icon:disabled{opacity:.38;cursor:not-allowed}
-  html:not([data-utcol="custom"]) body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-detail-row td{background:var(--ds-surface-2,color-mix(in srgb,var(--bg) 35%,var(--card)));padding:12px 18px 12px 46px;box-shadow:inset 3px 0 0 var(--ds-accent-border,var(--ac))}
-  html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-detail-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 18px}
+  html:not([data-utcol="custom"]) body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-detail-row td{background:var(--ds-surface-2,color-mix(in srgb,var(--bg) 35%,var(--card)));padding:9px 14px 9px 38px;box-shadow:inset 3px 0 0 var(--ds-accent-border,var(--ac))}
+  html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-detail-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px 14px}
   html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-detail-grid small{font-size:11px;font-weight:600;color:var(--mu)}
-  html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-detail-grid b{margin-top:2px;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums lining-nums}
-  html body :is(#gpp-drawer,#fhp-drawer,.rp-clients-page) .gpp-none{margin:0;padding:28px 20px;font-size:13px}
+  html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-detail-grid b{margin-top:2px;font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums lining-nums}
+  html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-cmp-table :is(th,td){padding:8px 12px;font-size:13px}
+  html body :is(#gpp-drawer,#fhp-drawer,.rp-clients-page) .gpp-none{margin:0;padding:22px 18px;font-size:13px}
 }
 @media (prefers-reduced-motion:no-preference){
   html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-table tr.gpp-row td{transition:background-color .12s ease}
@@ -531,3 +551,240 @@ html body .gpp-empty-box .fhp-sample-btn{min-height:42px;padding:0 16px;border-r
   html body .gpp-empty-box .gpp-empty-acts{width:100%;flex-direction:column}
   html body .gpp-empty-box .gpp-add-client,html body .gpp-empty-box .fhp-sample-btn{width:100%;justify-content:center;min-height:44px}
 }
+
+/* Enterprise Client Book: compact KPI strip, segmented status tabs, inline search clear, and sortable headers */
+html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--ds-border,var(--bd));background:var(--ds-surface-2,color-mix(in srgb,var(--bg) 55%,var(--card)));border-radius:var(--ds-r-card,12px) var(--ds-r-card,12px) 0 0}
+html body #fhp-drawer .gpp-kpis{border-radius:0}
+html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-kpi{display:flex;align-items:baseline;gap:7px;min-width:0;padding:8px 14px;border-right:1px solid var(--ds-border-subtle,var(--bd))}
+html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-kpi:last-child{border-right:0}
+html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-kpi-l{font-size:11px;font-weight:600;color:var(--mu);white-space:nowrap;text-transform:uppercase;letter-spacing:.035em}
+html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-kpi-v{font-size:14px;font-weight:750;color:var(--tx);font-variant-numeric:tabular-nums lining-nums;white-space:nowrap}
+html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-kpi-v.is-ok{color:var(--ds-ok,var(--cmp-ok))}
+html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-kpi-v.is-bad{color:var(--ds-err,var(--cmp-bad))}
+html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-kpi-s{font-size:11.5px;font-weight:600;color:var(--mu);font-variant-numeric:tabular-nums lining-nums;white-space:nowrap}
+html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-tabs{display:inline-flex;align-items:center;gap:2px;padding:2px;border:1px solid var(--ds-border,var(--bd));border-radius:var(--ds-r-ctl,8px);background:var(--ds-surface-2,color-mix(in srgb,var(--bg) 60%,var(--card)));overflow-x:auto;max-width:100%;scrollbar-width:none}
+html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-tabs::-webkit-scrollbar{display:none}
+html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-tab{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;border:0;border-radius:var(--ds-r-sm,6px);background:transparent;color:var(--mu);font:inherit;font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer;transition:background-color .12s ease,color .12s ease}
+html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-tab:hover{color:var(--tx);background:color-mix(in srgb,var(--tx) 5%,transparent)}
+html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-tab.is-on{background:var(--ds-surface,var(--card));color:var(--tx);box-shadow:0 1px 2px rgba(15,23,42,.08)}
+html:not([data-minimal-theme="true"]) body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-tab.is-on{color:var(--ds-accent,var(--ac))}
+html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-tab-c{font-size:11px;font-weight:600;color:var(--mu);font-variant-numeric:tabular-nums lining-nums}
+html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-tab.is-on .gpp-tab-c{color:inherit;opacity:.85}
+html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-q-clear{display:inline-flex;align-items:center;justify-content:center;flex:0 0 20px;width:20px;height:20px;padding:0;border:0;border-radius:var(--ds-r-sm,4px);background:transparent;color:var(--mu);font-size:15px;line-height:1;cursor:pointer}
+html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-q-clear[hidden]{display:none}
+html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-q-clear:hover{color:var(--tx);background:color-mix(in srgb,var(--tx) 8%,transparent)}
+html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-reset-lnk{padding:0;border:0;background:transparent;color:var(--ds-accent,var(--ac));font:inherit;font-size:13px;font-weight:600;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-sort-btn{display:inline-flex;align-items:center;gap:4px;padding:0;border:0;background:transparent;color:inherit;font:inherit;font-weight:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer;white-space:nowrap}
+html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-sort-btn:hover{color:var(--tx)}
+html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-sort-ico{flex:none;width:12px;height:12px;opacity:.42;transition:opacity .12s ease,color .12s ease}
+html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-sort-btn:hover .gpp-sort-ico{opacity:.8}
+html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-sort-btn.is-asc,
+html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-sort-btn.is-desc{color:var(--ds-accent,var(--ac))}
+html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-sort-btn.is-asc .gpp-sort-ico,
+html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-sort-btn.is-desc .gpp-sort-ico{opacity:1;color:var(--ds-accent,var(--ac))}
+html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-sort-btn.is-asc .gpp-sa-d,
+html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-sort-btn.is-desc .gpp-sa-u{opacity:.25}
+@media (max-width:1100px){
+  html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-head-copy p{display:none}
+  html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-toolbar{flex-wrap:wrap}
+}
+@media (max-width:720px){
+  html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-kpis{grid-template-columns:repeat(2,minmax(0,1fr));border-radius:var(--ds-r-box,10px);border:1px solid var(--ds-border,var(--bd));margin-bottom:8px}
+  html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-kpi{flex-wrap:wrap;gap:2px 6px;padding:7px 10px;border-bottom:1px solid var(--ds-border-subtle,var(--bd))}
+  html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-kpi:nth-child(2n){border-right:0}
+  html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-kpi:nth-last-child(-n+2){border-bottom:0}
+  html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-tabs{width:100%;display:flex}
+  html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-tab{flex:1 1 auto;justify-content:center;height:30px;padding:0 6px;font-size:11.5px}
+  html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-tb-right{width:100%}
+  html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-toolbar .gpp-search{max-width:none;flex:1 1 100%}
+  html body :is(#gpp-drawer,#fhp-drawer,.fhp-inline-clients) .gpp-q-clear{width:30px;height:30px;flex-basis:30px;font-size:18px}
+  html body :is(#gpp-drawer,.rp-clients-page) .gpp-head-right .gpp-add-client{width:100%;justify-content:center;min-height:36px}
+}
+
+/* Expense Planner Clients (.ep-clients-page, .aep-inline-clients, #aep-drawer):
+   Full Vriddhi Design System & #gpp-drawer-wide parity with Goal Planner Clients. */
+html body #aep-drawer-overlay{position:fixed;inset:0;z-index:1200;display:block;background:var(--bg)}
+html body #aep-drawer-overlay[hidden]{display:none}
+html body #aep-drawer.gpp-drawer-wide{position:fixed;inset:0;display:flex;flex-direction:column;box-sizing:border-box;width:100%;max-width:none;height:100%;height:100dvh;min-height:0;max-height:none;overflow:hidden;border:0;border-radius:0;box-shadow:none;animation:none;background:var(--bg)}
+html body #aep-drawer .gpp-head{display:flex;flex:0 0 auto;align-items:center;justify-content:space-between;gap:12px;width:calc(100% - 24px);max-width:none;box-sizing:border-box;margin:8px auto;padding:9px 14px;border:1px solid var(--ds-border,var(--bd));border-radius:var(--ds-r-card,14px);background:var(--ds-surface,var(--card));box-shadow:var(--ds-sh-xs,0 1px 2px rgba(15,23,42,.03))}
+html body #aep-drawer .gpp-head-left,html body #aep-drawer .gpp-head-right{display:flex;align-items:center;gap:10px;min-width:0}
+html body #aep-drawer .gpp-head-icon{display:grid;place-items:center;flex:none;width:34px;height:34px;border:0;border-radius:var(--ds-r-box,10px);background:var(--ds-accent,var(--ac));color:var(--ds-accent-on,var(--ac2,#fff));box-shadow:0 2px 8px -3px color-mix(in srgb,var(--ds-accent,var(--ac)) 60%,transparent);overflow:hidden}
+html body #aep-drawer .gpp-head-icon svg{display:block;flex:none;width:18px;height:18px;max-width:18px;max-height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+html body #aep-drawer .gpp-head-copy{min-width:0}
+html body #aep-drawer .gpp-title-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+html body #aep-drawer .gpp-head-copy h2{margin:0;color:var(--tx);font-size:17px;font-weight:800;letter-spacing:-.02em;line-height:1.2}
+html body #aep-drawer .gpp-head-cnt{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 6px;border:1px solid var(--ds-border,var(--bd));border-radius:var(--ds-r-sm,6px);background:var(--ds-surface-2,color-mix(in srgb,var(--bg) 70%,var(--card)));color:var(--mu);font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums lining-nums}
+html body #aep-drawer .gpp-head-copy p{margin:2px 0 0;color:var(--mu);font-size:12px;font-weight:500;line-height:1.25}
+html body #aep-drawer .gpp-head-right{justify-content:flex-end;gap:8px}
+html body #aep-drawer .gpp-head-right .dz-client,
+html body .ep-clients-page .gpp-head-right .dz-client{display:flex;align-items:center;gap:7px;min-width:0;height:32px;padding:0 10px;border:1px solid var(--ds-border,var(--bd));border-radius:var(--ds-r-ctl,8px);background:var(--ds-surface-2,color-mix(in srgb,var(--bg) 55%,var(--card)));box-shadow:var(--ds-sh-xs,none);transition:border-color .15s ease,background-color .15s ease}
+html body #aep-drawer .gpp-head-right .dz-client:hover,
+html body #aep-drawer .gpp-head-right .dz-client:focus-within,
+html body .ep-clients-page .gpp-head-right .dz-client:hover,
+html body .ep-clients-page .gpp-head-right .dz-client:focus-within{border-color:var(--ds-accent,var(--ac));background:var(--ds-surface,var(--card))}
+html body #aep-drawer .gpp-head-right .dz-client-l,
+html body .ep-clients-page .gpp-head-right .dz-client-l{color:var(--mu);font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+html body #aep-drawer .gpp-head-right .client-trigger,
+html body .ep-clients-page .gpp-head-right .client-trigger{display:inline-flex;align-items:center;gap:6px;width:auto;max-width:20ch;min-width:0;height:auto;min-height:28px;padding:0 2px;border:0;background:transparent;box-shadow:none;color:var(--tx);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+html body #aep-drawer .gpp-head-right .client-trigger-value,
+html body .ep-clients-page .gpp-head-right .client-trigger-value{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body #aep-drawer .gpp-head-right .client-chevron,
+html body .ep-clients-page .gpp-head-right .client-chevron{flex:none;width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.7}
+html body #aep-drawer .gpp-head-right .gpp-add-client{width:auto;min-height:32px;height:32px;max-width:none;margin:0;padding:0 13px;border:1px solid var(--ds-accent,var(--ac));border-radius:var(--ds-r-ctl,8px);background:var(--ds-accent,var(--ac));color:var(--ds-accent-on,var(--ac2,#fff));font:inherit;font-size:12.5px;font-weight:700;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+html body #aep-drawer .gpp-head-right .gpp-add-client:hover{filter:brightness(1.06)}
+html body #aep-drawer .gpp-head-right .gpp-add-client:disabled{opacity:.45;cursor:not-allowed}
+html body #aep-drawer .gpp-head-right .gpp-add-client>span{font-size:15px;line-height:1}
+html body #aep-drawer .gpp-client-list{flex:1 1 auto;min-height:0;width:100%;box-sizing:border-box;overflow-x:hidden;overflow-y:auto;padding:0 12px 14px;max-height:none}
+html body #aep-drawer .gpp-main-card{width:100%;max-width:none;box-sizing:border-box;margin:0 auto;padding:0;border:1px solid var(--ds-border,var(--bd));border-radius:var(--ds-r-card,12px);background:var(--ds-surface,var(--card));box-shadow:var(--ds-sh-xs,none);overflow:visible}
+html body #aep-drawer .gpp-main-card:has(.gpp-compare){padding:12px}
+html body .ep-clients-page{max-width:none;width:100%;margin:0;display:grid;gap:8px}
+html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-mob-rph2{display:none}
+html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-toolbar .aep-search{position:relative;display:flex;align-items:center;gap:6px;flex:0 1 220px;min-width:170px;max-width:240px;min-height:30px;height:30px;padding:0 6px 0 8px;margin:0;border:1px solid var(--ds-border,var(--bd));border-radius:var(--ds-r-ctl,7px);background:var(--ds-surface,var(--card));color:var(--mu);box-shadow:none}
+html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-toolbar .aep-search svg{position:static;transform:none;flex:none;width:14px;height:14px;color:var(--mu);pointer-events:none}
+html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-toolbar .aep-search input{width:100%;min-width:0;min-height:28px;height:28px;padding:0!important;border:0!important;outline:0!important;background:transparent!important;box-shadow:none!important;color:var(--tx);font:inherit;font-size:12.5px}
+html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-toolbar .aep-search:focus-within{border-color:var(--ds-accent,var(--ac));box-shadow:0 0 0 2px var(--ds-ring,color-mix(in srgb,var(--ac) 16%,transparent))}
+html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--ds-border,var(--bd));background:var(--ds-surface-2,color-mix(in srgb,var(--bg) 55%,var(--card)));border-radius:var(--ds-r-card,12px) var(--ds-r-card,12px) 0 0}
+html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-kpi{display:flex;align-items:baseline;gap:7px;min-width:0;padding:8px 14px;border-right:1px solid var(--ds-border-subtle,var(--bd))}
+html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-kpi:last-child{border-right:0}
+html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-kpi-l{font-size:11px;font-weight:600;color:var(--mu);white-space:nowrap;text-transform:uppercase;letter-spacing:.035em}
+html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-kpi-v{font-size:14px;font-weight:750;color:var(--tx);font-variant-numeric:tabular-nums lining-nums;white-space:nowrap}
+html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-kpi-v.is-ok{color:var(--ds-ok,var(--ok))}
+html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-kpi-s{font-size:11.5px;font-weight:600;color:var(--mu);font-variant-numeric:tabular-nums lining-nums;white-space:nowrap}
+html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-tabs{display:inline-flex;align-items:center;gap:2px;padding:2px;border:1px solid var(--ds-border,var(--bd));border-radius:var(--ds-r-ctl,8px);background:var(--ds-surface-2,color-mix(in srgb,var(--bg) 60%,var(--card)));overflow-x:auto;max-width:100%;scrollbar-width:none}
+html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-tabs::-webkit-scrollbar{display:none}
+html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-tab{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;border:0;border-radius:var(--ds-r-sm,6px);background:transparent;color:var(--mu);font:inherit;font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer;transition:background-color .12s ease,color .12s ease}
+html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-tab:hover{color:var(--tx);background:color-mix(in srgb,var(--tx) 5%,transparent)}
+html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-tab.is-on{background:var(--ds-surface,var(--card));color:var(--tx);box-shadow:var(--ds-sh-xs,none)}
+html:not([data-minimal-theme="true"]) body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-tab.is-on{color:var(--ds-accent,var(--ac))}
+html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-tab-c{font-size:11px;font-weight:600;color:var(--mu);font-variant-numeric:tabular-nums lining-nums}
+html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-tab.is-on .gpp-tab-c{color:inherit;opacity:.85}
+html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-q-clear{display:inline-flex;align-items:center;justify-content:center;flex:0 0 20px;width:20px;height:20px;padding:0;border:0;border-radius:var(--ds-r-sm,4px);background:transparent;color:var(--mu);font-size:15px;line-height:1;cursor:pointer}
+html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-q-clear[hidden]{display:none}
+html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-q-clear:hover{color:var(--tx);background:color-mix(in srgb,var(--tx) 8%,transparent)}
+html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-reset-lnk{padding:0;border:0;background:transparent;color:var(--ds-accent,var(--ac));font:inherit;font-size:13px;font-weight:600;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-sort-btn{display:inline-flex;align-items:center;gap:4px;padding:0;border:0;background:transparent;color:inherit;font:inherit;font-weight:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer;white-space:nowrap}
+html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-sort-btn:hover{color:var(--tx)}
+html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-sort-ico{flex:none;width:12px;height:12px;opacity:.42;transition:opacity .12s ease,color .12s ease}
+html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-sort-btn:hover .gpp-sort-ico{opacity:.8}
+html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-sort-btn.is-asc,
+html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-sort-btn.is-desc{color:var(--ds-accent,var(--ac))}
+html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-sort-btn.is-asc .gpp-sort-ico,
+html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-sort-btn.is-desc .gpp-sort-ico{opacity:1;color:var(--ds-accent,var(--ac))}
+html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-sort-btn.is-asc .gpp-sa-d,
+html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-sort-btn.is-desc .gpp-sa-u{opacity:.25}
+html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-compare-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:30px;height:30px;padding:0 11px;border-radius:var(--ds-r-ctl,7px);font-size:12px;font-weight:600;color:var(--ds-accent-on,var(--on,var(--card)))}
+html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-compare-btn:disabled{color:var(--mu)}
+html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-compare{padding:12px}
+html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-compare .gpp-table-wrap{border:1px solid var(--ds-border,var(--bd));border-radius:var(--ds-r-box,10px);background:var(--ds-surface,var(--card))}
+html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-none.aep-empty{margin:0;padding:24px 16px;border:0;border-radius:0;background:transparent}
+html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-none.aep-empty p{display:inline;margin:0}
+html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-c-status{white-space:nowrap}
+html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-status{border-radius:var(--ds-r-sm,6px);font-size:11px;font-weight:650;min-height:20px;padding:1px 7px;line-height:1.25}
+html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-c-name .fhp-chip{border-radius:var(--ds-r-sm,6px);font-size:10.5px;font-weight:650;min-height:18px;padding:1px 6px;margin-left:5px}
+html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-menu button{display:flex;align-items:center;gap:8px;min-height:36px;padding:7px 10px;border-radius:var(--ds-r-sm,6px);font-size:13px;font-weight:550}
+html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-menu button svg{display:block;flex:none;width:15px;height:15px;color:var(--mu)}
+html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-menu button:hover svg{color:var(--ds-accent,var(--ac))}
+html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-acts .gpp-act-icon svg,
+html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-acts .gpp-kebab>summary svg{display:block;flex:none;width:15px;height:15px}
+html body #aep-drawer .gpp-toolbar{padding:7px 12px;margin:0;border:0;border-bottom:1px solid var(--ds-border,var(--bd));border-radius:0;background:var(--ds-surface,var(--card));align-items:center;flex-wrap:nowrap;gap:8px}
+html body #aep-drawer .gpp-table-wrap{border:0;border-radius:0 0 var(--ds-r-card,12px) var(--ds-r-card,12px);background:var(--ds-surface,var(--card));overflow-x:auto}
+@media (min-width:901px){
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .aep-clients-table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .aep-clients-table thead th{height:34px;padding:5px 12px;text-align:left;font-size:11.5px;font-weight:600;letter-spacing:.01em;text-transform:none;vertical-align:middle;white-space:nowrap}
+  html[data-dens="compact"] body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .aep-clients-table thead th{height:30px;padding:4px 10px}
+  html[data-dens="roomy"] body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .aep-clients-table thead th{height:38px;padding:8px 14px}
+  html:not([data-utcol="custom"]) body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .aep-clients-table thead th{background:var(--ds-tbl-hd-bg,color-mix(in srgb,var(--bg) 55%,var(--card)));color:var(--ds-tbl-hd-tx,color-mix(in srgb,var(--tx) 76%,var(--mu)));border-bottom:1px solid var(--ds-border,var(--bd))}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .aep-clients-table th.num,
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .aep-clients-table td.num{text-align:right;font-variant-numeric:tabular-nums lining-nums;white-space:nowrap}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .aep-clients-table th.num .gpp-sort-btn{justify-content:flex-end;margin-left:auto}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .aep-clients-table td{padding:8px 12px;font-size:13px;line-height:1.35;color:var(--tx);vertical-align:middle}
+  html[data-dens="compact"] body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .aep-clients-table td{padding:5px 10px;font-size:12.5px;line-height:1.3}
+  html[data-dens="roomy"] body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .aep-clients-table td{padding:11px 14px}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .aep-clients-table :is(th.gpp-c-sel,td.gpp-c-sel){width:38px;padding-left:10px;padding-right:6px;text-align:center}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .aep-clients-table :is(th.gpp-c-act-hd,td.gpp-c-act){width:136px;text-align:center;padding-left:6px;padding-right:8px;white-space:nowrap}
+  html:not([data-utcol="custom"]) body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .aep-clients-table td{border-bottom:1px solid var(--ds-border-subtle,color-mix(in srgb,var(--bd) 80%,transparent))}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .aep-clients-table tbody tr:last-child td{border-bottom:0}
+  html:not([data-utcol="custom"]) body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .aep-clients-table tr.gpp-row:hover td{background:color-mix(in srgb,var(--ds-accent,var(--ac)) 4%,var(--ds-surface,var(--card)))}
+  html:not([data-utcol="custom"]) body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .aep-clients-table tr.gpp-row.is-selected td{background:var(--ds-accent-soft,color-mix(in srgb,var(--ac) 10%,var(--card)))}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .aep-clients-table tr.gpp-row.is-active td:first-child{box-shadow:inset 3px 0 0 var(--ds-accent,var(--ac))}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-c-act .gpp-acts{display:inline-flex;align-items:center;justify-content:center;gap:2px;flex-wrap:nowrap}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-c-act .gpp-act.gpp-act-icon,
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-c-act .gpp-kebab>summary{display:inline-flex;align-items:center;justify-content:center;flex:0 0 28px;width:28px;height:28px;min-width:28px;min-height:28px;padding:0;border:1px solid transparent;border-radius:var(--ds-r-ctl,7px);background:transparent;color:var(--mu);box-shadow:none;cursor:pointer;transition:background-color .12s ease,border-color .12s ease,color .12s ease}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-c-act .gpp-act.gpp-act-icon:hover:not(:disabled),
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-c-act .gpp-kebab>summary:hover{color:var(--tx);background:var(--ds-surface-2,color-mix(in srgb,var(--tx) 6%,transparent));border-color:var(--ds-border,var(--bd))}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-c-act .gpp-act.gpp-act-icon[aria-expanded=true],
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-c-act .gpp-kebab[open]>summary{color:var(--ds-accent,var(--ac));background:var(--ds-accent-soft,color-mix(in srgb,var(--ac) 12%,var(--card)));border-color:var(--ds-accent-border,var(--ac))}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-c-act .gpp-act-del.gpp-act-icon{color:var(--ds-err,var(--er,var(--cmp-bad)))}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-c-act .gpp-act-del.gpp-act-icon:hover:not(:disabled){background:var(--ds-err-soft,color-mix(in srgb,var(--er) 10%,var(--card)));border-color:color-mix(in srgb,var(--ds-err,var(--er)) 35%,var(--ds-border,var(--bd)))}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-c-act .gpp-act-del.gpp-act-icon:disabled{opacity:.38;cursor:not-allowed}
+  html:not([data-utcol="custom"]) body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-detail-row td{background:var(--ds-surface-2,color-mix(in srgb,var(--bg) 35%,var(--card)));padding:9px 14px 9px 38px;box-shadow:inset 3px 0 0 var(--ds-accent-border,var(--ac))}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-detail-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px 14px}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-detail-grid small{display:block;font-size:11px;font-weight:600;color:var(--mu)}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-detail-grid b{display:block;margin-top:2px;font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums lining-nums}
+}
+@media (max-width:1100px){
+  html body #aep-drawer .gpp-head-copy p{display:none}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-toolbar{flex-wrap:wrap}
+}
+@media (max-width:900px){
+  html body #aep-drawer .gpp-head{flex-wrap:wrap;gap:10px;width:calc(100% - 20px);margin:10px auto;padding:10px 12px}
+  html body #aep-drawer .gpp-head-right{width:100%;justify-content:space-between}
+  html body #aep-drawer .gpp-head-right .dz-client{max-width:100%}
+  html body #aep-drawer .gpp-client-list{padding:0 10px calc(20px + env(safe-area-inset-bottom,0px))}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .aep-clients-table tr.gpp-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 8px;margin:0 0 8px;padding:9px 10px 8px 38px;border:1px solid var(--ds-border,var(--bd));border-radius:var(--ds-r-box,10px);background:var(--ds-surface,var(--card));box-shadow:var(--ds-sh-xs,none)}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .aep-clients-table tr.gpp-row.is-active{border:1px solid var(--ds-border-strong,var(--bd));box-shadow:inset 3px 0 0 var(--ds-accent,var(--ac)),var(--ds-sh-xs,none);padding:9px 10px 8px 38px}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .aep-clients-table tr.gpp-row.is-expanded{margin-bottom:0;border-bottom-left-radius:0;border-bottom-right-radius:0}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .aep-clients-table td.gpp-c-sel{position:absolute;left:4px;top:6px;width:32px;height:32px;display:grid;place-items:center}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .aep-clients-table td.gpp-c-name{grid-column:1;min-width:0}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .aep-clients-table td.gpp-c-status{grid-column:2;justify-self:end;align-self:center}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .aep-clients-table td.gpp-c-name::before,
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .aep-clients-table td.gpp-c-status::before,
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .aep-clients-table td.gpp-c-sel::before,
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .aep-clients-table td.gpp-c-act::before{content:none;display:none}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .aep-clients-table tr.gpp-row>td:nth-child(4),
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .aep-clients-table tr.gpp-row>td:nth-child(5),
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .aep-clients-table tr.gpp-row>td:nth-child(6),
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .aep-clients-table tr.gpp-row>td:nth-child(7){grid-column:auto;padding:5px 7px;border:1px solid var(--ds-border-subtle,color-mix(in srgb,var(--bd) 70%,transparent))!important;border-radius:var(--ds-r-ctl,8px);background:var(--ds-surface-2,color-mix(in srgb,var(--bg) 55%,var(--card)))!important;min-width:0}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .aep-clients-table td.gpp-c-act{grid-column:1/-1;margin-top:2px;padding-top:6px;border-top:1px solid var(--ds-border-subtle,color-mix(in srgb,var(--bd) 65%,transparent))!important}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .aep-clients-table .gpp-acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 38px;gap:6px;width:100%}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .aep-clients-table .gpp-acts .gpp-act.gpp-act-icon{width:100%;min-width:0;min-height:36px;height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--ds-border,var(--bd));border-radius:var(--ds-r-ctl,8px);background:var(--ds-surface-2,var(--card));color:var(--tx)}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .aep-clients-table .gpp-acts .gpp-act.gpp-act-icon[aria-expanded=true]{border-color:var(--ds-accent-border,var(--ac));background:var(--ds-accent-soft,color-mix(in srgb,var(--ac) 12%,var(--card)));color:var(--ds-accent,var(--ac))}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .aep-clients-table .gpp-acts .gpp-act-del.gpp-act-icon{color:var(--ds-err,var(--er,var(--cmp-bad)));border-color:color-mix(in srgb,var(--ds-err,var(--er,var(--cmp-bad))) 30%,var(--ds-border,var(--bd)))}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .aep-clients-table .gpp-acts .gpp-kebab,
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .aep-clients-table .gpp-acts .gpp-kebab>summary{width:38px;height:36px;min-height:36px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--ds-border,var(--bd));border-radius:var(--ds-r-ctl,8px);background:var(--ds-surface-2,var(--card));color:var(--tx)}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .aep-clients-table tr.gpp-detail-row{display:block;margin:0 0 8px;border:1px solid var(--ds-border,var(--bd));border-top:0;border-radius:0 0 var(--ds-r-box,10px) var(--ds-r-box,10px);background:var(--ds-surface-2,color-mix(in srgb,var(--bg) 55%,var(--card)))}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .aep-clients-table tr.gpp-detail-row td{display:block;padding:6px 10px 8px}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-detail-grid{display:flex;flex-direction:column;gap:0}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-detail-grid>div{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid var(--ds-border-subtle,color-mix(in srgb,var(--bd) 60%,transparent))}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-detail-grid>div:last-child{border-bottom:0;padding-bottom:2px}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-detail-grid small{font-size:12px;color:var(--mu)}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-detail-grid b{font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums lining-nums;white-space:nowrap}
+}
+@media (max-width:720px){
+  html body #aep-drawer .gpp-head{border-radius:var(--ds-r-box,10px)}
+  html body #aep-drawer .gpp-main-card{padding:10px;border-radius:var(--ds-r-box,10px)}
+  html body #aep-drawer .gpp-head-right{flex-direction:column;align-items:stretch}
+  html body #aep-drawer .gpp-head-right .dz-client{justify-content:space-between}
+  html body #aep-drawer .gpp-head-right .gpp-add-client{width:100%;justify-content:center;min-height:36px;height:36px}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-mob-rph2{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 0 8px;margin:0 0 8px;border-bottom:1px solid var(--ds-border,var(--bd))}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-mob-rph2 h3{margin:0;font-size:15px;font-weight:700;letter-spacing:-.015em;color:var(--tx)}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-mob-rph2 .gpp-mob-cnt{color:var(--mu);font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-kpis{grid-template-columns:repeat(2,minmax(0,1fr));border-radius:var(--ds-r-box,10px);border:1px solid var(--ds-border,var(--bd));margin-bottom:8px}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-kpi{flex-wrap:wrap;gap:2px 6px;padding:7px 10px;border-bottom:1px solid var(--ds-border-subtle,var(--bd))}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-kpi:nth-child(2n){border-right:0}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-kpi:nth-last-child(-n+2){border-bottom:0}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-tabs{width:100%;display:flex}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-tab{flex:1 1 auto;justify-content:center;height:30px;padding:0 6px;font-size:11.5px}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-toolbar{padding:10px;margin:0 0 10px;gap:8px;border:1px solid var(--ds-border,var(--bd));border-radius:var(--ds-r-box,10px);background:var(--ds-surface-2,color-mix(in srgb,var(--tx) 3%,var(--card)))}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-toolbar .aep-search{max-width:none;flex:1 1 100%;min-height:40px;height:40px}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-toolbar .aep-search input{min-height:38px;height:38px;font-size:16px}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-q-clear{width:30px;height:30px;flex-basis:30px;font-size:18px}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-tb-right{width:100%;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 8px}
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .gpp-compare-btn{min-height:38px;height:38px;padding:0 12px}
+}
+@media (max-width:480px){
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .aep-clients-table td.gpp-c-name,
+  html body :is(#aep-drawer,.ep-clients-page,.aep-inline-clients) .aep-clients-table td.gpp-c-status{grid-column:1/-1;justify-self:start}
+}
+
+

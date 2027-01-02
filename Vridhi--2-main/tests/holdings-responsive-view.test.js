@@ -155,6 +155,7 @@ test('hold() and holdRows() exclude redundant top tabs, hp-gf-* classes, and Est
   assert.ok(!holdRowsFn.includes('hp-gf-') && !holdRowsFn.includes('Est. at age'), 'Legacy hp-gf-* classes and Est. at age removed from holdRows()');
   assert.ok(holdFn.includes('<div class="hp-head"><button type="button" class="p hp-add" id="add">'), 'Prominent + Add holding CTA rendered in .hp-head');
   assert.ok(holdFn.includes('class="hp-head-badge"') && holdFn.includes('<h1>Portfolio Holdings</h1>') && holdFn.includes('Wealth Management &amp; Assets'), 'Icon badge, title, and subtitle rendered in .hp-head-left');
+  assert.ok(holdFn.includes('<circle cx="12" cy="12" r="9"/><path d="M8.5 7.2h7"/><path d="M8.5 10.2h7"/><path d="M8.5 13.2h2c4.4 0 4.4-6 0-6"/><path d="M8.5 13.2l4.8 4.3"/>') && !holdFn.includes('M15 9.3'), 'Portfolio Holdings circle badge renders Rupee (₹) icon instead of dollar ($)');
   assert.ok(holdFn.includes('hp-head-right') && holdFn.includes('gppDashClient'), 'Inline client switcher rendered in .hp-head-right');
   assert.ok(rpUiJs.includes('UI.tab === "Holdings"') && rpUiJs.includes('#m .hp-head'), 'fhpBar hides #fhp bar on Holdings when unified header renders client switcher');
 });

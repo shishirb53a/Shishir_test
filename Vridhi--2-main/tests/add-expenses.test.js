@@ -27,11 +27,11 @@ function test(name, fn) {
 console.log('Running Add Expenses Left-Menu & Module tests...');
 
 test('asset registration, CSP cleanliness, CSS brace balance, and cache-busting', () => {
-  assert.ok(html.includes('modules/expenses/add-expenses.css?v=6'), 'index.html loads add-expenses.css?v=6');
-  assert.ok(html.includes('modules/expenses/add-expenses.js?v=8'), 'index.html loads add-expenses.js?v=8');
-  assert.ok(html.includes('modules/app-core/app.js?v=210'), 'index.html bumps app.js to v=210');
+  assert.ok(html.includes('modules/expenses/add-expenses.css?v=7'), 'index.html loads add-expenses.css?v=7');
+  assert.ok(html.includes('modules/expenses/add-expenses.js?v=10'), 'index.html loads add-expenses.js?v=10');
+  assert.ok(html.includes('modules/app-core/app.js?v=211'), 'index.html bumps app.js to v=211');
   assert.ok(html.includes('modules/app-shell/mobile-drawer.css?v=8'), 'index.html bumps mobile-drawer.css to v=8');
-  assert.ok(html.includes('modules/app-shell/mobile-drawer.js?v=9'), 'index.html bumps mobile-drawer.js to v=9');
+  assert.ok(html.includes('modules/app-shell/mobile-drawer.js?v=10'), 'index.html bumps mobile-drawer.js to v=10');
   assert.ok(html.includes('modules/nav-sidebar/nav-sidebar.css?v=5'), 'index.html bumps nav-sidebar.css to v=5');
   assert.ok(html.includes('modules/nav-sidebar/nav-sidebar.js?v=3'), 'index.html bumps nav-sidebar.js to v=3');
   assert.ok(sw.includes("CACHE_NAME = 'vriddhi-shell-v23'"), 'sw.js bumps CACHE_NAME to vriddhi-shell-v23');
@@ -421,16 +421,21 @@ function makeDomHarness(opts = {}) {
   return { doc, win, ctx, store, toasts };
 }
 
-test('Add Expenses appears in left navigation directly after Policies and before Settings', () => {
+test('Expense Planner appears in left navigation directly after Policies and before Settings with Add Expenses and Clients', () => {
   const h = makeDomHarness({ prod: true });
   const groups = h.win.VRMobileDrawer.getGroups();
   assert.deepStrictEqual(
     Array.from(groups.map(g => g.label)),
-    ['Goal Planner', 'Retirement Planner', 'Stress Test', 'Policies', 'Add Expenses', 'Settings'],
-    'Add Expenses sits immediately below Policies and above Settings'
+    ['Goal Planner', 'Retirement Planner', 'Stress Test', 'Policies', 'Expense Planner', 'Settings'],
+    'Expense Planner sits immediately below Policies and above Settings'
   );
-  const expGrp = groups.find(g => g.id === 'add-expenses');
-  assert.strictEqual(expGrp.directId, 'exp:add');
+  const expGrp = groups.find(g => g.id === 'expense-planner');
+  assert.ok(expGrp && !expGrp.directId, 'Expense Planner is an expandable accordion group');
+  assert.deepStrictEqual(
+    Array.from(expGrp.items, it => [it.id, it.label]),
+    [['exp:add', 'Add Expenses'], ['exp:clients', 'Clients']],
+    'Clients appears directly below Add Expenses under Expense Planner'
+  );
 });
 
 test('Pre-login / locked state hides left navigation chrome and denies protected groups', () => {
@@ -441,7 +446,7 @@ test('Pre-login / locked state hides left navigation chrome and denies protected
   assert.strictEqual(h.doc.getElementById('vr-mob-menu-btn').hidden, true, 'Mobile menu button stays hidden on locked screen');
 });
 
-test('Selecting Add Expenses highlights only Add Expenses, collapses Goal Planner, and updates breadcrumb', () => {
+test('Selecting Expense Planner sub-items highlights active item, collapses Goal Planner, and updates breadcrumbs', () => {
   const h = makeDomHarness({ width: 1280, prod: true });
   h.ctx.render();
 
@@ -449,25 +454,42 @@ test('Selecting Add Expenses highlights only Add Expenses, collapses Goal Planne
   const goalPanel = side.querySelector('#vr-side-pnl-goal');
   assert.strictEqual(goalPanel.hidden, false, 'Goal Planner starts open when on Holdings');
 
+  const accBtn = side.querySelector('[data-side-acc="expense-planner"]');
+  assert.ok(accBtn, 'Desktop sidebar renders Expense Planner accordion trigger');
+  accBtn.click();
   const expBtn = side.querySelector('[data-side-nav="exp:add"]');
-  assert.ok(expBtn, 'Desktop sidebar renders Add Expenses direct button');
+  assert.ok(expBtn, 'Desktop sidebar renders Add Expenses sub-item inside Expense Planner');
   expBtn.click();
   h.win.VRNavSidebar.refresh();
 
   assert.strictEqual(h.ctx.UI.tab, 'Add Expenses');
+  assert.strictEqual(h.win.VRAddExpenses.getView(), 'add');
   assert.strictEqual(h.win.VRMobileDrawer.getRoute().id, 'exp:add');
-  assert.strictEqual(side.querySelector('[data-side-nav="exp:add"]').getAttribute('aria-current'), 'page', 'Add Expenses button marked active');
+  assert.strictEqual(side.querySelector('[data-side-nav="exp:add"]').getAttribute('aria-current'), 'page', 'Add Expenses item marked active');
   assert.strictEqual(side.querySelectorAll('[aria-current="page"]').length, 1, 'Only Add Expenses is marked active');
-  assert.strictEqual(side.querySelector('#vr-side-pnl-goal').hidden, true, 'Goal Planner accordion collapses when Add Expenses is selected');
-  assert.ok(h.doc.getElementById('vr-side-bc').textContent.includes('Add Expenses'), 'Breadcrumb shows Add Expenses');
+  assert.strictEqual(side.querySelector('#vr-side-pnl-goal').hidden, true, 'Goal Planner accordion collapses when Expense Planner is selected');
+  assert.ok(h.doc.getElementById('vr-side-bc').textContent.includes('Expense Planner') && h.doc.getElementById('vr-side-bc').textContent.includes('Add Expenses'), 'Breadcrumb shows Expense Planner › Add Expenses');
+
+  // Switch to Expense Planner -> Clients sub-item
+  const cliBtn = side.querySelector('[data-side-nav="exp:clients"]');
+  assert.ok(cliBtn, 'Desktop sidebar renders Clients sub-item inside Expense Planner');
+  cliBtn.click();
+  h.win.VRNavSidebar.refresh();
+  assert.strictEqual(h.win.VRAddExpenses.getView(), 'clients');
+  assert.strictEqual(h.win.VRMobileDrawer.getRoute().id, 'exp:clients');
+  assert.ok(h.doc.getElementById('ep-clients-pg'), 'Renders inline Expense Clients page inside #m');
+  assert.ok(h.doc.getElementById('vr-side-bc').textContent.includes('Clients'), 'Breadcrumb updates to Expense Planner › Clients');
 
   // Mobile drawer highlight & auto-close
   h.win.innerWidth = 375;
   h.ctx.UI.tab = 'Holdings';
   h.ctx.render();
   h.win.VRMobileDrawer.open();
+  const mobAcc = h.doc.querySelector('#vr-drawer [data-vr-acc="expense-planner"]');
+  assert.ok(mobAcc, 'Mobile drawer renders Expense Planner accordion trigger');
+  mobAcc.click();
   const mobExpBtn = h.doc.querySelector('#vr-drawer [data-vr-nav="exp:add"]');
-  assert.ok(mobExpBtn && mobExpBtn.classList.contains('vr-acc-direct'), 'Mobile drawer renders direct Add Expenses button');
+  assert.ok(mobExpBtn, 'Mobile drawer renders Add Expenses sub-item');
   mobExpBtn.click();
   assert.strictEqual(h.ctx.UI.tab, 'Add Expenses');
   assert.ok(!h.doc.documentElement.classList.contains('vr-drawer-open'), 'Mobile drawer auto-closes on click');
@@ -558,7 +580,9 @@ test('Add Expenses CRUD, live Monthly/Annual calculation, filters, and read-only
   assert.strictEqual(h.doc.getElementById('ae-kpi-count').textContent, '1');
   assert.strictEqual(h.doc.getElementById('ae-kpi-annual').textContent, '₹ 3,00,000');
   assert.strictEqual(h.doc.getElementById('ae-kpi-monthly').textContent, '₹ 25,000');
-  assert.ok(h.doc.querySelector('#add-exp-pg .rph.ae-head'), 'Uses standard .rph page header');
+  assert.ok(h.doc.querySelector('#add-exp-pg .hp-head.ae-head'), 'Uses Holdings-style .hp-head page header');
+  assert.ok(h.doc.querySelector('#add-exp-pg .hp-head-badge'), 'Uses Holdings-style .hp-head-badge icon');
+  assert.ok(h.doc.querySelector('#add-exp-pg .hp-head-right .dz-client .gpp-client-trigger'), 'Uses Holdings/Goal Planner .dz-client pill switcher');
   assert.ok(h.doc.querySelector('#add-exp-pg .rpk-c.ae-kpi'), 'Uses standard .rpk-c KPI cards');
   assert.ok(h.doc.querySelector('#add-exp-pg .card.ae-card'), 'Uses standard .card workspace container');
   assert.ok(h.doc.querySelector('#add-exp-pg .tw.ae-tw table.ut.ae-t'), 'Uses standard .tw and table.ut financial table classes');
@@ -775,7 +799,7 @@ test('Client-driven expense profiles migrate legacy data, isolate clients, suppo
   assert.ok(h.win.VRAddExpenses.getCustomCategories().includes('Clubs'), 'Migrates legacy custom categories');
   assert.strictEqual(h.doc.getElementById('ae-kpi-annual').textContent, '₹ 24,000', 'Migrates legacy expense items accurately');
 
-  // 2. Header client trigger opens slide-over drawer #aep-drawer
+  // 2. Header client trigger opens wide Goal Planner-style drawer #aep-drawer (no standalone close button)
   const trigger = h.doc.getElementById('aep-sel');
   assert.ok(trigger, 'Header renders client switcher trigger #aep-sel');
   assert.strictEqual(trigger.getAttribute('aria-expanded'), 'false');
@@ -783,20 +807,23 @@ test('Client-driven expense profiles migrate legacy data, isolate clients, suppo
   const overlay = h.doc.getElementById('aep-drawer-overlay');
   assert.strictEqual(overlay.hidden, false, 'Clicking client trigger opens drawer overlay');
   assert.strictEqual(h.doc.getElementById('aep-sel').getAttribute('aria-expanded'), 'true');
+  assert.ok(h.doc.getElementById('aep-drawer').classList.contains('gpp-drawer-wide'), 'Expense client drawer matches Goal Planner wide drawer');
+  assert.strictEqual(h.doc.querySelector('#aep-drawer .aep-close-btn'), null, 'No extra standalone close button in #aep-drawer');
+  assert.strictEqual(h.doc.querySelector('#aep-drawer .aep-c-sub'), null, 'No extra source subtitle under client names');
+  assert.ok(h.doc.querySelector('#aep-drawer details.gpp-kebab'), 'Row actions use Goal Planner kebab menu');
 
   // Last remaining client cannot be deleted
   const cantDel = h.win.VRAddExpenses.deleteClient(initialClients[0].id);
   assert.strictEqual(cantDel.ok, false, 'Cannot delete the only remaining client');
 
-  // 3. Add client via dialog with planner quick-pick suggestions
+  // 3. Add client via Goal Planner-parity dialog (no planner quick-picks or default-expenses checkbox)
   h.doc.getElementById('aep-add-client-btn').click();
   const dg = h.doc.getElementById('dg');
   assert.strictEqual(dg.open, true, 'Add Client opens dialog');
-  const pickBtn = dg.querySelector('[data-aep-pick="Sharma Family"]');
-  assert.ok(pickBtn, 'Add Client dialog displays Goal/Retirement Planner client suggestions');
-  assert.strictEqual(dg.querySelector('[data-aep-pick="Verma Household"]'), null, 'Already-added client is omitted from suggestions');
-  pickBtn.click();
-  assert.strictEqual(h.doc.getElementById('aep-f-name').value, 'Sharma Family');
+  assert.strictEqual(dg.querySelector('[data-aep-pick]'), null, 'Planner quick-pick suggestions removed');
+  assert.strictEqual(dg.querySelector('.aep-suggest'), null, 'Planner suggestions container removed');
+  assert.strictEqual(dg.querySelector('#aep-f-seed'), null, 'Default-expenses checkbox removed from Add Client dialog');
+  h.doc.getElementById('aep-f-name').value = 'Sharma Family';
   h.doc.getElementById('aep-client-form')._listeners.submit.forEach(fn => fn({ preventDefault() {} }));
   assert.strictEqual(dg.open, false);
 
@@ -875,6 +902,71 @@ test('Client-driven expense profiles migrate legacy data, isolate clients, suppo
   assert.strictEqual(h.win.VRAddExpenses.switchClient(active2.id), true, 'Read-only user can switch clients transiently');
   assert.strictEqual(h.win.VRAddExpenses.getActiveClient().id, active2.id);
   h.win.VRAddExpenses.closeClientsDrawer();
+});
+
+test('Expense Planner -> Clients inline view supports KPIs, status tabs, sorting, details expand, reset, and zero Filters/Hide toggle', () => {
+  const h = makeDomHarness({ prod: true });
+  h.ctx.UI.tab = 'Add Expenses';
+  h.ctx.render();
+
+  const c1 = h.win.VRAddExpenses.getActiveClient();
+  const c2 = h.win.VRAddExpenses.addClient('Zeta Empty', { seedDefaults: false });
+  assert.strictEqual(c2.ok, true);
+  const c3 = h.win.VRAddExpenses.addClient('Alpha Budget', { seedDefaults: true, source: 'goal' });
+  assert.strictEqual(c3.ok, true);
+
+  h.win.VRAddExpenses.openView('clients');
+  const pg = h.doc.getElementById('ep-clients-pg');
+  assert.ok(pg, 'Inline Expense Clients page renders');
+  assert.ok(!pg.querySelector('.gpp-mob-flt'), 'No Filters/Hide toggle button on Expense Clients');
+  assert.ok(pg.querySelector('.gpp-kpis'), 'Renders compact 4-metric KPI strip');
+  assert.strictEqual(pg.querySelectorAll('.gpp-kpi').length, 4);
+  assert.strictEqual(pg.querySelectorAll('tr.aep-row').length, 3, 'Shows all 3 clients initially');
+
+  // Status tab filtering
+  pg.querySelector('[data-aep="st:empty"]').click();
+  assert.strictEqual(h.doc.getElementById('ep-clients-pg').querySelectorAll('tr.aep-row').length, 1, 'Empty tab filters to 1 empty client');
+  h.doc.getElementById('ep-clients-pg').querySelector('[data-aep="st:with"]').click();
+  assert.strictEqual(h.doc.getElementById('ep-clients-pg').querySelectorAll('tr.aep-row').length, 2, 'With expenses tab filters to 2 clients');
+  h.doc.getElementById('ep-clients-pg').querySelector('[data-aep="st:all"]').click();
+
+  // Search + Reset empty state
+  const searchIn = h.doc.getElementById('ep-c-search');
+  searchIn.value = 'zz-no-match';
+  h.doc.getElementById('m')._listeners.input.forEach(fn => fn({ target: searchIn }));
+  assert.ok(h.doc.getElementById('ep-clients-pg').querySelector('[data-aep="fltreset"]'), 'Zero-match state renders Reset button');
+  h.doc.getElementById('ep-clients-pg').querySelector('[data-aep="fltreset"]').click();
+  assert.strictEqual(h.doc.getElementById('ep-clients-pg').querySelectorAll('tr.aep-row').length, 3, 'Reset restores all clients');
+
+  // Sorting asc -> desc -> default
+  h.doc.getElementById('ep-clients-pg').querySelector('[data-aep="sort:name"]').click();
+  let rows = h.doc.getElementById('ep-clients-pg').querySelectorAll('tr.aep-row');
+  assert.ok(rows[0].textContent.includes('Alpha Budget'), 'Ascending name sort puts Alpha Budget first');
+  h.doc.getElementById('ep-clients-pg').querySelector('[data-aep="sort:name"]').click();
+  rows = h.doc.getElementById('ep-clients-pg').querySelectorAll('tr.aep-row');
+  assert.ok(rows[0].textContent.includes('Zeta Empty'), 'Descending name sort puts Zeta Empty first');
+  h.doc.getElementById('ep-clients-pg').querySelector('[data-aep="sort:name"]').click();
+  assert.strictEqual(h.doc.getElementById('ep-clients-pg').querySelector('[data-aep="sort:name"]').classList.contains('is-asc'), false, 'Third click clears sort');
+
+  // Details row expand toggle
+  h.doc.getElementById('ep-clients-pg').querySelector('[data-aep="det:' + c1.id + '"]').click();
+  assert.ok(h.doc.getElementById('ep-clients-pg').querySelector('[data-aep-detail="' + c1.id + '"]'), 'Eye icon expands client detail row');
+
+  // Read-only allowlist includes new non-mutating controls
+  assert.ok(
+    appJs.includes('[data-aep^="sort:"]') &&
+    appJs.includes('[data-aep^="st:"]') &&
+    appJs.includes('[data-aep^="det:"]') &&
+    appJs.includes('[data-aep="qclear"]') &&
+    appJs.includes('[data-aep="fltreset"]') &&
+    appJs.includes('[data-aep-sel-all]'),
+    'app.js read-only allowlist permits sort, status tab, details, clear, reset, and select-all controls'
+  );
+  // Clicking client name switches active client and navigates to Add Expenses view
+  h.doc.getElementById('ep-clients-pg').querySelector('[data-aep="switch:' + c2.client.id + '"]').click();
+  assert.strictEqual(h.win.VRAddExpenses.getView(), 'add', 'Clicking client row switches into Add Expenses workspace');
+  assert.strictEqual(h.win.VRAddExpenses.getActiveClient().id, c2.client.id);
+  assert.ok(h.doc.getElementById('add-exp-pg'));
 });
 
 console.log(`\nAll ${passed}/${passed} Add Expenses tests passed.`);

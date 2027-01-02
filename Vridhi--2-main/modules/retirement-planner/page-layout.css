@@ -1,6 +1,7 @@
 
 /* Retirement planner screen: one clean column, compact sub tabs like Goal Planner */
 html body .fh-page{display:flex;flex-direction:column;gap:12px;grid-template-columns:none;max-width:1100px;margin:0 auto}
+html body .fh-page.rp-clients-page{max-width:none;width:100%;margin:0;gap:8px}
 html body .fh-page>.card,html body .fh-page .hz-sec{margin:0}
 html body #dsh.fh-dsh{margin:0}
 html body .fh-page .rpb{display:inline-flex;align-self:flex-start;flex-wrap:wrap;max-width:100%;margin:0}

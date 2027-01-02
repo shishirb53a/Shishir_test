@@ -13,7 +13,7 @@ const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 // 1. Portfolio Holdings heading is programmatically focusable and app.js cache-buster is updated
 assert.ok(appSrc.includes('<div class="hp-ttl"><h1>Portfolio Holdings</h1>'),
   'Portfolio Holdings heading markup preserved for existing layout tests');
-assert.ok(html.includes('modules/app-core/app.js?v=210'), 'index.html bumps app.js cache-buster');
+assert.ok(html.includes('modules/app-core/app.js?v=211'), 'index.html bumps app.js cache-buster');
 
 // 2. Extract and execute the real confirmBox() function
 const cbMatch = appSrc.match(/function confirmBox\(msg,go\)\{[^\n]+\}/);

@@ -199,7 +199,13 @@
       return { id: "pol:list", group: "policy", title: "Policies \u00B7 My policies", crumbs: ["Policies", "My policies"] };
     }
     if (tab === "Add Expenses") {
-      return { id: "exp:add", group: "add-expenses", title: "Add Expenses", crumbs: ["Add Expenses"] };
+      var expView = (window.VRAddExpenses && typeof window.VRAddExpenses.getView === "function")
+        ? window.VRAddExpenses.getView()
+        : "add";
+      if (expView === "clients") {
+        return { id: "exp:clients", group: "expense-planner", title: "Expense Planner \u00B7 Clients", crumbs: ["Expense Planner", "Clients"] };
+      }
+      return { id: "exp:add", group: "expense-planner", title: "Expense Planner \u00B7 Add Expenses", crumbs: ["Expense Planner", "Add Expenses"] };
     }
     if (tab === "Settings") {
       var stLabels = { plan: "Plan", reports: "Reports", appearance: "Appearance", data: "Data & backup" };
@@ -283,12 +289,12 @@
 
     if (dataOk && hasModule("Add Expenses") && canAccess("Add Expenses")) {
       groups.push({
-        id: "add-expenses",
-        label: "Add Expenses",
+        id: "expense-planner",
+        label: "Expense Planner",
         icon: ICONS.expenses,
-        directId: "exp:add",
         items: [
-          { id: "exp:add", label: "Add Expenses" }
+          { id: "exp:add", label: "Add Expenses" },
+          { id: "exp:clients", label: "Clients" }
         ]
       });
     }
@@ -781,7 +787,16 @@
         if (navPol) { navPol.click(); return; }
       }
       if (kind === "exp") {
-        openGroup = "add-expenses";
+        openGroup = "expense-planner";
+        var nextExpView = val === "clients" ? "clients" : "add";
+        if (window.VRAddExpenses) {
+          if (typeof window.VRAddExpenses.setView === "function") {
+            window.VRAddExpenses.setView(nextExpView);
+          }
+          if (typeof window.VRAddExpenses.closeClientsDrawer === "function") {
+            window.VRAddExpenses.closeClientsDrawer(true);
+          }
+        }
         var uiObj = null;
         try { if (typeof UI !== "undefined" && UI) uiObj = UI; } catch (e) {}
         if (!uiObj && typeof window !== "undefined" && window.UI) uiObj = window.UI;

@@ -84,8 +84,13 @@
   var toolsOpen = false;
   var boundMain = null;
 
+  var activeView = "add";
   var drawerOpen = false;
   var drawerQuery = "";
+  var clientSortKey = "";
+  var clientSortDir = "";
+  var clientStatusFilter = "all";
+  var openDetailIds = Object.create(null);
   var cmpMode = false;
   var cmpSel = [];
   var boundPortal = null;
@@ -106,16 +111,19 @@
   var ICON_ADD = ic(18, "2.2", '<path d="M12 5v14M5 12h14"/>');
   var ICON_EDIT = ic(16, "1.8", '<path d="m15 5 4 4"/><path d="M4 20l4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16l-1 4Z"/>');
   var ICON_DEL = ic(16, "1.8", '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/>');
-  var ICON_DUP = ic(16, "1.8", '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>');
+  var ICON_OPEN = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>';
+  var ICON_DUP = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+  var ICON_EYE = ic(16, "1.8", '<path d="M2.5 12s3.5-7 9.5-7 9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7Z"/><circle cx="12" cy="12" r="3"/>');
+  var ICON_SORT = '<svg class="gpp-sort-ico" viewBox="0 0 12 12" fill="none" aria-hidden="true" focusable="false"><path class="gpp-sa-u" d="M3 5l3-3 3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path class="gpp-sa-d" d="M3 7l3 3 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var ICON_SEARCH = ic(15, "2", '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>');
   var ICON_GROUP = ic(16, "1.85", '<path d="M12 3 3 8l9 5 9-5-9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 17l9 5 9-5"/>');
   var ICON_EXPAND = ic(16, "1.85", '<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M21 16v3a2 2 0 0 1-2 2h-3"/>');
   var ICON_COLLAPSE = ic(16, "1.85", '<path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M16 3v3a2 2 0 0 0 2 2h3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/>');
   var ICON_CATS = ic(16, "1.85", '<path d="M4 6h16M4 12h16M4 18h10"/>');
   var ICON_CSV = ic(16, "1.85", '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>');
-  var ICON_MORE = ic(18, "2", '<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>');
-  var ICON_USERS = ic(20, "1.8", '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>');
-  var ICON_CLOSE = ic(18, "2", '<path d="M18 6 6 18M6 6l12 12"/>');
+  var ICON_MORE = ic(16, "1.9", '<circle cx="12" cy="5" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.4" fill="currentColor" stroke="none"/>');
+  var ICON_USERS = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"></path></svg>';
+  var ICON_HEAD_BADGE = '<span class="hp-head-badge" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 7.2h7"/><path d="M8.5 10.2h7"/><path d="M8.5 13.2h2c4.4 0 4.4-6 0-6"/><path d="M8.5 13.2l4.8 4.3"/></svg></span>';
   var ICON_COMPARE = ic(15, "1.85", '<path d="M8 4H4v16h4M16 4h4v16h-4M9 8h6M9 12h6M9 16h6"/>');
   var ICON_CHEVRON = '<svg class="client-chevron" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 6 5 5 5-5"/></svg>';
 
@@ -677,36 +685,6 @@
     return act && hasOwn(st.profiles, act) ? buildClientSummary(st.profiles[act], act) : null;
   }
 
-  function availablePlannerClients() {
-    var existing = Object.create(null);
-    getClients().forEach(function (c) { existing[c.name.toLowerCase()] = true; });
-    var byKey = Object.create(null);
-    var out = [];
-
-    function collect(fn, label) {
-      if (typeof fn !== "function") return;
-      var arr = null;
-      try { arr = fn(); } catch (e) { arr = null; }
-      if (!Array.isArray(arr)) return;
-      for (var i = 0; i < arr.length; i++) {
-        var name = normalizeClientName(arr[i] && arr[i].name);
-        if (!name) continue;
-        var key = name.toLowerCase();
-        if (existing[key]) continue;
-        if (!byKey[key]) {
-          byKey[key] = { name: name, sources: [label] };
-          out.push(byKey[key]);
-        } else if (byKey[key].sources.indexOf(label) < 0) {
-          byKey[key].sources.push(label);
-        }
-      }
-    }
-
-    collect(window.gppClientList, "Goal Planner");
-    collect(window.fhpClientList, "Retirement Planner");
-    return out;
-  }
-
   function nameTaken(name, profiles, excludeId) {
     var target = name.toLowerCase();
     return Object.keys(profiles).some(function (id) {
@@ -954,13 +932,15 @@
     );
   }
 
-  function clientTriggerHTML(id, label) {
+  function clientTriggerHTML(id, label, isDrawerTrigger) {
     var display = label || "Primary Household";
+    var triggerAttr = isDrawerTrigger === false ? 'data-aep="toadd"' : 'data-aep-drawer-trigger="1"';
+    var expandedAttr = isDrawerTrigger === false ? "" : (' aria-expanded="' + String(!!drawerOpen) + '" aria-controls="aep-drawer"');
     return (
-      '<div class="dz-client ae-client-wrap">' +
+      '<div class="dz-client">' +
         '<span class="dz-client-l">Client</span>' +
-        '<button type="button" class="client-trigger ae-client-trigger" id="' + esc(id) + '" data-aep-drawer-trigger="1" aria-expanded="' + String(!!drawerOpen) + '" aria-controls="aep-drawer" title="Switch or manage expense clients — ' + esc(display) + '">' +
-          '<span class="client-trigger-value ae-client-val">' + esc(display) + "</span>" +
+        '<button type="button" class="client-trigger gpp-client-trigger"' + (id ? (' id="' + esc(id) + '"') : "") + " " + triggerAttr + expandedAttr + ' title="' + esc(display) + '">' +
+          '<span class="client-trigger-value">' + esc(display) + "</span>" +
           ICON_CHEVRON +
         "</button>" +
       "</div>"
@@ -1146,14 +1126,17 @@
     var grpPressed = isGrouped();
     return (
       '<section id="add-exp-pg" aria-labelledby="ae-title">' +
-        '<div class="rph ae-head">' +
-          '<div class="ae-head-copy">' +
-            '<h1 id="ae-title">Add Expenses</h1>' +
-            '<p class="mu">Household expenses for <b id="ae-active-client-name">' + esc(clientName) + "</b> \u00B7 Amounts in &#8377;.</p>" +
+        '<div class="hp-head ae-head">' +
+          '<button type="button" class="p hp-add ae-add-btn" id="ae-add-btn" data-ae-add="1"' + disAttr + "><span>+ Add Expense</span></button>" +
+          '<div class="hp-head-left">' +
+            ICON_HEAD_BADGE +
+            '<div class="hp-ttl">' +
+              '<h1 id="ae-title">Add Expenses</h1>' +
+              '<p>Household expenses for <b id="ae-active-client-name">' + esc(clientName) + "</b> \u00B7 Amounts in &#8377;.</p>" +
+            "</div>" +
           "</div>" +
-          '<div class="rpr ae-head-acts">' +
-            clientTriggerHTML("aep-sel", clientName) +
-            '<button type="button" class="p hp-add ae-add-btn" id="ae-add-btn" data-ae-add="1"' + disAttr + ">" + ICON_ADD + "<span>Add Expense</span></button>" +
+          '<div class="hp-head-right">' +
+            clientTriggerHTML("aep-sel", clientName, true) +
           "</div>" +
         "</div>" +
         (!writable ? '<p class="ae-ro-note" role="status">This account has read-only access. Existing clients and expenses can be viewed, switched, filtered, and exported.</p>' : "") +
@@ -1208,6 +1191,149 @@
     );
   }
 
+  function notifyNavRefresh() {
+    try {
+      if (window.VRMobileDrawer && typeof window.VRMobileDrawer.refresh === "function") window.VRMobileDrawer.refresh();
+      if (window.VRNavSidebar && typeof window.VRNavSidebar.refresh === "function") window.VRNavSidebar.refresh();
+    } catch (e) {}
+  }
+
+  function clientStatusOf(c) {
+    return (c && c.itemCount > 0) ? "with" : "empty";
+  }
+
+  function formatShortDate(ts) {
+    if (!ts) return "\u2014";
+    var d = new Date(ts);
+    if (isNaN(d.getTime())) return "\u2014";
+    var months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    return d.getDate() + " " + months[d.getMonth()] + " " + d.getFullYear();
+  }
+
+  function sortClientsList(list) {
+    if (!clientSortKey || !clientSortDir) return list;
+    var dir = clientSortDir === "desc" ? -1 : 1;
+    var key = clientSortKey;
+    return list.slice().sort(function (a, b) {
+      if (key === "name") {
+        var an = String(a.name || "").toLowerCase();
+        var bn = String(b.name || "").toLowerCase();
+        return an > bn ? dir : an < bn ? -dir : 0;
+      }
+      if (key === "status") {
+        var ar = clientStatusOf(a) === "with" ? 0 : 1;
+        var br = clientStatusOf(b) === "with" ? 0 : 1;
+        if (ar !== br) return (ar - br) * dir;
+      } else if (key === "topCategory") {
+        var ac = String(a.topCategory || "").toLowerCase();
+        var bc = String(b.topCategory || "").toLowerCase();
+        if (!ac && bc) return 1;
+        if (ac && !bc) return -1;
+        if (ac !== bc) return ac > bc ? dir : -dir;
+      } else {
+        var av = key === "annual" ? Number(a.totalAnnual) : key === "monthly" ? Number(a.avgMonthly) : Number(a.itemCount);
+        var bv = key === "annual" ? Number(b.totalAnnual) : key === "monthly" ? Number(b.avgMonthly) : Number(b.itemCount);
+        var aEmpty = !isFinite(av) || (a.itemCount === 0 && key !== "items");
+        var bEmpty = !isFinite(bv) || (b.itemCount === 0 && key !== "items");
+        if (aEmpty && !bEmpty) return 1;
+        if (!aEmpty && bEmpty) return -1;
+        if (av !== bv) return (av - bv) * dir;
+      }
+      var fa = String(a.name || "").toLowerCase();
+      var fb = String(b.name || "").toLowerCase();
+      return fa > fb ? 1 : fa < fb ? -1 : 0;
+    });
+  }
+
+  function clientSortThHTML(key, label, cls) {
+    var active = clientSortKey === key && (clientSortDir === "asc" || clientSortDir === "desc");
+    var ariaSort = active ? (clientSortDir === "asc" ? "ascending" : "descending") : "none";
+    var stateCls = active ? (" is-" + clientSortDir) : "";
+    return (
+      "<th scope=\"col\"" + (cls ? ' class="' + cls + '"' : "") + ' aria-sort="' + ariaSort + '">' +
+        '<button type="button" class="gpp-sort-btn' + stateCls + '" data-aep="sort:' + esc(key) + '">' +
+          "<span>" + esc(label) + "</span>" + ICON_SORT +
+        "</button>" +
+      "</th>"
+    );
+  }
+
+  function computeClientBookStats(clients) {
+    var total = clients.length;
+    var withCount = 0;
+    var emptyCount = 0;
+    var totalAnnual = 0;
+    var totalMonthlyWith = 0;
+    for (var i = 0; i < total; i++) {
+      var c = clients[i];
+      if (c.itemCount > 0) {
+        withCount++;
+        totalAnnual += Number(c.totalAnnual) || 0;
+        totalMonthlyWith += Number(c.avgMonthly) || 0;
+      } else {
+        emptyCount++;
+      }
+    }
+    return {
+      total: total,
+      withCount: withCount,
+      emptyCount: emptyCount,
+      totalAnnual: Math.round(totalAnnual),
+      avgMonthly: withCount ? Math.round(totalMonthlyWith / withCount) : 0
+    };
+  }
+
+  function clientKpiStripHTML(stats) {
+    if (!stats.total) return "";
+    return (
+      '<div class="gpp-kpis" aria-label="Expense client book summary">' +
+        '<div class="gpp-kpi"><span class="gpp-kpi-l">Clients</span><b class="gpp-kpi-v">' + stats.total + "</b></div>" +
+        '<div class="gpp-kpi"><span class="gpp-kpi-l">Budgeted</span><b class="gpp-kpi-v' + (stats.withCount ? " is-ok" : "") + '">' + stats.withCount + '</b><span class="gpp-kpi-s">\u00B7 ' + stats.emptyCount + " empty</span></div>" +
+        '<div class="gpp-kpi"><span class="gpp-kpi-l">Total annual</span><b class="gpp-kpi-v">' + esc(formatInr(stats.totalAnnual)) + "</b></div>" +
+        '<div class="gpp-kpi"><span class="gpp-kpi-l">Avg monthly</span><b class="gpp-kpi-v">' + esc(formatInr(stats.avgMonthly)) + "</b></div>" +
+      "</div>"
+    );
+  }
+
+  function clientStatusTabsHTML(stats) {
+    var tabs = [
+      { id: "all", label: "All", count: stats.total },
+      { id: "with", label: "With expenses", count: stats.withCount },
+      { id: "empty", label: "Empty", count: stats.emptyCount }
+    ];
+    return (
+      '<div class="gpp-tabs" role="tablist" aria-label="Filter clients by status">' +
+        tabs.map(function (t) {
+          var on = clientStatusFilter === t.id;
+          return (
+            '<button type="button" role="tab" aria-selected="' + String(on) + '" class="gpp-tab' + (on ? " is-on" : "") + '" data-aep="st:' + t.id + '">' +
+              "<span>" + esc(t.label) + '</span><span class="gpp-tab-c">' + t.count + "</span>" +
+            "</button>"
+          );
+        }).join("") +
+      "</div>"
+    );
+  }
+
+  function clientDetailGridHTML(c) {
+    var share = c.totalAnnual > 0 ? c.topShare.toFixed(1) + "%" : "0.0%";
+    function cell(lbl, val) {
+      return "<div><small>" + esc(lbl) + "</small><b>" + esc(val) + "</b></div>";
+    }
+    return (
+      '<div class="gpp-detail-grid">' +
+        cell("Annual outflow", formatInr(c.totalAnnual)) +
+        cell("Avg. monthly", formatInr(c.avgMonthly)) +
+        cell("Expense items", String(c.itemCount)) +
+        cell("Categories used", String(c.categoryCount)) +
+        cell("Top category", c.topCategory || "\u2014") +
+        cell("Top category share", share) +
+        cell("Custom categories", String(c.customCategoryCount || 0)) +
+        cell("Last updated", formatShortDate(c.updated)) +
+      "</div>"
+    );
+  }
+
   function renderDrawerCompareHTML(allClients) {
     var selected = cmpSel.map(function (id) {
       return allClients.find(function (c) { return c.id === id; });
@@ -1225,7 +1351,7 @@
       ["Top Category Share", function (c) { return c.totalAnnual > 0 ? c.topShare.toFixed(1) + "%" : "0.0%"; }, function (c) { return c.topShare; }, ""]
     ];
     var head = selected.map(function (c) {
-      return '<th scope="col"><span class="aep-cmp-name">' + esc(c.name) + "</span>" + (c.active ? '<div class="aep-cmp-sub">Active</div>' : "") + "</th>";
+      return '<th scope="col"><span class="gpp-cmp-name aep-cmp-name">' + esc(c.name) + "</span>" + (c.active ? '<span class="fhp-chip fhp-act">Active</span>' : "") + "</th>";
     }).join("");
     var body = defs.map(function (d) {
       var vals = d[2] ? selected.map(d[2]) : [];
@@ -1237,9 +1363,9 @@
           selected.map(function (c, idx) {
             var isMax = maxVal != null && !allEqual && vals[idx] === maxVal;
             return (
-              '<td class="ae-num' + (isMax ? " is-top" : "") + '" data-label="' + esc(c.name) + '">' +
+              '<td class="num' + (isMax ? " is-top" : "") + '" data-label="' + esc(c.name) + '">' +
                 "<b>" + esc(d[1](c)) + "</b>" +
-                (isMax ? '<small class="aep-top-lbl">Highest</small>' : "") +
+                (isMax ? '<span class="gpp-top-mark" title="Highest value in this row">\u2605</span>' : "") +
               "</td>"
             );
           }).join("") +
@@ -1247,14 +1373,187 @@
       );
     }).join("");
     return (
-      '<section class="aep-compare" data-aep-compare="1" aria-label="Client expense comparison">' +
-        '<div class="aep-cmp-bar">' +
-          '<button type="button" class="aep-act-txt" data-aep="cmpback">\u2190 Back to clients</button>' +
-          "<h3>Compare clients (" + selected.length + ")</h3>" +
+      '<section class="gpp-compare aep-compare" data-aep-compare="1" aria-label="Client expense comparison">' +
+        '<div class="gpp-cmp-bar aep-cmp-bar">' +
+          '<button type="button" class="gpp-act" data-aep="cmpback">\u2190 Back to clients</button>' +
+          '<h3>Compare clients <span class="gpp-count">' + selected.length + "</span></h3>" +
+          (window.rptInfo ? window.rptInfo("\u2605 marks the highest value in each row. Annual Expenses and Avg. Monthly include all saved expenses for each client.", "About this comparison") : "") +
         "</div>" +
-        '<div class="aep-table-wrap">' +
-          '<table class="aep-cmp-table"><thead><tr><th scope="col">Metric</th>' + head + "</tr></thead><tbody>" + body + "</tbody></table>" +
+        '<div class="gpp-table-wrap aep-table-wrap">' +
+          '<table class="gpp-cmp-table aep-cmp-table"><thead><tr><th scope="col" class="gpp-cmp-corner">Metric</th>' + head + "</tr></thead><tbody>" + body + "</tbody></table>" +
         "</div>" +
+      "</section>"
+    );
+  }
+
+  function renderClientsContentHTML(clients, opts) {
+    var inDrawer = !!(opts && opts.inDrawer);
+    var writable = canWrite();
+    var disAttr = writable ? "" : ' disabled title="Read-only access"';
+    var validIds = Object.create(null);
+    clients.forEach(function (c) { validIds[c.id] = true; });
+    cmpSel = cmpSel.filter(function (id) { return !!validIds[id]; });
+
+    var showCmp = cmpMode && cmpSel.length >= MIN_COMPARE;
+    if (!showCmp) cmpMode = false;
+    if (showCmp) return renderDrawerCompareHTML(clients);
+
+    var stats = computeClientBookStats(clients);
+    if (!clients.length) {
+      return (
+        '<div class="gpp-empty-box">' +
+          '<p class="gpp-empty">No expense clients yet. Add your first client to start tracking household budgets.</p>' +
+          '<div class="gpp-empty-acts">' +
+            '<button type="button" class="gpp-add-client" data-aep="add"' + disAttr + '><span aria-hidden="true">+</span> Add Client</button>' +
+          "</div>" +
+        "</div>"
+      );
+    }
+
+    var q = drawerQuery.trim().toLowerCase();
+    var filtered = clients.filter(function (c) {
+      if (clientStatusFilter !== "all" && clientStatusOf(c) !== clientStatusFilter) return false;
+      if (!q) return true;
+      return (
+        c.name.toLowerCase().indexOf(q) >= 0 ||
+        (c.topCategory && c.topCategory.toLowerCase().indexOf(q) >= 0)
+      );
+    });
+    var ordered = sortClientsList(filtered);
+    var onlyOne = clients.length < 2;
+    var maxed = cmpSel.length >= MAX_COMPARE;
+    var selectableIds = ordered.map(function (c) { return c.id; });
+    var allSelChecked = selectableIds.length > 0 && selectableIds.every(function (id) { return cmpSel.indexOf(id) >= 0; });
+    var isFiltered = !!q || clientStatusFilter !== "all";
+    var hint = cmpSel.length
+      ? (cmpSel.length + " selected" + (isFiltered ? (" \u00B7 Showing " + ordered.length + " of " + clients.length) : ""))
+      : (isFiltered ? ("Showing " + ordered.length + " of " + clients.length) : "Select 2\u20135 to compare");
+
+    var ready = cmpSel.length >= MIN_COMPARE;
+    var searchId = inDrawer ? "aep-search" : "ep-c-search";
+    var mobHeading =
+      '<div class="gpp-mob-rph2">' +
+        '<h3>Clients <span class="gpp-mob-cnt">(' + ordered.length + ")</span></h3>" +
+      "</div>";
+
+    var toolbarHtml =
+      '<div class="gpp-toolbar aep-toolbar">' +
+        clientStatusTabsHTML(stats) +
+        '<label class="gpp-search aep-search">' +
+          ICON_SEARCH +
+          '<input type="search" id="' + searchId + '" data-aep-search="1" data-filter="1" placeholder="Search clients..." aria-label="Search clients" value="' + esc(drawerQuery) + '">' +
+          '<button type="button" class="gpp-q-clear" data-aep="qclear" aria-label="Clear search" title="Clear search"' + (drawerQuery ? "" : " hidden") + ">\u00D7</button>" +
+        "</label>" +
+        '<div class="gpp-tb-right aep-tb-right">' +
+          '<span class="gpp-sel-hint aep-sel-hint" aria-live="polite">' + esc(hint) + "</span>" +
+          '<button type="button" class="gpp-act aep-act-txt" data-aep="cmpclear"' + (cmpSel.length ? "" : " hidden") + ">Clear</button>" +
+          '<button type="button" class="gpp-compare-btn aep-compare-btn" data-aep="compare"' + (ready ? "" : " disabled") + ">" + ICON_COMPARE + "<span>Compare" + (cmpSel.length ? " (" + cmpSel.length + ")" : "") + "</span></button>" +
+        "</div>" +
+      "</div>";
+
+    var listHtml = "";
+    if (!ordered.length) {
+      listHtml =
+        '<div class="gpp-none aep-empty">' +
+          "<p>No clients match the current filter. </p>" +
+          '<button type="button" class="gpp-reset-lnk" data-aep="fltreset">Reset</button>' +
+        "</div>";
+    } else {
+      var rows = ordered.map(function (c) {
+        var sel = cmpSel.indexOf(c.id) >= 0;
+        var chkDis = !sel && maxed;
+        var delDis = !writable || c.active || onlyOne;
+        var delTitle = !writable ? "Read-only access" : (c.active ? "You can't delete the active client" : (onlyOne ? "You can't delete the only client" : "Delete"));
+        var stKey = clientStatusOf(c);
+        var stLabel = stKey === "with" ? "With expenses" : "Empty";
+        var detOpen = !!openDetailIds[c.id];
+        var detTitle = detOpen ? "Hide details" : "Details";
+        var activeBadge = c.active ? '<span class="fhp-chip fhp-act">Active</span>' : "";
+        var kebabHtml =
+          '<details class="gpp-kebab">' +
+            '<summary aria-label="Client actions \u2014 ' + esc(c.name) + '" title="Client actions">' + ICON_MORE + "</summary>" +
+            '<div class="gpp-menu" role="menu">' +
+              '<button type="button" role="menuitem" data-aep="switch:' + esc(c.id) + '">' + ICON_OPEN + "<span>Open expenses</span></button>" +
+              '<button type="button" role="menuitem" data-aep="dup:' + esc(c.id) + '"' + disAttr + ">" + ICON_DUP + "<span>Duplicate</span></button>" +
+            "</div>" +
+          "</details>";
+        var mainRow =
+          '<tr class="gpp-row aep-row' + (c.active ? " is-active" : "") + (sel ? " is-selected" : "") + (detOpen ? " is-expanded" : "") + '" data-aep-row="' + esc(c.id) + '" data-aep-card-status="' + stKey + '">' +
+            '<td class="gpp-c-sel aep-c-sel">' +
+              '<input type="checkbox" class="gpp-chk aep-chk" data-aep-sel="' + esc(c.id) + '" aria-label="Select ' + esc(c.name) + ' to compare"' + (sel ? " checked" : "") + (chkDis ? ' disabled title="Compare up to 5 clients"' : "") + ">" +
+            "</td>" +
+            '<td class="gpp-c-name aep-c-name" data-label="Client Name">' +
+              '<button type="button" class="gpp-client-select aep-client-select" data-aep="switch:' + esc(c.id) + '" title="' + esc(c.name) + '">' + esc(c.name) + "</button>" +
+              activeBadge +
+            "</td>" +
+            '<td class="gpp-c-status" data-label="Status"><span class="gpp-status' + (stKey === "with" ? " is-ok" : "") + '">' + esc(stLabel) + "</span></td>" +
+            '<td class="num ae-num" data-label="Annual (\u20B9)">' + esc(formatInr(c.totalAnnual)) + "</td>" +
+            '<td class="num ae-num" data-label="Monthly (\u20B9)">' + esc(formatInr(c.avgMonthly)) + "</td>" +
+            '<td class="num ae-num" data-label="Items">' + esc(String(c.itemCount)) + "</td>" +
+            '<td class="aep-c-top" data-label="Top Category">' + esc(c.topCategory || "\u2014") + "</td>" +
+            '<td class="gpp-c-act aep-c-act">' +
+              '<div class="gpp-acts aep-acts">' +
+                '<button type="button" class="gpp-act gpp-act-icon" data-aep="det:' + esc(c.id) + '" aria-expanded="' + String(detOpen) + '" aria-label="Details ' + esc(c.name) + '" title="' + esc(detTitle) + '">' + ICON_EYE + "</button>" +
+                '<button type="button" class="gpp-act gpp-act-icon" data-aep="ren:' + esc(c.id) + '" aria-label="Edit ' + esc(c.name) + '" title="Edit"' + disAttr + ">" + ICON_EDIT + "</button>" +
+                '<button type="button" class="gpp-act gpp-act-icon gpp-act-del" data-aep="del:' + esc(c.id) + '" aria-label="Delete ' + esc(c.name) + '" title="' + esc(delTitle) + '"' + (delDis ? " disabled" : "") + ">" + ICON_DEL + "</button>" +
+                kebabHtml +
+              "</div>" +
+            "</td>" +
+          "</tr>";
+        if (!detOpen) return mainRow;
+        return mainRow +
+          '<tr class="gpp-detail-row" data-aep-detail="' + esc(c.id) + '">' +
+            '<td colspan="8">' + clientDetailGridHTML(c) + "</td>" +
+          "</tr>";
+      }).join("");
+
+      listHtml =
+        '<div class="gpp-table-wrap gpp-plans aep-table-wrap" role="region" aria-label="Expense clients">' +
+          '<table class="gpp-table aep-table aep-clients-table">' +
+            "<thead><tr>" +
+              '<th class="gpp-c-sel aep-c-sel" scope="col"><input type="checkbox" class="gpp-chk aep-chk" data-aep-sel-all="1" aria-label="Select visible clients to compare (up to 5)"' + (allSelChecked ? " checked" : "") + "></th>" +
+              clientSortThHTML("name", "Client Name", "") +
+              clientSortThHTML("status", "Status", "") +
+              clientSortThHTML("annual", "Annual (\u20B9)", "num") +
+              clientSortThHTML("monthly", "Monthly (\u20B9)", "num") +
+              clientSortThHTML("items", "Items", "num") +
+              clientSortThHTML("topCategory", "Top Category", "") +
+              '<th scope="col" class="gpp-c-act-hd aep-c-act-hd">Actions</th>' +
+            "</tr></thead>" +
+            "<tbody>" + rows + "</tbody>" +
+          "</table>" +
+        "</div>";
+    }
+
+    return clientKpiStripHTML(stats) + mobHeading + toolbarHtml + listHtml;
+  }
+
+  function renderClientsPageHTML() {
+    var writable = canWrite();
+    var disAttr = writable ? "" : ' disabled title="Read-only access"';
+    var clients = getClients();
+    var active = clients.find(function (c) { return c.active; }) || clients[0] || null;
+    var activeName = active ? active.name : "Primary Household";
+    return (
+      '<section id="ep-clients-pg" class="rp-clients-page ep-clients-page aep-inline-clients" aria-labelledby="ep-clients-title">' +
+        '<header class="gpp-head">' +
+          '<div class="gpp-head-left">' +
+            '<span class="gpp-head-icon" aria-hidden="true">' + ICON_USERS + "</span>" +
+            '<div class="gpp-head-copy">' +
+              '<div class="gpp-title-row">' +
+                '<h2 id="ep-clients-title">Expense Clients</h2>' +
+                '<span class="gpp-head-cnt" aria-label="' + clients.length + ' clients">' + clients.length + "</span>" +
+              "</div>" +
+              "<p>Switch, sort, filter, or compare household budgets across clients.</p>" +
+            "</div>" +
+          "</div>" +
+          '<div class="gpp-head-right">' +
+            (active ? clientTriggerHTML("", activeName, false) : "") +
+            '<button type="button" class="gpp-add-client" id="aep-add-client-inline-btn" data-aep="add"' + disAttr + '><span aria-hidden="true">+</span> Add Client</button>' +
+          "</div>" +
+        "</header>" +
+        (!writable ? '<p class="ae-ro-note" role="status">This account has read-only access. Existing clients and expenses can be viewed, switched, sorted, filtered, and compared.</p>' : "") +
+        '<div class="gpp-main-card">' + renderClientsContentHTML(clients, { inDrawer: false }) + "</div>" +
       "</section>"
     );
   }
@@ -1263,111 +1562,32 @@
     var writable = canWrite();
     var disAttr = writable ? "" : ' disabled title="Read-only access"';
     var clients = getClients();
-    var validIds = Object.create(null);
-    clients.forEach(function (c) { validIds[c.id] = true; });
-    cmpSel = cmpSel.filter(function (id) { return !!validIds[id]; });
-    var q = drawerQuery.trim().toLowerCase();
-    var filtered = q ? clients.filter(function (c) { return c.name.toLowerCase().indexOf(q) >= 0; }) : clients;
-    var showCmp = cmpMode && cmpSel.length >= MIN_COMPARE;
-    if (!showCmp) cmpMode = false;
-    var onlyOne = clients.length < 2;
-    var maxed = cmpSel.length >= MAX_COMPARE;
-
-    var mainHtml = "";
-    if (showCmp) {
-      mainHtml = renderDrawerCompareHTML(clients);
-    } else {
-      var listHtml = "";
-      if (!filtered.length) {
-        listHtml = '<div class="aep-empty"><p>No clients match your search.</p></div>';
-      } else {
-        var rows = filtered.map(function (c) {
-          var sel = cmpSel.indexOf(c.id) >= 0;
-          var chkDis = !sel && maxed;
-          var delDis = !writable || onlyOne;
-          var delTitle = !writable ? "Read-only access" : (onlyOne ? "Cannot delete the only client" : "Delete");
-          var subBits = [];
-          if (c.active) subBits.push("Active");
-          if (c.source === "goal") subBits.push("Goal Planner");
-          else if (c.source === "retirement") subBits.push("Retirement Planner");
-          else if (c.source === "legacy") subBits.push("Default");
-          var metaLine = subBits.length ? '<div class="aep-c-sub">' + esc(subBits.join(" \u00B7 ")) + "</div>" : "";
-          return (
-            '<tr class="aep-row' + (c.active ? " is-active" : "") + (sel ? " is-selected" : "") + '" data-aep-row="' + esc(c.id) + '">' +
-              '<td class="aep-c-sel">' +
-                '<input type="checkbox" class="aep-chk" data-aep-sel="' + esc(c.id) + '" aria-label="Select ' + esc(c.name) + ' to compare"' + (sel ? " checked" : "") + (chkDis ? ' disabled title="Compare up to 5 clients"' : "") + ">" +
-              "</td>" +
-              '<td class="aep-c-name">' +
-                '<button type="button" class="aep-client-select" data-aep="switch:' + esc(c.id) + '" title="Switch to ' + esc(c.name) + '">' + esc(c.name) + "</button>" +
-                metaLine +
-              "</td>" +
-              '<td class="ae-num" data-label="Annual">' + esc(formatInr(c.totalAnnual)) + "</td>" +
-              '<td class="ae-num" data-label="Monthly">' + esc(formatInr(c.avgMonthly)) + "</td>" +
-              '<td class="ae-num" data-label="Items">' + esc(String(c.itemCount)) + "</td>" +
-              '<td class="aep-c-top" data-label="Top Category">' + esc(c.topCategory || "\u2014") + "</td>" +
-              '<td class="aep-c-act">' +
-                '<div class="aep-acts">' +
-                  '<button type="button" class="vr-ib aep-act-btn" data-aep="ren:' + esc(c.id) + '" aria-label="Rename ' + esc(c.name) + '" title="Rename"' + disAttr + ">" + ICON_EDIT + "</button>" +
-                  '<button type="button" class="vr-ib aep-act-btn" data-aep="dup:' + esc(c.id) + '" aria-label="Duplicate ' + esc(c.name) + '" title="Duplicate"' + disAttr + ">" + ICON_DUP + "</button>" +
-                  '<button type="button" class="vr-ib aep-act-btn is-del" data-aep="del:' + esc(c.id) + '" aria-label="Delete ' + esc(c.name) + '" title="' + esc(delTitle) + '"' + (delDis ? " disabled" : "") + ">" + ICON_DEL + "</button>" +
-                "</div>" +
-              "</td>" +
-            "</tr>"
-          );
-        }).join("");
-
-        listHtml =
-          '<div class="aep-table-wrap" role="region" aria-label="Expense clients">' +
-            '<table class="aep-table">' +
-              "<thead><tr>" +
-                '<th class="aep-c-sel" scope="col"><span class="aep-sr">Select</span></th>' +
-                '<th scope="col">Client Name</th>' +
-                '<th scope="col" class="ae-num">Annual (\u20B9)</th>' +
-                '<th scope="col" class="ae-num">Monthly (\u20B9)</th>' +
-                '<th scope="col" class="ae-num">Items</th>' +
-                '<th scope="col">Top Category</th>' +
-                '<th scope="col" class="aep-c-act-hd">Actions</th>' +
-              "</tr></thead>" +
-              "<tbody>" + rows + "</tbody>" +
-            "</table>" +
-          "</div>";
-      }
-
-      var ready = cmpSel.length >= MIN_COMPARE;
-      var hint = cmpSel.length ? cmpSel.length + " selected" : "Select 2\u20135 clients to compare";
-      var toolbarHtml =
-        '<div class="aep-toolbar">' +
-          '<label class="aep-search">' +
-            ICON_SEARCH +
-            '<input type="search" id="aep-search" data-aep-search="1" placeholder="Search clients..." aria-label="Search clients" value="' + esc(drawerQuery) + '">' +
-          "</label>" +
-          '<div class="aep-tb-right">' +
-            '<span class="aep-sel-hint" aria-live="polite">' + esc(hint) + "</span>" +
-            '<button type="button" class="aep-act-txt" data-aep="cmpclear"' + (cmpSel.length ? "" : " hidden") + ">Clear</button>" +
-            '<button type="button" class="aep-compare-btn" data-aep="compare"' + (ready ? "" : " disabled") + ">" + ICON_COMPARE + "<span>Compare" + (cmpSel.length ? " (" + cmpSel.length + ")" : "") + "</span></button>" +
-          "</div>" +
-        "</div>";
-
-      mainHtml = toolbarHtml + listHtml;
-    }
+    var active = clients.find(function (c) { return c.active; }) || clients[0] || null;
+    var activeName = active ? active.name : "Primary Household";
+    var mainHtml = renderClientsContentHTML(clients, { inDrawer: true });
 
     return (
-      '<div class="aep-overlay' + (drawerOpen ? " is-open" : "") + '" id="aep-drawer-overlay" data-aep-overlay="1"' + (drawerOpen ? "" : " hidden") + ">" +
-        '<section class="aep-drawer" id="aep-drawer" role="dialog" aria-modal="true" aria-labelledby="aep-drawer-title" tabindex="-1">' +
-          '<header class="aep-head">' +
-            '<div class="aep-head-left">' +
-              '<span class="aep-head-icon" aria-hidden="true">' + ICON_USERS + "</span>" +
-              '<div class="aep-head-copy">' +
-                '<h2 id="aep-drawer-title">Expense Clients</h2>' +
-                '<p>' + clients.length + " client" + (clients.length === 1 ? "" : "s") + " \u00B7 Switch or compare household budgets</p>" +
+      '<div class="gpp-overlay aep-overlay' + (drawerOpen ? " is-open" : "") + '" id="aep-drawer-overlay" data-aep-overlay="1"' + (drawerOpen ? "" : " hidden") + ">" +
+        '<section class="gpp-drawer gpp-drawer-wide aep-drawer" id="aep-drawer" role="dialog" aria-modal="true" aria-labelledby="aep-drawer-title" tabindex="-1">' +
+          '<header class="gpp-head">' +
+            '<div class="gpp-head-left">' +
+              '<span class="gpp-head-icon" aria-hidden="true">' + ICON_USERS + "</span>" +
+              '<div class="gpp-head-copy">' +
+                '<div class="gpp-title-row">' +
+                  '<h2 id="aep-drawer-title">Clients</h2>' +
+                  '<span class="gpp-head-cnt">' + clients.length + "</span>" +
+                "</div>" +
+                "<p>Household Budgets &amp; Expense Plans</p>" +
               "</div>" +
             "</div>" +
-            '<div class="aep-head-right">' +
-              '<button type="button" class="p aep-add-btn" id="aep-add-client-btn" data-aep="add"' + disAttr + ">" + ICON_ADD + "<span>Add Client</span></button>" +
-              '<button type="button" class="vr-ib aep-close-btn" data-aep-close="1" aria-label="Close clients drawer" title="Close">' + ICON_CLOSE + "</button>" +
+            '<div class="gpp-head-right">' +
+              clientTriggerHTML("", activeName, true) +
+              '<button type="button" class="gpp-add-client" id="aep-add-client-btn" data-aep="add"' + disAttr + '><span aria-hidden="true">+</span> Add Client</button>' +
             "</div>" +
           "</header>" +
-          '<div class="aep-body">' + mainHtml + "</div>" +
+          '<div class="gpp-client-list" data-aep-client-list="1">' +
+            '<div class="gpp-main-card">' + mainHtml + "</div>" +
+          "</div>" +
         "</section>" +
       "</div>"
     );
@@ -1404,19 +1624,22 @@
     syncDrawerPortal("#aep-drawer");
   }
 
-  function closeDrawer() {
+  function closeDrawer(silent) {
+    var wasOpen = drawerOpen;
     drawerOpen = false;
-    syncDrawerPortal();
-    var trigger = document.getElementById("aep-sel");
-    if (trigger && typeof trigger.focus === "function") trigger.focus();
+    var portal = document.getElementById("aep-drawer-portal");
+    if (portal || wasOpen) syncDrawerPortal();
+    if (!silent) {
+      var trigger = document.getElementById("aep-sel");
+      if (trigger && typeof trigger.focus === "function") trigger.focus();
+    }
   }
 
   function refreshViewInPlace(focusSel) {
-    var root = document.getElementById("add-exp-pg");
+    var root = document.getElementById("ep-clients-pg") || document.getElementById("add-exp-pg");
     if (!root) return;
-    var items = loadExpenses();
     var wrapper = document.createElement("div");
-    wrapper.innerHTML = renderWorkspaceHtml(items);
+    wrapper.innerHTML = activeView === "clients" ? renderClientsPageHTML() : renderWorkspaceHtml(loadExpenses());
     var nextPg = wrapper.firstElementChild;
     if (nextPg && root.parentNode) {
       root.parentNode.replaceChild(nextPg, root);
@@ -1425,6 +1648,25 @@
       var target = document.querySelector(focusSel);
       if (target && typeof target.focus === "function") target.focus();
     }
+  }
+
+  function syncClientsUI(focusSel) {
+    refreshViewInPlace(activeView === "clients" ? focusSel : null);
+    syncDrawerPortal(drawerOpen ? focusSel : null);
+  }
+
+  function setView(v) {
+    var next = v === "clients" ? "clients" : "add";
+    activeView = next;
+    return activeView;
+  }
+
+  function openView(v) {
+    setView(v);
+    if (drawerOpen) closeDrawer(true);
+    refreshViewInPlace();
+    notifyNavRefresh();
+    return activeView;
   }
 
   function csvSafeCell(v) {
@@ -1519,41 +1761,19 @@
     var dg = document.getElementById("dg");
     if (!dg || typeof dg.showModal !== "function") return;
 
-    var suggestions = mode === "add" ? availablePlannerClients() : [];
-    var suggestHtml = suggestions.length
-      ? '<div class="aep-suggest">' +
-          '<span class="aep-suggest-lbl">From Goal / Retirement Planner</span>' +
-          '<div class="aep-suggest-list">' +
-            suggestions.map(function (s) {
-              var srcCode = s.sources.indexOf("Goal Planner") >= 0 ? "goal" : "retirement";
-              return (
-                '<button type="button" class="aep-suggest-btn" data-aep-pick="' + esc(s.name) + '" data-aep-src="' + esc(srcCode) + '">' +
-                  esc(s.name) + " <small>(" + esc(s.sources.join(", ")) + ")</small>" +
-                "</button>"
-              );
-            }).join("") +
-          "</div>" +
-        "</div>"
-      : "";
-
-    var seedOptHtml = mode === "add"
-      ? '<label class="aep-seed-opt"><input type="checkbox" id="aep-f-seed"> <span>Load 23 default household expenses for this client</span></label>'
-      : "";
-
     dg.className = "";
     dg.innerHTML =
       '<form id="aep-client-form" class="ae-form" novalidate>' +
-        "<h2>" + (existing ? "Rename Client" : "Add Expense Client") + "</h2>" +
+        "<h2>" + (existing ? "Rename" : "Add client") + "</h2>" +
+        '<p class="fh-note">' + (existing ? "Change the name shown in the client list." : "Enter the client name to create a new household expense profile.") + "</p>" +
         '<div class="ae-field">' +
-          '<label for="aep-f-name">Client Name</label>' +
-          '<input id="aep-f-name" type="text" maxlength="' + MAX_CLIENT_NAME + '" placeholder="e.g. Sharma Family" value="' + esc(existing ? existing.name : "") + '" required>' +
+          '<label for="aep-f-name">' + (existing ? "Name" : "Client name") + "</label>" +
+          '<input id="aep-f-name" type="text" maxlength="' + MAX_CLIENT_NAME + '" autocomplete="off" placeholder="e.g. Sharma Family" value="' + esc(existing ? existing.name : "") + '" required>' +
         "</div>" +
-        suggestHtml +
-        seedOptHtml +
         '<div id="aep-form-err" class="er ae-form-err" role="alert"></div>' +
         '<div class="tb ae-form-acts">' +
           '<button type="button" id="aep-f-cancel">Cancel</button>' +
-          '<button type="submit" class="p" id="aep-f-save">' + (existing ? "Save Name" : "Add Client") + "</button>" +
+          '<button type="submit" class="p" id="aep-f-save">' + (existing ? "Save" : "Create") + "</button>" +
         "</div>" +
       "</form>";
 
@@ -1561,35 +1781,24 @@
 
     var formEl = document.getElementById("aep-client-form");
     var nameEl = document.getElementById("aep-f-name");
-    var seedEl = document.getElementById("aep-f-seed");
     var errEl = document.getElementById("aep-form-err");
     var cnBtn = document.getElementById("aep-f-cancel");
-    var pickedSource = "custom";
 
     if (formEl) {
-      formEl.addEventListener("click", function (ev) {
-        var t = ev.target && ev.target.nodeType === 3 ? ev.target.parentElement : ev.target;
-        var pickBtn = t && t.closest ? t.closest("[data-aep-pick]") : null;
-        if (!pickBtn) return;
-        if (nameEl) nameEl.value = pickBtn.getAttribute("data-aep-pick") || "";
-        pickedSource = pickBtn.getAttribute("data-aep-src") || "custom";
-        if (errEl) errEl.textContent = "";
-      });
-
       formEl.addEventListener("submit", function (ev) {
         ev.preventDefault();
         if (errEl) errEl.textContent = "";
         var raw = nameEl ? nameEl.value : "";
         var res = existing
           ? renameClient(existing.id, raw)
-          : addClient(raw, { seedDefaults: !!(seedEl && seedEl.checked), source: pickedSource });
+          : addClient(raw);
         if (!res.ok) {
           if (errEl) errEl.textContent = res.error;
           if (nameEl && nameEl.focus) nameEl.focus();
           return;
         }
         dg.close();
-        notify(existing ? "Client renamed" : ('Switched to "' + res.client.name + '"'));
+        notify(existing ? "Renamed" : ('Switched to "' + res.client.name + '"'));
       });
     }
 
@@ -1892,125 +2101,270 @@
     if (nameEl && nameEl.focus) nameEl.focus();
   }
 
+  function placeKebabMenu(d) {
+    var sum = d && d.querySelector ? d.querySelector("summary") : null;
+    var menu = d && d.querySelector ? d.querySelector(".gpp-menu") : null;
+    if (!sum || !menu || typeof sum.getBoundingClientRect !== "function") return;
+    menu.style.visibility = "hidden";
+    menu.style.position = "fixed";
+    menu.style.right = "auto";
+    menu.style.left = "0px";
+    menu.style.top = "0px";
+    var r = sum.getBoundingClientRect();
+    var w = menu.offsetWidth || 168;
+    var h = menu.offsetHeight || 88;
+    var vw = window.innerWidth || (document.documentElement && document.documentElement.clientWidth) || 1280;
+    var vh = window.innerHeight || (document.documentElement && document.documentElement.clientHeight) || 720;
+    var top = r.bottom + 4;
+    if (top + h > vh - 8 && r.top - 4 - h >= 8) top = r.top - 4 - h;
+    top = Math.max(8, Math.min(top, vh - h - 8));
+    var left = Math.max(8, Math.min(r.right - w, vw - w - 8));
+    menu.style.top = top + "px";
+    menu.style.left = left + "px";
+    menu.style.visibility = "";
+  }
+
+  function closeKebabMenus(except, scope) {
+    var root = scope || document;
+    if (!root || !root.querySelectorAll) return;
+    var openMenus = root.querySelectorAll("details.gpp-kebab[open]");
+    for (var i = 0; i < openMenus.length; i++) {
+      if (openMenus[i] !== except) openMenus[i].removeAttribute("open");
+    }
+  }
+
+  function handleClientsClick(e, isDrawer) {
+    var tgt = e.target && e.target.nodeType === 3 ? e.target.parentElement : e.target;
+    if (!tgt) return false;
+
+    if (tgt.closest) {
+      var kb = tgt.closest("details.gpp-kebab");
+      if (!kb || tgt.closest(".gpp-menu button")) {
+        var scope = isDrawer ? document.getElementById("aep-drawer-portal") : document.getElementById("ep-clients-pg");
+        closeKebabMenus(null, scope);
+      }
+    }
+
+    if (isDrawer && tgt.closest && tgt.closest("[data-aep-drawer-trigger]")) {
+      closeDrawer();
+      return true;
+    }
+
+    if (isDrawer && tgt.id === "aep-drawer-overlay") {
+      closeDrawer();
+      return true;
+    }
+
+    var actBtn = tgt.closest ? tgt.closest("[data-aep]") : null;
+    if (!actBtn) return false;
+    if (actBtn.disabled) return true;
+    var cmd = actBtn.getAttribute("data-aep") || "";
+
+    if (cmd === "toadd") {
+      openView("add");
+      return true;
+    }
+    if (cmd === "add") {
+      openClientNameDialog("add", null);
+      return true;
+    }
+    if (cmd === "compare") {
+      if (cmpSel.length >= MIN_COMPARE) {
+        cmpMode = true;
+        syncClientsUI();
+      }
+      return true;
+    }
+    if (cmd === "cmpback") {
+      cmpMode = false;
+      syncClientsUI();
+      return true;
+    }
+    if (cmd === "cmpclear") {
+      cmpSel = [];
+      cmpMode = false;
+      syncClientsUI();
+      return true;
+    }
+    if (cmd === "qclear") {
+      drawerQuery = "";
+      syncClientsUI(isDrawer ? "#aep-search" : "#ep-c-search");
+      return true;
+    }
+    if (cmd === "fltreset") {
+      drawerQuery = "";
+      clientStatusFilter = "all";
+      syncClientsUI();
+      return true;
+    }
+    if (cmd.indexOf("st:") === 0) {
+      var stNext = cmd.slice(3);
+      if (stNext === "all" || stNext === "with" || stNext === "empty") {
+        clientStatusFilter = stNext;
+        syncClientsUI('[data-aep="st:' + stNext + '"]');
+      }
+      return true;
+    }
+    if (cmd.indexOf("sort:") === 0) {
+      var sk = cmd.slice(5);
+      if (clientSortKey === sk) {
+        if (clientSortDir === "asc") clientSortDir = "desc";
+        else if (clientSortDir === "desc") { clientSortKey = ""; clientSortDir = ""; }
+        else clientSortDir = "asc";
+      } else {
+        clientSortKey = sk;
+        clientSortDir = "asc";
+      }
+      syncClientsUI('[data-aep="sort:' + sk + '"]');
+      return true;
+    }
+    if (cmd.indexOf("det:") === 0) {
+      var dId = cmd.slice(4);
+      openDetailIds[dId] = !openDetailIds[dId];
+      syncClientsUI('[data-aep="det:' + dId + '"]');
+      return true;
+    }
+    if (cmd.indexOf("switch:") === 0) {
+      var swId = cmd.slice(7);
+      if (switchClient(swId)) {
+        var active = getActiveClient();
+        if (isDrawer) closeDrawer();
+        else if (activeView === "clients") openView("add");
+        if (active) notify('Switched to "' + active.name + '"');
+      }
+      return true;
+    }
+    if (cmd.indexOf("ren:") === 0) {
+      openClientNameDialog("ren", cmd.slice(4));
+      return true;
+    }
+    if (cmd.indexOf("dup:") === 0) {
+      var dupRes = duplicateClient(cmd.slice(4));
+      if (dupRes.ok) notify('Duplicated as "' + dupRes.client.name + '"');
+      else if (dupRes.error) notify(dupRes.error);
+      return true;
+    }
+    if (cmd.indexOf("del:") === 0) {
+      var delId = cmd.slice(4);
+      var st = loadStore();
+      if (!hasOwn(st.profiles, delId)) return true;
+      var nm = st.profiles[delId].name;
+      if (Object.keys(st.profiles).length < 2) {
+        notify("You cannot delete the only remaining client.");
+        return true;
+      }
+      openConfirmDialog('Delete client "' + nm + '" and all their expenses? This cannot be undone.', function () {
+        var dRes = deleteClient(delId);
+        if (dRes.ok) notify('Client "' + dRes.name + '" deleted');
+        else if (dRes.error) notify(dRes.error);
+      });
+      return true;
+    }
+    return false;
+  }
+
+  function handleClientsInput(e, isDrawer) {
+    var t = e.target;
+    if (!t || !t.getAttribute || !t.getAttribute("data-aep-search")) return false;
+    drawerQuery = t.value || "";
+    syncClientsUI();
+    var nextIn = document.getElementById(isDrawer ? "aep-search" : "ep-c-search");
+    if (nextIn && nextIn.focus) {
+      nextIn.focus();
+      if (typeof nextIn.setSelectionRange === "function") {
+        var len = nextIn.value.length;
+        try { nextIn.setSelectionRange(len, len); } catch (err) {}
+      }
+    }
+    return true;
+  }
+
+  function handleClientsChange(e, container) {
+    var t = e.target;
+    if (!t || !t.getAttribute) return false;
+    if (t.getAttribute("data-aep-sel-all")) {
+      var visible = container ? container.querySelectorAll("[data-aep-sel]") : [];
+      if (t.checked) {
+        for (var i = 0; i < visible.length && cmpSel.length < MAX_COMPARE; i++) {
+          var vid = visible[i].getAttribute("data-aep-sel");
+          if (vid && cmpSel.indexOf(vid) < 0) cmpSel.push(vid);
+        }
+      } else {
+        var rm = Object.create(null);
+        for (var j = 0; j < visible.length; j++) {
+          var rid = visible[j].getAttribute("data-aep-sel");
+          if (rid) rm[rid] = true;
+        }
+        cmpSel = cmpSel.filter(function (id) { return !rm[id]; });
+      }
+      syncClientsUI();
+      return true;
+    }
+    var selId = t.getAttribute("data-aep-sel");
+    if (!selId) return false;
+    var idx = cmpSel.indexOf(selId);
+    if (t.checked) {
+      if (idx < 0 && cmpSel.length < MAX_COMPARE) cmpSel.push(selId);
+    } else if (idx >= 0) {
+      cmpSel.splice(idx, 1);
+    }
+    syncClientsUI();
+    return true;
+  }
+
   function bindPortalEvents(portal) {
     if (!portal || boundPortal === portal) return;
     boundPortal = portal;
 
     portal.addEventListener("click", function (e) {
-      var tgt = e.target && e.target.nodeType === 3 ? e.target.parentElement : e.target;
-      if (!tgt) return;
-
-      if (tgt.id === "aep-drawer-overlay") {
-        closeDrawer();
-        return;
-      }
-
-      if (tgt.closest && tgt.closest("[data-aep-close]")) {
-        closeDrawer();
-        return;
-      }
-
-      var actBtn = tgt.closest ? tgt.closest("[data-aep]") : null;
-      if (!actBtn) return;
-      if (actBtn.disabled) return;
-      var cmd = actBtn.getAttribute("data-aep") || "";
-
-      if (cmd === "add") {
-        openClientNameDialog("add", null);
-        return;
-      }
-      if (cmd === "compare") {
-        if (cmpSel.length >= MIN_COMPARE) {
-          cmpMode = true;
-          syncDrawerPortal();
-        }
-        return;
-      }
-      if (cmd === "cmpback") {
-        cmpMode = false;
-        syncDrawerPortal();
-        return;
-      }
-      if (cmd === "cmpclear") {
-        cmpSel = [];
-        cmpMode = false;
-        syncDrawerPortal();
-        return;
-      }
-      if (cmd.indexOf("switch:") === 0) {
-        var swId = cmd.slice(7);
-        if (switchClient(swId)) {
-          var active = getActiveClient();
-          closeDrawer();
-          if (active) notify('Switched to "' + active.name + '"');
-        }
-        return;
-      }
-      if (cmd.indexOf("ren:") === 0) {
-        openClientNameDialog("ren", cmd.slice(4));
-        return;
-      }
-      if (cmd.indexOf("dup:") === 0) {
-        var dupRes = duplicateClient(cmd.slice(4));
-        if (dupRes.ok) notify('Duplicated as "' + dupRes.client.name + '"');
-        else if (dupRes.error) notify(dupRes.error);
-        return;
-      }
-      if (cmd.indexOf("del:") === 0) {
-        var delId = cmd.slice(4);
-        var st = loadStore();
-        if (!hasOwn(st.profiles, delId)) return;
-        var nm = st.profiles[delId].name;
-        if (Object.keys(st.profiles).length < 2) {
-          notify("You cannot delete the only remaining client.");
-          return;
-        }
-        openConfirmDialog('Delete client "' + nm + '" and all their expenses? This cannot be undone.', function () {
-          var dRes = deleteClient(delId);
-          if (dRes.ok) notify('Client "' + dRes.name + '" deleted');
-          else if (dRes.error) notify(dRes.error);
-        });
-      }
+      handleClientsClick(e, true);
     });
 
     portal.addEventListener("input", function (e) {
-      var t = e.target;
-      if (!t || t.id !== "aep-search") return;
-      drawerQuery = t.value || "";
-      syncDrawerPortal();
-      var nextIn = document.getElementById("aep-search");
-      if (nextIn && nextIn.focus) {
-        nextIn.focus();
-        if (typeof nextIn.setSelectionRange === "function") {
-          var len = nextIn.value.length;
-          try { nextIn.setSelectionRange(len, len); } catch (err) {}
-        }
-      }
+      handleClientsInput(e, true);
     });
 
     portal.addEventListener("change", function (e) {
-      var t = e.target;
-      if (!t || !t.getAttribute) return;
-      var selId = t.getAttribute("data-aep-sel");
-      if (!selId) return;
-      var idx = cmpSel.indexOf(selId);
-      if (t.checked) {
-        if (idx < 0 && cmpSel.length < MAX_COMPARE) cmpSel.push(selId);
-      } else if (idx >= 0) {
-        cmpSel.splice(idx, 1);
-      }
-      syncDrawerPortal();
+      handleClientsChange(e, portal);
     });
 
     if (!boundKeydown && typeof document.addEventListener === "function") {
       boundKeydown = true;
       document.addEventListener("keydown", function (ev) {
-        if (ev.key === "Escape" && drawerOpen) {
+        if (ev.key !== "Escape") return;
+        var openScope = drawerOpen ? document.getElementById("aep-drawer-portal") : document.getElementById("ep-clients-pg");
+        var openMenu = openScope && openScope.querySelector ? openScope.querySelector("details.gpp-kebab[open]") : null;
+        if (openMenu) {
+          if (typeof ev.preventDefault === "function") ev.preventDefault();
+          var sm = openMenu.querySelector("summary");
+          openMenu.removeAttribute("open");
+          if (sm && typeof sm.focus === "function") sm.focus();
+          return;
+        }
+        if (drawerOpen) {
           var dg = document.getElementById("dg");
           if (dg && dg.open) return;
           closeDrawer();
         }
       });
+      document.addEventListener("toggle", function (ev) {
+        var d = ev.target;
+        if (!d || !d.matches || !d.matches("details.gpp-kebab")) return;
+        var insideAep = (d.closest && (d.closest("#aep-drawer-portal") || d.closest("#ep-clients-pg")));
+        if (!insideAep) return;
+        if (d.open) {
+          closeKebabMenus(d, insideAep);
+          placeKebabMenu(d);
+        }
+      }, true);
+      var repositionAepMenu = function () {
+        var p = document.getElementById("aep-drawer-portal");
+        var ep = document.getElementById("ep-clients-pg");
+        var om = (p && p.querySelector && p.querySelector("details.gpp-kebab[open]")) || (ep && ep.querySelector && ep.querySelector("details.gpp-kebab[open]"));
+        if (om) placeKebabMenu(om);
+      };
+      if (typeof window.addEventListener === "function") window.addEventListener("resize", repositionAepMenu);
+      document.addEventListener("scroll", repositionAepMenu, true);
     }
   }
 
@@ -2020,6 +2374,12 @@
     boundMain = m;
 
     m.addEventListener("click", function (e) {
+      var cliPg = document.getElementById("ep-clients-pg");
+      if (cliPg) {
+        var cTgt = e.target && e.target.nodeType === 3 ? e.target.parentElement : e.target;
+        if (cTgt && cTgt.closest && cliPg.contains(cTgt) && handleClientsClick(e, false)) return;
+      }
+
       var pg = document.getElementById("add-exp-pg");
       if (!pg) return;
       var tgt = e.target && e.target.nodeType === 3 ? e.target.parentElement : e.target;
@@ -2159,6 +2519,8 @@
     });
 
     m.addEventListener("input", function (e) {
+      var cliPg = document.getElementById("ep-clients-pg");
+      if (cliPg && handleClientsInput(e, false)) return;
       if (!document.getElementById("add-exp-pg")) return;
       var t = e.target;
       if (!t || t.id !== "ae-search") return;
@@ -2175,6 +2537,8 @@
     });
 
     m.addEventListener("change", function (e) {
+      var cliPg = document.getElementById("ep-clients-pg");
+      if (cliPg && handleClientsChange(e, cliPg)) return;
       if (!document.getElementById("add-exp-pg")) return;
       var t = e.target;
       if (!t) return;
@@ -2206,7 +2570,7 @@
       );
     }
     syncDrawerPortal();
-    return renderWorkspaceHtml(loadExpenses());
+    return activeView === "clients" ? renderClientsPageHTML() : renderWorkspaceHtml(loadExpenses());
   }
 
   window.expClientList = function () {
@@ -2219,6 +2583,9 @@
 
   var apiObj = {
     tab: TAB,
+    getView: function () { return activeView; },
+    setView: setView,
+    openView: openView,
     getClients: getClients,
     getActiveClient: getActiveClient,
     switchClient: switchClient,
